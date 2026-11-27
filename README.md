@@ -1,0 +1,206 @@
+# പെൻഷൻ സഹായി · Pension Sahayi
+
+**A Malayalam voice assistant that helps Kerala welfare pensioners, their caregivers and their families sort out a stopped pension, a missed
+mustering or a stalled complaint, and keeps chasing it until it is resolved.**
+
+## The problem
+
+Kerala's welfare pensions stop for reasons the pensioner cannot see: a name spelled one way on Aadhaar and another in the bank passbook, a missed
+annual mustering, doorstep delivery that quietly ended. The person is elderly, often reads little, and does not know which office to write to or
+what to say. Even after a complaint is filed, nobody follows up, so it stalls.
+
+## What Pension Sahayi does
+
+You speak (or tap, or type) in Malayalam or English. It works out what went wrong, checks your details, writes the right letter in Malayalam,
+**sends it only after the pensioner's own "yes"**, and then tracks the case: it reminds, writes a follow-up at day 15, an appeal at day 30 (and further appeals every 30 days), and
+keeps the family informed (the family can flag a mistake but can never approve).
+
+This is a working prototype. It runs completely on your computer with **no API keys**.
+
+## Run it (about a minute)
+
+```bash
+docker compose up --build
+```
+
+When the terminal says `Application startup complete`, open **http://localhost:8000** in **Chrome or Edge**. (The first build downloads about
+1 GB, mostly the offline voices, so allow a few minutes.) Browsers block sound until you touch the page, so **tap anywhere once** and the first
+screen is read aloud.
+
+| To... | Command |
+|---|---|
+| Stop | `Ctrl+C` (or `docker compose down` if you used `-d`) |
+| Start again, no rebuild | `docker compose up` |
+| Another port | change `"8000:8000"` to e.g. `"9000:8000"` in `docker-compose.yml` |
+| Without Docker (Python 3.11+) | `pip install -r requirements.txt` then `uvicorn backend.main:app --port 8000` |
+
+The terminal prints what is and is not available when it starts (voices, language model, database).
+
+## What to try: the user stories
+
+On the home screen pick one of the four **demo cards** (no sign-in). Each card gives you your **own private copy**, so nothing you do affects anyone else. Cards are
+the quickest route; the normal phone-number sign-in is described at the end of this section.
+
+### 1. A pensioner's pension has stopped (card: **Start fresh**)
+
+Mary, a fisheries-pension holder in Kodungallur, has stopped receiving her pension.
+
+1. Tap the **My pension stopped** card, or say or type it ("my pension has stopped", "പെൻഷൻ നിന്നുപോയി", "pension kittunnilla").
+2. The app asks one thing at a time and reads each answer back as a chip. Say or tap **Yes**, or tap ✎ to correct. Where the answer is one of a few common choices (office, issue, what you want, pension type) it shows a **pick-list, five at a time**: *None of these* shows the next five and *Other* comes last. Try: pension **fisheries**,
+   Aadhaar name **K. Mary**, passbook name **Kunjumol Mary**, month **2 months ago**, birth date **don't know** (say it to skip).
+3. **Notice:** the name check finds that one record uses an initial and the other the full name, explains this in plain words, and offers to
+   write to the Fisheries Board.
+4. Say **yes**. It reads the Malayalam letter aloud, line by line, and asks "ഇത് അയയ്ക്കട്ടെ?". Say **ശരി** (or **yes**, **ayyicho**).
+5. The letter is "sent" (simulated) and the reference number is read out character by character.
+
+### 2. Weeks later: the case is chased, not forgotten (card: **Mary**)
+
+Mary's letter was sent 19 days ago and no reply came.
+
+- On opening, the app already offers the **day-15 follow-up letter**. Say yes, then yes again to send it.
+- Open **Cases** (in Malayalam: *എന്റെ ആവശ്യങ്ങൾ*): each case shows a **progress bar** (Started, Sent, Waiting, Escalated, Resolved), a dated timeline, and **what happens next and
+  when**. A 🔔 banner shows when something needs the person. The buttons fit the situation: *A reply came*, *Remind the office (follow-up letter)*,
+  *Appeal to a higher authority*, and a closing button that says what happened (*Pension received*, *Mustering done*, *Document submitted*, *Problem fixed*).
+- Open **⚙ Settings → Demo tools → Move time forward** and press **30 days later**: the app proposes the **appeal letter**. The appeal button is always there, and appeals can go up **three levels** (`APPEAL_MAX_LEVEL`); after the last one the app lists what is left (Ombudsman, RTI, legal aid) instead of offering another letter. The authority names beyond the first level and those options are placeholders flagged for a domain expert.
+- Open **Family**: this is what Mary's son or daughter received, drawn as a phone with a simulated WhatsApp chat (the letter arrives as an attachment card). They can 👍 or flag a mistake, but only Mary's own yes
+  sends a letter.
+
+### 3. A caregiver helps a parent (card: **Rahul**)
+
+Rahul looks after his mother Kunjamma in Thrissur. A complaint letter is waiting as a draft.
+
+- Tap **Cases → Review draft**; the letter appears first with the buttons below it. Because Rahul is not the pensioner, he must tick **"The pensioner agrees"** before the letter can be sent.
+- Say or type **"change Kunjamma to Kunjamma Devi, the name at the end"** (the example the app shows uses the person's own name). The letter is actually edited (typos, words typed without spaces, Malayalam and typed Malayalam work too),
+  and both language versions update, and the letter stays on screen while you reply. Anything that is not a replacement ("I am 75 years old") is added as a note.
+- In **Family**, tap **⚠ Flag a mistake** on the draft: a 🔔 notice appears in the chat; tap it and the letter reopens with the family's note,
+  ready for changes. (If the letter is already open, the note appears in the chat straight away.)
+
+### 4. A complaint taken all the way (card: **Lakshmi**)
+
+A late-paid pension complaint went letter, follow-up, **appeal**, status *Escalated*; an older widow-pension case is *Resolved*. Open **Cases** to see
+the full history and the three letters, and try **⚙ Settings → Demo tools → ↺ Reset demo data** to put the account back as it started.
+
+### 5. The other situations
+
+From **Start fresh** tap the cards (or speak): **Mustering is due** (Akshaya centre or a home visit, with a reminder), **A document is due**
+(reminders 14 and 3 days before the deadline), **Home delivery ended**, **Has my pension come?** (step-by-step checks).
+
+### 6. When things go wrong
+
+| Try | What happens |
+|---|---|
+| Say something unrelated ("have you eaten?") | A fixed, polite redirect; it never invents an answer |
+| Say nothing / mumble | It asks if you are still there, then offers to type; the chat shows what it heard |
+| Answer yes or no in your own words ("ayyicho", "yeah that's fine", "ezhuthoo", "venda") | Understood, including typed-Malayalam spellings, with no AI key |
+| **Back**, **undo**, **start over** (button or voice) | Available on every screen |
+| Type a name with a spelling mistake in the local body ("kodungalloor") | Matched to the official name; typing shows autocomplete |
+| Deny the microphone, or go offline | A clear message says what is wrong, and typing always works |
+
+### 7. Someone who cannot read Malayalam, or reads little
+
+- **English mode** (⚙ or the language button): the interface, the voice and the letter explanation switch to English, and the microphone listens for English (Malayalam spoken there is written in Latin letters, which the word rules read).
+- **Every letter has an English version** next to the Malayalam original (the letter itself must stay Malayalam because it goes to a Kerala
+  office). Each version is entirely in its own language, except names. It is read aloud in English mode.
+- **Reading aloud:** the line being read lights up; **Read again** and **Read slowly** are on the letter card.
+- **Take the letter with you:** **🖨 Print / save as PDF** (Malayalam first, English meaning on a second page) and **💬 Send on WhatsApp**
+  (opens your own WhatsApp with the text; nothing is sent by the app).
+- **Tap-only path:** the six situations are big cards, so nobody has to know what to say. Every button you tap appears as your own message in the chat. Large text (A+), light/dark mode, male/female voice
+  are under ⚙ and the header. **Log out, Delete my data and the demo tools** are also in ⚙ Settings.
+
+### Signing in with a phone number (the regular door)
+
+It looks like a mobile number and SMS-code screen, but this is a **prototype: no SMS is sent and any 6 digits are accepted** (production would send
+a real one-time code). A new 10-digit number starts a new, empty account; the same number opens the same account later with its history. The
+numbers **9000000001**, **9000000002** and **9000000003** open persistent versions of Mary, Rahul and Lakshmi. **Delete my data** (say it or
+tap it, in ⚙ Settings) erases an account permanently. Logging out wipes the chat and details from the browser, so the next person never sees them.
+
+## What is real, and what is simulated
+
+| Real | Simulated (and labelled in the app) |
+|---|---|
+| Speech in and out, the name check, letters (Malayalam and English), the case timeline, reminders, day-15 follow-up and day-30 appeal logic, the database, privacy controls, printing and WhatsApp sharing | Submission to K-SMART (a made-up reference number, `KSMART-2026-…`) |
+| The Kerala place list (941 grama panchayats, 87 municipalities, 6 corporations) | The family's WhatsApp feed (drawn as a phone) |
+| | The passing of time (the **Move time forward** buttons) |
+| | The SMS sign-in code (any 6 digits) |
+
+## Works with no API keys
+
+Everything above works offline except listening, which needs the internet in Chrome/Edge. Keys only make it better (put them in `.env`, see `.env.example`):
+
+| Feature | Without keys | With a key |
+|---|---|---|
+| Spoken replies | Offline **Piper** voices in `voices/`: Malayalam (female, male) and English (female, male) | `SARVAM_API_KEY`: Sarvam's natural Malayalam and English voice |
+| Listening | The browser's speech recognition (sends audio to Google; needs internet and microphone permission), or typing | `SARVAM_API_KEY`: Sarvam speech-to-text |
+| Understanding sentences | Keyword rules for the six situations in Malayalam, English and typed Malayalam (roughly 90% on a test set; when unsure it asks or shows the six cards, and every answer is confirmed as a chip) | An LLM (AWS Bedrock, Groq or Anthropic): long or unusual sentences, questions, references to earlier work |
+
+If a service fails or a key is missing, the terminal says so and the app falls back (Sarvam, then Piper, then the browser voice, then text). It never crashes.
+
+**To try it with keys:** copy `.env.example` to `.env` next to `docker-compose.yml` and fill in `SARVAM_API_KEY` and, for the language model,
+`BEDROCK_MODEL_ID` (+ `AWS_REGION` and either `AWS_BEARER_TOKEN_BEDROCK` or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_SESSION_TOKEN`; a login made in your own terminal is not visible inside Docker) or `GROQ_API_KEY` / `ANTHROPIC_API_KEY`. Models that think before answering (e.g. `gpt-oss` on Bedrock) need `LLM_MAX_TOKENS=1500`. Then `docker compose down && docker compose up -d`.
+`docker compose logs` shows which keys were found, and `curl "localhost:8000/api/health?deep=1"` makes one real call to the model so a wrong model
+ID shows up at once (it only answers from your own machine or network).
+
+## How it works
+
+```
+ voice / tap / text ─►  FastAPI  ─►  state machine (backend/flow.py)  ─►  SQLite
+                          │              │  performs EVERY action
+                          │              └─ asks the LLM only to interpret what was said (backend/llm.py)
+                          └─►  voice chain (Sarvam → Piper → browser → text)
+```
+
+- **The language model never acts.** It only turns a sentence into a case type and details; the server-side state machine decides and performs
+  every step, and anything that sends or changes data needs the person's own confirmation.
+- **The name check is plain code** (`backend/mismatch.py`): initial vs full word, reordered words, fuzzy similarity, birth dates more than five years apart.
+- **Letters are fixed templates** (`backend/letters.py`) filled from confirmed details, in Malayalam and English, so wording is predictable.
+- **The place picker** (`backend/places.py`) matches what you say or type to Kerala's official local-body names (spelling-tolerant, English or
+  Malayalam, old names like Trivandrum and Cochin, same-name panchayats told apart by district), so the letter is addressed to the right office.
+- **Regional Malayalam:** accents and word choice differ across Malabar, Kochi and Travancore. Speech recognition carries most of that; on top of it
+  the app has a **phrasebook** (`backend/phrasebook.py`, `backend/data/`) that native speakers fill in through a spreadsheet, and a short **domain brief**
+  (Kerala pension terms) that is given to the language model. Only phrases a native speaker has marked *verified* take effect, so unreviewed
+  entries can never make the app mishear anyone. Matching is sound-alike ("cheytho", "cheythoo", "cheyto" are one phrase). `python -m backend.phrasebook check` tests every phrase against the rules, and `eval` measures how well the rules and the model each understand a list of real phrases.
+- **Front end:** plain JavaScript in `static/`, no build step.
+
+## Privacy and safety
+
+- Only confirmed details are stored. **No audio or transcripts are stored.** A full Aadhaar number is never requested or kept (masked to the
+  last four digits); spoken OTPs and passwords are dropped. Phone numbers are kept only as a keyed hash plus the last three digits.
+- **Delete my data** erases everything, including the account.
+- The family can see and flag, never approve. A caregiver must tick the pensioner's agreement.
+- Web hardening is tested: strict Content-Security-Policy, no HTML injection path, no CORS, every session call checks its owner, request size and
+  rate limits, no keys in the repo or the browser, dependencies pinned and scanned. Details are in `tests/test_security.py`.
+
+## If this were going to production
+
+| Prototype | Production |
+|---|---|
+| Any 6 digits sign in; anyone who knows a number can open it | Real one-time SMS codes through an SMS provider, limited tries |
+| Simulated K-SMART submission | Integration with the K-SMART portal, or a guided hand-off |
+| SQLite file, container as root | Managed Postgres, encrypted storage, non-root container, HTTPS at the edge |
+| Offline Piper voices; browser speech recognition | Sarvam for speech in both directions (key kept on the server) |
+| Wikidata place list | The Local Self Government Department's official list |
+
+**Do not enter real personal details in the prototype.**
+
+## Tests and project map
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q          # 129 tests, no keys or network needed
+```
+
+About 5,400 lines of Python in `backend/`, 1,500 lines of front end in `static/`, and 1,800 lines of tests. The tests drive whole journeys through the
+real endpoints (every case type, both roles, both languages), plus voice fallbacks, security, and the matching rules. A GitHub Actions workflow
+runs them and builds the image on every push.
+
+`backend/` flow, letters, edits, mismatch, places, voice, speech, llm, auth, seed (demo people) · `static/` the app · `voices/` offline voices ·
+`tests/` · `Dockerfile`, `docker-compose.yml`
+
+## Limits and licences
+
+- The offline Piper voices (`voices/`) are from the MIT-licensed Piper collection; their training-data licence is unconfirmed (see
+  `voices/README.md`). The Malayalam voice is understandable but not natural; Sarvam is the natural option.
+- The Malayalam wording and the name dictionary (`backend/translit_ml.py`) were written for this prototype and should be reviewed by a native speaker.
+- The place list comes from Wikidata (CC0) plus six corporations added by hand (`backend/data/README.md`); check it against the official list.
+- Browser speech recognition needs the internet; real microphone behaviour varies by browser and device.
+- **Regional speech is not yet tested with real Malabar, Kochi and Travancore speakers.** The phrasebook is built and waiting for native-speaker review (`backend/data/REVIEW_GUIDE.md`); until then the app understands standard and typed Malayalam, and the confirm chips catch what it mishears.

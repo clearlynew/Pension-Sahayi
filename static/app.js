@@ -1,0 +1,860 @@
+/* Pension Sahayi front end. The server owns the dialogue; this file renders each `view`,
+ * handles the microphone (Wispr Flow, with Web Speech / typing fallbacks) and plays Malayalam speech. */
+const I = {
+  title: ["പെൻഷൻ സഹായി", "Pension Sahayi"], tab_talk: ["സംസാരിക്കാം", "Talk"], tab_cases: ["എന്റെ ആവശ്യങ്ങൾ", "Cases"],
+  tab_family: ["കുടുംബം", "Family"], replay: ["വീണ്ടും കേൾക്കാം", "Replay"], type: ["ടൈപ്പ് ചെയ്യാം", "Type instead"],
+  send: ["അയയ്ക്കൂ", "Send"], placeholder: ["ഇവിടെ എഴുതാം...", "Type a message..."], yes: ["ശരി", "Yes"], no: ["അല്ല", "No"], send_yes: ["ശരി, അയയ്ക്കൂ", "Yes, send it"],
+  change: ["മാറ്റണം", "Change it"], cancel: ["വേണ്ട", "No, don't send"], start: ["തുടങ്ങാം", "Start"],
+  splash: ["മൈക്കിൽ തൊട്ട് മലയാളത്തിൽ സംസാരിച്ചാൽ മതി. ഇംഗ്ലീഷ് കലർത്തിയാലും കുഴപ്പമില്ല.",
+           "Tap the microphone and speak in Malayalam. Mixing in English is fine."],
+  splash_note: ["ബ്രൗസർ ശബ്ദം അനുവദിക്കാൻ സ്ക്രീനിൽ എവിടെയെങ്കിലും ഒരു തവണ തൊടൂ; ഞാൻ ഈ പേജ് വായിച്ചു കേൾപ്പിക്കും. മൈക്ക് ചോദിക്കുമ്പോൾ 'അനുവദിക്കുക' തൊടൂ.", "Tap anywhere once and I will read this page aloud (browsers block sound until you tap). Allow the microphone when asked."],
+  resume_splash: ["നമുക്ക് നിർത്തിയിടത്തുനിന്ന് തുടരാം.", "Let us continue where we stopped."],
+  tap_to_speak: ["സംസാരിക്കാൻ തൊടൂ", "Tap to speak"], listening: ["കേൾക്കുന്നു… (നിർത്താൻ തൊടൂ)", "Listening… (tap to stop)"],
+  speaking: ["പറയുന്നു… (നിർത്താൻ തൊടൂ)", "Speaking… (tap to stop)"], thinking: ["ആലോചിക്കുന്നു…", "Thinking…"],
+  still: ["ഇപ്പോഴും സംസാരിക്കുന്നുണ്ടോ?", "Still speaking?"], heard: ["കേട്ടത്", "Heard"],
+  cases_h: ["എന്റെ ആവശ്യങ്ങൾ", "My cases"], rem_h: ["ഓർമ്മപ്പെടുത്തലുകൾ", "Reminders"],
+  time_note: ["ഇത് ഒരു പരീക്ഷണ സൗകര്യം മാത്രമാണ്. സമയം കടന്നുപോയതായി ആപ്പ് ഭാവിക്കുന്നു; അതിനാൽ 15, 30 ദിവസത്തിനു ശേഷം എന്ത് സംഭവിക്കും എന്ന് കാത്തിരിക്കാതെ കാണാം. ഒന്നും ശരിക്കും അയയ്ക്കില്ല.",
+              "A testing aid only. It pretends time has passed, so you can see what happens after 15 and 30 days without waiting. Nothing real is sent."],
+  ff1: ["1 ദിവസം കഴിഞ്ഞു", "1 day later"], ff7: ["1 ആഴ്ച കഴിഞ്ഞു", "1 week later"], ff15: ["15 ദിവസം കഴിഞ്ഞു", "15 days later"],
+  ff30: ["30 ദിവസം കഴിഞ്ഞു", "30 days later"],
+  back: ["↩ പിന്നോട്ട്", "↩ Back"], sure: ["ഉറപ്പാണോ?", "Are you sure?"],
+  priv_h: ["സ്വകാര്യത", "Privacy"], priv_note: ["നിങ്ങളുടെ എല്ലാ വിവരങ്ങളും കത്തുകളും ഇവിടെ നിന്ന് എന്നെന്നേക്കുമായി മായ്ക്കാം.", "Erase all your details, letters and reminders for good."],
+  today: ["ഇന്നത്തെ തീയതി (സിമുലേറ്റഡ്)", "Today (simulated)"], ff: ["ദിവസങ്ങൾ മുന്നോട്ട്", "Fast-forward days"], go: ["പോകൂ", "Go"],
+  mode_h: ["കത്ത് അയയ്ക്കുന്ന രീതി (സിമുലേറ്റഡ്)", "How a letter is sent (simulated)"],
+  mode_direct: ["നേരിട്ട്: ആപ്പ് കത്ത് 'അയച്ച്' ഒരു സാങ്കൽപ്പിക റഫറൻസ് നമ്പർ തരും", "Direct: the app pretends to send it and gives a made-up reference number"],
+  mode_guided: ["ഗൈഡഡ്: നിങ്ങൾ തന്നെ അയച്ച് കിട്ടിയ റഫറൻസ് നമ്പർ ആപ്പിനോട് പറയും", "Guided: you send it yourself and tell the app the reference number you got"],
+  delete: ["എന്റെ വിവരങ്ങൾ മായ്ക്കൂ", "Delete my data"], wa_sub: ["സിമുലേറ്റഡ് വാട്സ്ആപ്പ്", "Simulated WhatsApp"],
+  wa_foot: ["കുടുംബത്തിന്റെ 👍 അനുമതിയല്ല. പെൻഷൻകാരന്റെ സ്വന്തം 'ശരി' മാത്രമേ കത്ത് അയയ്ക്കൂ.",
+            "A family 👍 is not approval. Only the pensioner's own yes sends a letter."],
+  settings_h: ["ക്രമീകരണങ്ങൾ", "Settings"], voice_h: ["ശബ്ദം", "Voice"], voice_f: ["സ്ത്രീ ശബ്ദം", "Female voice"], voice_m: ["പുരുഷ ശബ്ദം", "Male voice"],
+  narr_h: ["സംസാര സഹായം", "Spoken help"], look_h: ["രൂപം", "Look"], lang_h: ["ഭാഷ", "Language"], close: ["അടയ്ക്കൂ", "Close"],
+  theme_auto: ["ഓട്ടോ", "Auto"], theme_light: ["ലൈറ്റ്", "Light"], theme_dark: ["ഡാർക്ക്", "Dark"],
+  attn: ["കാര്യം നിങ്ങളെ കാത്തിരിക്കുന്നു", "needs you"], see: ["കാണൂ", "See"], next_h: ["അടുത്തത്", "Next"],
+  print_btn: ["അച്ചടിക്കൂ / PDF ആക്കൂ", "Print / save as PDF"], wa_btn: ["വാട്സ്ആപ്പിൽ അയയ്ക്കൂ", "Send on WhatsApp"],
+  print_official: ["ഔദ്യോഗിക കത്ത് (മലയാളം)", "Official letter (Malayalam)"], print_meaning: ["ഇംഗ്ലീഷിൽ ഇതിന്റെ അർത്ഥം (മനസ്സിലാക്കാൻ മാത്രം, അയയ്ക്കാനുള്ളതല്ല)", "English meaning (to help you understand; not the letter to send)"],
+  print_foot: ["പെൻഷൻ സഹായി ഉപയോഗിച്ച് തയ്യാറാക്കിയത്", "Drafted with Pension Sahayi"],
+  read_again: ["വീണ്ടും വായിക്കൂ", "Read again"], read_slow: ["പതുക്കെ വായിക്കൂ", "Read slowly"],
+  sit_h: ["അല്ലെങ്കിൽ എന്താണ് സംഭവിച്ചതെന്ന് തൊട്ട് കാണിക്കൂ:", "Or just tap what happened:"],
+  appeal_hint: ["അപ്പീൽ കൂടുതൽ ശക്തമായ നടപടിയാണ്. സാധാരണ ആദ്യം ഓഫീസിനെ ഓർമ്മിപ്പിച്ച് നോക്കാം.", "An appeal is the stronger step. Usually try a reminder to the office first."],
+  check_h: ["ഓരോന്നും തയ്യാറാക്കുമ്പോൾ ടിക്ക് ചെയ്യൂ. ഇത് നിങ്ങളുടെ ഓർമ്മയ്ക്ക് മാത്രമാണ്; ഒന്നും അയയ്ക്കില്ല.", "Tick each one as you get it ready. This is only a reminder for you; nothing is sent."],
+  or_demo: ["അല്ലെങ്കിൽ ഒരു ഡെമോ പരീക്ഷിക്കൂ (ലോഗിൻ വേണ്ട)", "Or try a demo (no sign-in)"], back_home: ["ആദ്യ പേജിലേക്ക്", "Home"],
+  ok: ["ശരി", "OK"], cancel_btn: ["വേണ്ട", "Cancel"], sure_h: ["ഉറപ്പാണോ?", "Are you sure?"], flag_h: ["തെറ്റ് ചൂണ്ടിക്കാട്ടുക", "Flag a mistake"],
+  flag_send: ["അയയ്ക്കൂ", "Send"], today_lbl: ["ഇന്ന്", "Today"],
+  more_opts: ["ഇതൊന്നുമല്ല, കൂടുതൽ കാണിക്കൂ", "None of these, show more"], other_opt: ["മറ്റൊന്ന് (ഞാൻ എഴുതാം)", "Other (I will type it)"],
+  pick_h: ["ഒന്ന് തൊടൂ, അല്ലെങ്കിൽ താഴെ എഴുതാം:", "Tap one, or type below:"], dont_know: ["അറിയില്ല, ജില്ല വഴി കണ്ടെത്താം", "I don't know, find it by district"],
+  back_districts: ["← ജില്ലകളിലേക്ക്", "← Back to districts"], page_of: ["പേജ്", "Page"],
+  st_started: ["തുടങ്ങി", "Started"], st_sent: ["അയച്ചു", "Sent"], st_wait: ["കാത്തിരിപ്പ്", "Waiting"], st_esc: ["അപ്പീൽ", "Escalated"], st_done: ["പരിഹരിച്ചു", "Resolved"],
+  level_n: ["അപ്പീൽ തലം", "Appeal level"], letter_to: ["ലഭിക്കുന്നത്", "To"], letter_h: ["കത്ത്", "Letter"],
+  wa_letter: ["കത്ത് (ഡ്രാഫ്റ്റ്)", "Letter (draft)"], wa_tap: ["കാണാൻ തൊടൂ", "Tap to view"], wa_you: ["പെൻഷൻ സഹായി", "Pension Sahayi"],
+  demo_note: ["ഒരാളെ തിരഞ്ഞെടുക്കൂ. ലോഗിൻ വേണ്ട. ഓരോ തവണയും നിങ്ങൾക്ക് സ്വന്തമായ ഒരു പകർപ്പ് കിട്ടും, അതിനാൽ എന്ത് ചെയ്താലും മറ്റുള്ളവരെ ബാധിക്കില്ല. എല്ലാ ആളുകളും വിവരങ്ങളും സാങ്കൽപ്പികമാണ്.",
+             "Pick a person. No sign-in needed. You get your own private copy each time, so nothing you do affects anyone else. All people and details are made up."],
+  p_fresh: ["തുടക്കം മുതൽ", "Start fresh"], p_fresh_d: ["ഒരു ഉദാഹരണ പെൻഷൻകാരി, ചരിത്രമില്ല. പ്രശ്നം പറഞ്ഞ് തുടങ്ങാം.", "An example pensioner with no history. Tell it a problem and go from the start."],
+  p_mary: ["മേരി · പെൻഷൻകാരി", "Mary · pensioner"], p_mary_d: ["ഫിഷറീസ് പെൻഷൻ മുടങ്ങി, കത്ത് അയച്ച് 19 ദിവസം. ഫോളോ-അപ്പ് കത്ത് തയ്യാർ.", "Fisheries pension stopped, letter sent 19 days ago. A follow-up is due."],
+  p_rahul: ["രാഹുൽ · സഹായി", "Rahul · caregiver"], p_rahul_d: ["അമ്മ കുഞ്ഞമ്മയ്ക്ക് വേണ്ടി. മസ്റ്ററിംഗ് അപേക്ഷയും ഒരു ഡ്രാഫ്റ്റ് പരാതിയും.", "Helping his mother Kunjamma. A mustering request and a draft complaint."],
+  p_lakshmi: ["ലക്ഷ്മി · പരാതി", "Lakshmi · complaint"], p_lakshmi_d: ["പരാതി അപ്പീൽ വരെ എത്തി; പഴയ ഒരു ആവശ്യം പരിഹരിച്ചു.", "A complaint taken all the way to an appeal, plus one resolved case."],
+  login_accts: ["മാതൃകാ നമ്പറുകൾ: 9000000001, 9000000002, 9000000003 എന്നിവ തയ്യാറായ അക്കൗണ്ടുകൾ തുറക്കും; മറ്റേതൊരു നമ്പറും പുതിയ അക്കൗണ്ട് ആണ്.", "Prototype numbers: 9000000001, 9000000002 and 9000000003 open the ready-made accounts; any other number starts a new account."],
+  listen: ["കേൾക്കൂ", "Listen"], voice_on: ["ശബ്ദം ഓൺ", "Voice on"], voice_off: ["ശബ്ദം ഓഫ്", "Voice off"], logout: ["ലോഗൗട്ട്", "Log out"],
+  login_h: ["ലോഗിൻ", "Sign in"], login_next: ["അടുത്തത്", "Next"], login_send: ["ശരി, കോഡ് അയയ്ക്കൂ", "Yes, send the code"],
+  login_change: ["നമ്പർ മാറ്റണം", "Change the number"], login_verify: ["ലോഗിൻ ചെയ്യൂ", "Sign in"], login_resend: ["കോഡ് വീണ്ടും അയയ്ക്കൂ", "Send the code again"],
+  login_note: ["മാതൃകാ പതിപ്പ്: ശരിക്കുള്ള എസ്എംഎസ് പോകില്ല; ഏത് ആറ് അക്കവും സ്വീകരിക്കും.", "Prototype: no real SMS is sent; any 6 digits are accepted."],
+  reset: ["↺ ഡെമോ ഡാറ്റ റീസെറ്റ് ചെയ്യൂ", "↺ Reset demo data"],
+  reset_ask: ["ഈ അക്കൗണ്ടിലെ ആവശ്യങ്ങളും സംഭാഷണവും ആദ്യത്തെ അവസ്ഥയിലേക്ക് മാറ്റട്ടെ?", "Put this account's cases and chat back to how they started?"], logout_ask: ["ഈ ഉപകരണത്തിൽ നിന്ന് ലോഗൗട്ട് ചെയ്യട്ടെ?", "Log out on this device?"],
+  reset_done: ["ഡെമോ ഡാറ്റ റീസെറ്റ് ചെയ്തു.", "Demo data reset."],
+  seen: ["👍 കണ്ടു", "👍 Seen"], flag: ["⚠ തെറ്റ് ചൂണ്ടിക്കാട്ടുക", "⚠ Flag a mistake"], flag_ask: ["എന്താണ് തെറ്റ്?", "What is wrong?"],
+  fam_off: ["കുടുംബത്തെ അറിയിക്കാൻ സമ്മതിച്ചിട്ടില്ല.", "Family updates are off."],
+  tick: ["പെൻഷൻകാരൻ സമ്മതിക്കുന്നു", "The pensioner agrees"], letter_note: ["കത്ത് മലയാളത്തിലാണ്.", "The letter is in Malayalam."],
+  edit: ["തിരുത്തുക", "Edit"], save: ["സേവ് ചെയ്യൂ", "Save"], skip: ["അറിയില്ല / ഒഴിവാക്കൂ", "Don't know / skip"],
+  no_cases: ["ഇതുവരെ ആവശ്യങ്ങളില്ല. പ്രശ്നം പറഞ്ഞു തുടങ്ങിയാൽ ഇവിടെ കാണാം.", "No cases yet. Tell me a problem and it will show up here."], no_rem: ["ഓർമ്മപ്പെടുത്തലുകളില്ല.", "No reminders."],
+  pending: ["ഒരു കാര്യം കാത്തിരിക്കുന്നു", "Something is waiting for you"], hear: ["കേൾക്കൂ", "Hear it"],
+  sim: ["സിമുലേറ്റഡ്", "Simulated"], ref: ["റഫറൻസ്", "Reference"],
+  mic_blocked: ["മൈക്ക് അനുവദിച്ചിട്ടില്ല. വിലാസ ബാറിലെ പൂട്ടിന്റെ ചിഹ്നത്തിൽ തൊട്ട് മൈക്രോഫോൺ 'അനുവദിക്കുക' ആക്കൂ, എന്നിട്ട് വീണ്ടും ശ്രമിക്കൂ. ഇപ്പോൾ ടൈപ്പ് ചെയ്യാം.", "Microphone is blocked. Click the lock icon next to the address, set Microphone to Allow, then try again. You can type for now."],
+  mic_missing: ["മൈക്ക് കണ്ടില്ല. ഒരു മൈക്രോഫോൺ ഘടിപ്പിക്കൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.", "No microphone found. Plug one in, or type."],
+  mic_network: ["ബ്രൗസറിന്റെ ശബ്ദ തിരിച്ചറിയലിന് ഇന്റർനെറ്റ് വേണം (Chrome ഓഡിയോ Google-ലേക്ക് അയയ്ക്കുന്നു). ബന്ധം പരിശോധിക്കൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.", "Chrome's speech recognition needs internet (it sends the audio to Google). Check your connection, or type."],
+  mic_nosupport: ["ഈ ബ്രൗസറിൽ ശബ്ദ തിരിച്ചറിയൽ ഇല്ല. Chrome അല്ലെങ്കിൽ Edge ഉപയോഗിക്കൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.", "This browser has no speech recognition. Use Chrome or Edge, or type."],
+  acct_h2: ["അക്കൗണ്ട്", "Account"], logout_note: ["ഈ ഉപകരണത്തിൽ നിന്ന് പുറത്തുകടക്കും. നിങ്ങളുടെ ആവശ്യങ്ങൾ സൂക്ഷിച്ചിരിക്കും.", "Sign out on this device. Your cases stay saved."],
+  tools_h: ["ഡെമോ ഉപകരണങ്ങൾ (മാതൃകാ പതിപ്പ്)", "Demo tools (prototype)"],
+  reset_h: ["ഡെമോ ഡാറ്റ", "Demo data"], reset_note: ["ഈ അക്കൗണ്ടിലെ ആവശ്യങ്ങളും സംഭാഷണവും ആദ്യത്തെ അവസ്ഥയിലേക്ക് മാറ്റും. ലോഗിൻ നിലനിൽക്കും.", "Puts this account's cases and chat back to how they started. You stay signed in."],
+  time_h: ["സമയം മുന്നോട്ട് ഓടിക്കാം", "Move time forward"],
+  letter_official: ["ഔദ്യോഗിക കത്ത് (മലയാളം) - ഇതാണ് അയയ്ക്കുന്നത്", "Official letter (Malayalam) - this is what gets sent"],
+  letter_meaning: ["🌐 ഇംഗ്ലീഷിൽ എന്താണ് പറയുന്നത്", "🌐 What this letter says (English)"],
+  no_audio: ["ശബ്ദം ലഭ്യമല്ല - എഴുത്ത് വായിക്കൂ", "Audio unavailable - please read the text"],
+  type_now: ["ശബ്ദം പ്രവർത്തിക്കുന്നില്ല. ടൈപ്പ് ചെയ്യൂ.", "Speech is not working. Please type."],
+  confirm_del: ["എല്ലാ വിവരങ്ങളും മായ്ക്കണോ?", "Erase all your data?"], restart: ["വീണ്ടും തുടങ്ങാം", "Start again"],
+};
+const STATUS = { Drafted: ["ഡ്രാഫ്റ്റ്", "Drafted"], Submitted: ["സമർപ്പിച്ചു", "Submitted"], Waiting: ["കാത്തിരിക്കുന്നു", "Waiting"],
+  Escalated: ["അപ്പീൽ നൽകി", "Escalated"], Resolved: ["പരിഹരിച്ചു", "Resolved"] };
+const ICON = { Drafted: "📝", Submitted: "📤", Waiting: "⏳", Escalated: "⚠️", Resolved: "✅" };
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  kids.flat().forEach(c => n.append(c instanceof Node ? c : document.createTextNode(c ?? "")));
+  return n;
+};
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
+
+let lang = store.get("lang") || "ml", sid = store.get("sid"), token = store.get("token"), view = null, snap = {}, busy = false;
+const t = (k) => I[k][lang === "ml" ? 0 : 1];
+const L = (o) => (o && (o[lang] ?? o.ml)) || "";
+const authHeaders = () => (token ? { Authorization: "Bearer " + token } : {});
+const api = async (path, body, method = "POST") => {
+  const r = await fetch(path, { method, headers: { "Content-Type": "application/json", ...authHeaders() }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) {
+    const e = Object.assign(new Error(path), { status: r.status });
+    try { e.body = await r.json(); } catch {}
+    if (r.status === 401 && token && !path.startsWith("/api/auth/")) onAuthLost();
+    throw e;
+  }
+  return r.json();
+};
+function onAuthLost() { token = null; wipePerson(); showLogin(); }
+/* In-page pop-up that replaces the browser's confirm() / prompt(): same look as the rest of the app, in the chosen language.
+   Resolves true/false for a question, or the typed text (or null) when `input` is given. */
+function ask({ icon = "❔", title, body = "", ok, cancel, danger = false, input = null, single = false }) {
+  return new Promise(resolve => {
+    const d = $("#dialog"), card = d.firstElementChild, inp = $("#dlgInput");
+    const prevFocus = document.activeElement;
+    card.classList.toggle("danger", danger);
+    $("#dlgIcon").textContent = icon; $("#dlgTitle").textContent = title || t("sure_h"); $("#dlgBody").textContent = body; $("#dlgBody").hidden = !body;
+    $("#dlgOk").textContent = ok || t("ok"); $("#dlgCancel").textContent = cancel || t("cancel_btn");
+    $("#dlgCancel").hidden = single; $(".modal-actions", d).classList.toggle("single", single);
+    inp.hidden = input === null; inp.value = ""; if (input !== null) inp.placeholder = input;
+    d.hidden = false; (input !== null ? inp : $("#dlgOk")).focus();
+    const done = (v) => { d.hidden = true; $("#dlgOk").onclick = $("#dlgCancel").onclick = d.onkeydown = d.onclick = null; prevFocus?.focus?.(); resolve(v); };
+    $("#dlgOk").onclick = () => done(input !== null ? inp.value.trim() || null : true);
+    $("#dlgCancel").onclick = () => done(input !== null ? null : false);
+    d.onclick = (e) => { if (e.target === d) done(input !== null ? null : false); };
+    d.onkeydown = (e) => { if (e.key === "Escape") done(input !== null ? null : false); else if (e.key === "Enter" && input !== null) $("#dlgOk").click(); };
+  });
+}
+function toast(msg, ms = 3500) { const n = $("#toast"); n.textContent = msg; n.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => n.hidden = true, ms); }
+
+/* ------------------------------------------------------------ narration: every screen is spoken (Malayalam) */
+const DIG_ML = ["പൂജ്യം", "ഒന്ന്", "രണ്ട്", "മൂന്ന്", "നാല്", "അഞ്ച്", "ആറ്", "ഏഴ്", "എട്ട്", "ഒമ്പത്"];
+/* What to say aloud for a {ml, en} pair: the English line when the app is in English, otherwise Malayalam. */
+const spoken = (o) => (lang === "en" && o.en) ? o.en : o.ml;
+const digitsML = (d) => [...d].map(x => DIG_ML[+x] ?? x).join(", ");
+const DIG_EN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const digitsEN = (d) => [...d].join(" ");
+let narrationOn = store.get("narr") !== "off", gestured = false, queuedNarr = null, lastNarr = null;
+const ev_target_is_lang = (e) => !!(e && e.target && e.target.closest && e.target.closest("[data-lang],#langBtn"));
+/* Browsers only allow sound after a tap, so a screen shown before the first tap is spoken at the first tap. */
+["pointerdown", "keydown", "touchstart"].forEach(name => addEventListener(name, (ev) => {
+  if (gestured) return; gestured = true;
+  // A first tap on a language button is answered by that button itself (it reads the page in the new language),
+  // so do not start the old-language reading only to cut it off a moment later.
+  const onLang = ev_target_is_lang(ev);
+  if (queuedNarr) { const q = queuedNarr; queuedNarr = null; if (!onLang) speak(spoken(q)); }
+}, true));
+function narrate(n) {
+  lastNarr = n;
+  if (!narrationOn) return Promise.resolve();
+  if (!gestured) { queuedNarr = n; return Promise.resolve(); }
+  return speak(spoken(n));
+}
+const N = {
+  splash: () => ({ ml: "നമസ്കാരം. ഇത് പെൻഷൻ സഹായി. പെൻഷൻ കാര്യങ്ങളിൽ ഞാൻ സഹായിക്കും. ഭാഷ മാറ്റാൻ മുകളിലെ ബട്ടണുകൾ ഉപയോഗിക്കാം. തുടങ്ങാൻ 'തുടങ്ങാം' എന്ന ബട്ടണിൽ തൊടൂ.",
+    en: "Hello. This is Pension Sahayi. I help with pension matters. Use the buttons to change the language. Tap Start to begin." }),
+  phone: () => ({ ml: "ലോഗിൻ ചെയ്യാൻ നിങ്ങളുടെ മൊബൈൽ നമ്പർ നൽകൂ. പത്ത് അക്കം മതി, 91 വേണ്ട. നിങ്ങളെ തിരിച്ചറിയാൻ മാത്രം നമ്പറിന്റെ ഒരു സുരക്ഷിത രൂപം സൂക്ഷിക്കും.",
+    en: "To sign in, enter your mobile number: ten digits, without 91. Only a scrambled form of the number is kept, to recognise you." }),
+  confirm: (p) => ({ ml: `${digitsML(p)}. ഈ നമ്പർ ശരിയാണോ? ശരിയാണെങ്കിൽ 'ശരി, കോഡ് അയയ്ക്കൂ' എന്നതിൽ തൊടൂ.`,
+    en: `${digitsEN(p)}. Is this number correct? If so, tap "Yes, send the code".` }),
+  codeSms: () => ({ ml: "ഇത് ഒരു മാതൃകാ പതിപ്പാണ്, അതിനാൽ ശരിക്കുള്ള എസ്എംഎസ് പോകുന്നില്ല. ഏതെങ്കിലും ആറ് അക്കം നൽകിയാൽ മതി.",
+    en: "This is a prototype, so no real SMS is sent. Enter any six digits." }),
+  demoWho: {
+    fresh: { ml: "ഇത് ഒരു ഡെമോ ആണ്. ഒരു ഉദാഹരണ പെൻഷൻകാരിയുടെ വിവരങ്ങൾ ഞാൻ നിറച്ചിട്ടുണ്ട്. പ്രശ്നം പറയൂ, അല്ലെങ്കിൽ താഴെയുള്ള ഒരു ബട്ടണിൽ തൊടൂ.", en: "This is a demo with an example pensioner. Tell me the problem, or tap one of the buttons below." },
+    mary: { ml: "മേരിയുടെ ഡെമോ തുറന്നു. അവരുടെ കത്ത് അയച്ച് ദിവസങ്ങളായി.", en: "Mary's demo is open. Her letter was sent days ago." },
+    rahul: { ml: "രാഹുലിന്റെ ഡെമോ തുറന്നു. അദ്ദേഹം അമ്മയ്ക്ക് വേണ്ടി സഹായിക്കുന്നു.", en: "Rahul's demo is open. He is helping his mother." },
+    lakshmi: { ml: "ലക്ഷ്മിയുടെ ഡെമോ തുറന്നു. അവരുടെ പരാതി അപ്പീൽ വരെ എത്തി.", en: "Lakshmi's demo is open. Her complaint has reached an appeal." } },
+  demoSheet: { ml: "ഒരാളെ തിരഞ്ഞെടുക്കൂ. തുടക്കം മുതൽ തുടങ്ങാം, അല്ലെങ്കിൽ മേരി, രാഹുൽ, ലക്ഷ്മി എന്നിവരിൽ ഒരാളെ തുറക്കാം. ലോഗിൻ വേണ്ട.", en: "Pick a person. You can start fresh, or open Mary, Rahul or Lakshmi, who already have history. No sign-in needed." },
+  acct: { ml: "ഈ നമ്പർ നിറച്ചു. അടുത്തത് എന്നതിൽ തൊടൂ.", en: "Number filled in. Tap Next." },
+  badPhone: { ml: "നമ്പർ ശരിയല്ല. പത്ത് അക്കം നൽകൂ.", en: "That number is not right. Enter ten digits." },
+  slow: { ml: "കുറച്ച് സെക്കൻഡ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ.", en: "Please wait a few seconds and try again." },
+  badCode: { ml: "ആറ് അക്കം നൽകൂ.", en: "Enter all six digits." },
+  network: { ml: "ഇപ്പോൾ ബന്ധപ്പെടാൻ കഴിയുന്നില്ല. ഒന്നുകൂടി ശ്രമിക്കൂ.", en: "Cannot connect right now. Please try again." },
+  welcome: { ml: "സ്വാഗതം. നമുക്ക് തുടങ്ങാം.", en: "Welcome. Let us begin." },
+  welcomeBack: { ml: "വീണ്ടും സ്വാഗതം.", en: "Welcome back." },
+  talk: { ml: "ഇത് സംസാര സ്ക്രീൻ. മൈക്കിൽ തൊട്ട് സംസാരിക്കാം, അല്ലെങ്കിൽ താഴെ എഴുതാം.", en: "This is the talk screen. Tap the microphone to speak, or type below." },
+  cases: (n) => ({ ml: `ഇത് നിങ്ങളുടെ ആവശ്യങ്ങൾ. ഓരോ ആവശ്യത്തിന്റെയും അവസ്ഥ ഇവിടെ കാണാം. ${n ? n + " ആവശ്യങ്ങൾ ഉണ്ട്." : "ഇതുവരെ ആവശ്യങ്ങളില്ല."} താഴെ ഓർമ്മപ്പെടുത്തലുകൾ കാണാം. ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ മുകളിലെ ക്രമീകരണങ്ങളിൽ ഉണ്ട്.`,
+    en: `These are your cases. You can see the status of each one here. ${n ? n + " cases." : "No cases yet."} Below them are your reminders. Log out, delete my data and the demo tools are in Settings at the top.` }),
+  family: { ml: "ഇത് കുടുംബത്തിന് ലഭിക്കുന്ന വാട്സ്ആപ്പ് സന്ദേശങ്ങളുടെ മാതൃകയാണ്. കുടുംബത്തിന് കത്ത് കാണാം, പക്ഷേ അനുമതി നൽകാൻ പെൻഷൻകാരന് മാത്രമേ കഴിയൂ.",
+    en: "This shows the WhatsApp messages the family gets. They can see the letter, but only the pensioner can approve it." },
+  langML: { ml: "ഭാഷ മലയാളം ആക്കി.", en: "Language set to Malayalam." }, langEN: { ml: "ഭാഷ ഇംഗ്ലീഷ് ആക്കി.", en: "Language set to English." },
+  bigger: { ml: "അക്ഷരങ്ങൾ വലുതാക്കി.", en: "Text made bigger." }, smaller: { ml: "അക്ഷരങ്ങൾ ചെറുതാക്കി.", en: "Text made smaller." },
+  loggedOut: { ml: "ലോഗൗട്ട് ചെയ്തു. വീണ്ടും വരൂ.", en: "Signed out. Come back soon." },
+};
+
+/* ------------------------------------------------------------ static text, size, language */
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i]").forEach(n => n.textContent = t(n.dataset.i));
+  document.querySelectorAll("[data-ph]").forEach(n => n.placeholder = t(n.dataset.ph));
+  $("#langBtn").textContent = lang === "ml" ? "EN" : "മല";
+  document.querySelectorAll(".seg2 button[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
+  document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeChoice === themeChoice));
+  document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === voiceGender));
+  $("#splashText").textContent = view?.resumed ? t("resume_splash") : t("splash");
+  $("#startBtn").textContent = t("start"); $("#splashNote").textContent = t("splash_note");
+  $("#voiceBtn").textContent = narrationOn ? "🔊 " + t("voice_on") : "🔇 " + t("voice_off"); $("#voiceBtn").setAttribute("aria-pressed", narrationOn);
+  if (!$("#login").hidden) renderLoginText();
+  setMicState(micState);
+}
+const sizes = [18, 20, 24, 28, 32]; let sizeI = Math.min(4, Math.max(0, +(store.get("size") ?? 1)));
+function applySize() { document.documentElement.style.setProperty("--fs", sizes[sizeI] + "px"); store.set("size", sizeI); }
+$("#sizeUp").onclick = () => { sizeI = Math.min(4, sizeI + 1); applySize(); narrate(N.bigger); };
+$("#sizeDown").onclick = () => { sizeI = Math.max(0, sizeI - 1); applySize(); narrate(N.smaller); };
+$("#voiceBtn").onclick = () => {
+  narrationOn = !narrationOn; store.set("narr", narrationOn ? "on" : "off"); applyStatic();
+  if (narrationOn) speak(t("voice_on"), { force: true }); else { stopPlayback(); toast(t("voice_off")); }
+};
+function setLang(l) {
+  lang = l; store.set("lang", lang); applyStatic(); render(); renderCases(); renderFamily();
+  // On the home or sign-in screen, switching language reads that screen again in the new language; elsewhere it just confirms.
+  if (!$("#splash").hidden) narrate(N.splash());
+  else if (!$("#login").hidden && curNarr) narrate(curNarr);
+  else narrate(l === "ml" ? N.langML : N.langEN);
+  if (sid) api("/api/settings", { session_id: sid, lang }).catch(() => {});
+}
+$("#langBtn").onclick = () => setLang(lang === "ml" ? "en" : "ml");
+document.querySelectorAll(".seg2 button[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+/* ---- settings: voice, theme, narration */
+let themeChoice = store.get("theme") || "auto", voiceGender = store.get("voice") || "female";
+function applyTheme() {
+  if (themeChoice === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = themeChoice;
+  document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeChoice === themeChoice));
+}
+document.querySelectorAll("[data-theme-choice]").forEach(b => b.onclick = () => { themeChoice = b.dataset.themeChoice; store.set("theme", themeChoice); applyTheme(); });
+document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => {
+  voiceGender = b.dataset.voice; store.set("voice", voiceGender); applyStatic();
+  speak(spoken({ ml: "ഇതാണ് എന്റെ ശബ്ദം. ഞാൻ നിങ്ങളെ സഹായിക്കാം.", en: "This is my voice. I am here to help you." }), { force: true });        // a short sample of the voice just chosen
+});
+$("#settingsBtn").onclick = () => { $("#settings").hidden = false; narrate({ ml: "ഇത് ക്രമീകരണങ്ങൾ. ശബ്ദം, രൂപം, ഭാഷ, ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ ഇവിടെ ഉണ്ട്.", en: "These are the settings: voice, look, language, log out, delete my data and the demo tools." }); };
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("#settings").hidden && $("#dialog").hidden) $("#settingsClose").click(); });
+$("#settingsClose").onclick = () => { $("#settings").hidden = true; stopPlayback(); };
+applyTheme();
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  showTab(b.dataset.tab);
+  narrate(b.dataset.tab === "cases" ? casesNarr() : b.dataset.tab === "family" ? N.family : N.talk);
+});
+const casesNarr = () => N.cases((snap.cases || []).filter(c => c.status !== "Resolved").length);
+$("#casesListen").onclick = () => speak(spoken(casesNarr()), { force: true });
+/* The bar with the microphone floats over the bottom of the page; keep the end of the page (the end of a letter!) clear of it. */
+try { const mb = $("#micBar"); new ResizeObserver(() => document.documentElement.style.setProperty("--mic-h", (mb.offsetHeight + 24) + "px")).observe(mb); } catch {}
+function showTab(name) {
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== "tab-" + name);
+  $("#micBar").hidden = name !== "talk";
+}
+
+/* ------------------------------------------------------------ server round trips */
+/* ---- chat log: kept only in this browser (never sent to storage on the server) ---- */
+let chatLog = [], lastN = -1;
+const logKey = () => "chat:" + sid;
+function shortDate(d) { if (!d) return ""; const [y, m, dd] = d.iso.split("-"); return `${dd}/${m}/${y}`; }
+function loadLog() { try { chatLog = JSON.parse(store.get(logKey()) || "[]"); } catch { chatLog = []; } lastN = chatLog.length ? (+store.get(logKey() + ":n") || -1) : -1; }
+function saveLog() { chatLog = chatLog.slice(-40); store.set(logKey(), JSON.stringify(chatLog)); store.set(logKey() + ":n", String(lastN)); }
+function addUser(text) { if (text) { chatLog.push({ role: "user", text }); saveLog(); } }
+/* What a tap says in the chat: the button's own words, so the conversation reads like the person said it. */
+function sayLabel(payload, label) {
+  if (label) return label;
+  if (payload.text) return payload.text;
+  if (payload.action === "answer") return t(payload.value === "yes" ? "yes" : payload.value === "no" ? "no" : "change");
+  if (payload.action === "back") return t("back");
+  return "";
+}
+function addApp(v) {
+  if (!v || v.deleted || v.n === lastN) return;
+  lastN = v.n;
+  const prev = chatLog[chatLog.length - 1];
+  const letter = v.ui?.kind === "letter" && !v.short;          // a short re-ask keeps its own words (and the letter is not read again)
+  // For a letter the chat shows a short line (the letter itself is in the card below); a "Done: ..." notice from an edit is kept in it.
+  const nt = letter && v.notice ? v.notice : null;
+  chatLog.push({ role: "app", ml: letter ? (nt ? nt.ml + " " : "") + "കത്ത് തയ്യാറായി. ഇത് അയയ്ക്കട്ടെ? 'ശരി', 'മാറ്റണം', അല്ലെങ്കിൽ 'വേണ്ട' എന്ന് പറയൂ." : v.reply.ml,
+                 en: letter ? (nt ? nt.en + " " : "") + "The letter is ready, with its English meaning below. Shall I send it? Say 'yes', 'change' or 'no'." : v.reply.en });
+  const cur = chatLog[chatLog.length - 1];
+  if (prev && prev.role === "app" && prev.ml === cur.ml && prev.en === cur.en) chatLog.pop();      // the same words twice in a row: keep one
+  saveLog();
+}
+function recentForServer() { return chatLog.slice(-6).map(m => ({ role: m.role === "user" ? "user" : "assistant", text: m.role === "user" ? m.text : m.ml })); }
+function renderChat() {
+  const box = $("#chat"); box.replaceChildren();
+  chatLog.forEach((m, i) => box.append(el("div", { class: "bubble " + (m.role === "user" ? "user" : "app") + (i === chatLog.length - 1 && m.role !== "user" ? " latest" : "") },
+    m.role === "user" ? m.text : (lang === "ml" ? m.ml : m.en))));
+  $("#replayBtn").hidden = !chatLog.length;
+  $("#audioNote").textContent = lang === "en" ? "🔊 Spoken in Malayalam" : "";
+  requestAnimationFrame(() => $("#ui").scrollIntoView({ block: "nearest", behavior: "smooth" }));
+}
+
+function takeResponse(r) {
+  if (r.view) view = r.view;
+  if (r.cases) snap = r;
+  renderCases(); renderFamily();
+}
+async function turn(payload, { speakReply = true, label = "" } = {}) {
+  if (busy) return; busy = true; setMicState("thinking");
+  try {
+    stopPlayback();
+    addUser(sayLabel(payload, label));
+    const r = await api("/api/turn", { session_id: sid, ...payload, ...(payload.text ? { recent: recentForServer().slice(0, -1) } : {}) });
+    if (r.view?.deleted) { store.del("chat:" + sid); store.del("sid"); store.del("token"); token = null; sid = null; chatLog = []; view = r.view; chatLog.push({ role: "app", ml: view.reply.ml, en: view.reply.en }); render(); await speak(L(view.reply)); showRestart(); return; }
+    takeResponse(r); addApp(view); render(); if (speakReply) speakView(view);
+  } catch (e) {
+    if (e.status === 404) { store.del("sid"); sid = null; await boot(); return; }
+    if (e.status === 429) toast(L(N.slow));
+    else if (!e.status || e.status >= 500) toast(L(N.network));        // server or connection problem: say so, not "speech is not working"
+    else toast(t("type_now"));
+    openType();
+  } finally { busy = false; setMicState(micState === "thinking" ? "idle" : micState); }
+}
+function showRestart() {
+  $("#ui").replaceChildren(el("button", { class: "btn primary xl", onclick: () => location.reload() }, t("restart")));
+}
+
+/* ------------------------------------------------------------ rendering the talk tab */
+function render() {
+  if (!view) return;
+  renderChat(); renderSaved(); renderPending(); renderLetter(); renderUI(); placesFor(view);
+}
+function pill(c, onedit) {
+  return el("div", { class: "chip" },
+    el("div", {}, el("small", {}, L(c.label)), L(c.value)),
+    el("button", { class: "edit", "aria-label": t("edit"), onclick: onedit }, "✎"));
+}
+function renderSaved() {
+  const box = $("#saved"); box.replaceChildren();
+  (view.saved || []).forEach(c => box.append(pill(c, () => openEdit(c, v => turn({ action: "edit_saved", field: c.field, value: v })))));
+}
+function renderPending() {
+  const b = $("#pendingBar");
+  const attn = (snap.attention || []).length;
+  b.hidden = !((view.pending > 0 || attn > 0) && view.stage === "idle");
+  if (view.pending > 0) b.replaceChildren(el("b", {}, "🔔 " + t("pending") + (view.pending > 1 ? ` (${view.pending})` : "")),
+    el("button", { class: "btn primary", onclick: () => turn({ action: "next_proposal" }) }, t("hear")));
+  else b.replaceChildren(el("b", {}, `🔔 ${attn} ${t("attn")}`), el("button", { class: "btn primary", onclick: () => showTab("cases") }, t("see")));      // something on the Cases page needs the person
+}
+/* The letter is always written in Malayalam (it goes to a Kerala office). Anyone who cannot read it gets the same letter in
+   English: open by default when the app is in English, one tap away when it is in Malayalam. */
+const letterLines = (text) => text.split("\n").map((ln, i) => el("div", { class: "ln", "data-ln": i }, ln || "\u00a0"));   // one element per line, so the line being read can be lit up
+function levelPill(Lt) {
+  const n = Lt.level || 0; if (!n) return "";
+  return el("span", { class: "pill" }, lang === "ml" ? `⚖ ${n}-ാം അപ്പീൽ` : `⚖ Appeal ${n}`);
+}
+function letterBlocks(L, id = "letterBody", head = false) {
+  const paper = el("div", { class: "letter", id, "data-blk": "ml" }, ...letterLines(L.body));
+  const official = head ? el("div", { class: "sheet" }, el("div", { class: "sheet-head" },
+    el("span", {}, "✉ " + t("letter_h") + " · " + t("sim")), levelPill(L)), paper) : paper;
+  if (!L.body_en) return [official];
+  const meaning = el("details", { class: "letter-en", open: lang === "en" },
+    el("summary", {}, el("b", {}, t("letter_meaning"))), el("div", { class: "letter", "data-blk": "en" }, ...letterLines(L.body_en)));
+  return lang === "en" ? [meaning, el("div", { class: "note" }, t("letter_official")), official] : [official, meaning];
+}
+/* Take the letter out of the app: print / save as PDF (the Malayalam letter, then its English meaning on a separate page), or share its
+   text on WhatsApp through a plain wa.me link (opens the person's own WhatsApp; nothing is sent by this app). */
+function printLetter(L) {
+  document.getElementById("printArea")?.remove();
+  const area = el("div", { id: "printArea" },
+    el("div", { class: "pp-note" }, t("print_official")), el("div", { class: "letter" }, L.body),
+    ...(L.body_en ? [el("div", { class: "pp-break" }), el("div", { class: "pp-note" }, t("print_meaning")), el("div", { class: "letter" }, L.body_en)] : []),
+    el("div", { class: "pp-foot" }, t("print_foot")));
+  document.body.append(area); document.body.classList.add("printing");
+  const clean = () => { document.body.classList.remove("printing"); area.remove(); removeEventListener("afterprint", clean); };
+  addEventListener("afterprint", clean); setTimeout(() => window.print(), 50);
+}
+function whatsappLetter(L) {
+  const intro = lang === "ml" ? "പെൻഷൻ സഹായിയിൽ തയ്യാറാക്കിയ കത്ത്:" : "A letter drafted with Pension Sahayi:";
+  const text = [intro, "", ...(L.body_en ? [t("letter_meaning").replace("🌐 ", ""), L.body_en, "", "---", ""] : []), t("print_official"), L.body].join("\n");
+  window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+}
+function renderLetter() {
+  const box = $("#letterBox"); box.replaceChildren();
+  const u = view.ui;
+  if (!u || !u.letter || (u.kind !== "letter" && !u.show_letter)) return;       // the letter stays on screen while the person says what to change
+  box.append(el("div", { class: "letter-wrap" },
+    ...letterBlocks(u.letter, "letterBody", true),
+    u.letter.flag_note ? el("div", { class: "card" }, "⚠ " + u.letter.flag_note) : ""));
+}
+/* Tap-only path: the six situations are always on the screen when nothing is being asked, so nobody has to know what to say. */
+/* Local-body autocomplete: whenever the app asks for the panchayat / municipality / corporation, typing shows Kerala's real names. */
+let placeTimer = null;
+function bindPlaces(input) {
+  if (input.dataset.places) return; input.dataset.places = "1";
+  input.addEventListener("input", () => {
+    clearTimeout(placeTimer);
+    placeTimer = setTimeout(async () => {
+      const q = input.value.trim(); if (!input.getAttribute("list") || q.length < 2) return;
+      try {
+        const r = await (await fetch("/api/places?q=" + encodeURIComponent(q))).json();
+        $("#placeList").replaceChildren(...(r.results || []).map(x => el("option", { value: lang === "ml" ? x.ml : x.en })));
+      } catch {}
+    }, 150);
+  });
+}
+function placesFor(view) {
+  const f = view?.ui?.field || view?.ui?.chip?.field;
+  const inp = $("#typeInput"); bindPlaces(inp);
+  if (f === "local_body") inp.setAttribute("list", "placeList"); else inp.removeAttribute("list");
+}
+const SITUATIONS = [
+  ["pension_stopped", "💔", "എന്റെ പെൻഷൻ നിന്നു", "My pension stopped"], ["mustering_due", "🪪", "മസ്റ്ററിംഗ് ചെയ്യണം", "Mustering is due"],
+  ["doorstep_ended", "🏠", "വീട്ടിൽ എത്തിക്കുന്നത് നിന്നു", "Home delivery ended"], ["document_due", "📄", "ഒരു രേഖ സമർപ്പിക്കണം", "A document is due"],
+  ["pension_check", "❓", "പെൻഷൻ വന്നോ?", "Has my pension come?"], ["complaint", "📢", "പരാതി നൽകണം", "Make a complaint"]];
+function situationCards() {
+  return el("div", { class: "situations" }, el("div", { class: "note" }, t("sit_h")), el("div", { class: "cards" }, SITUATIONS.map(([v, icon, ml, en]) =>
+    el("button", { class: "card", type: "button", onclick: () => turn({ action: "pick", value: v }, { label: lang === "ml" ? ml : en }) },
+       el("span", { "aria-hidden": "true", class: "sit-icon" }, icon), lang === "ml" ? ml : en))));
+}
+function renderUI() {
+  const box = $("#ui"); box.replaceChildren(); $("#editBox").hidden = true;
+  const u = view.ui || { kind: "none" };
+  const say = (label, payload, o = {}) => () => turn(payload, { label, ...o });
+  const yn = (yesLbl, noLbl) => el("div", { class: "yesno" },
+    el("button", { class: "btn primary", onclick: say(yesLbl, { action: "answer", value: "yes" }) }, yesLbl),
+    el("button", { class: "btn", onclick: say(noLbl, { action: "answer", value: "no" }) }, noLbl));
+  const backBtn = () => el("button", { class: "btn ghost backbtn", onclick: say(t("back"), { action: "back" }) }, t("back"));
+  if (view.stage === "idle" && u.kind === "idle" && !u.checklist) box.append(situationCards());
+  if (u.kind === "yesno") box.append(yn(u.yes ? L(u.yes) : t("yes"), u.no ? L(u.no) : t("no")));
+  if (u.link) box.append(el("a", { class: "btn", href: u.link, target: "_blank", rel: "noopener" }, "🔗 welfarepension.lsgkerala.gov.in"));
+  if (u.kind === "confirm") {
+    const c = u.chip;
+    box.append(pill(c, () => openEdit(c, v => turn({ action: "edit", value: v }, { label: t("edit") + ": " + v }))), yn(t("yes"), t("no")));
+  }
+  if (u.kind === "ask") {
+    if (u.choices) box.append(el("div", { class: "cards" }, u.choices.map(ch =>
+      el("button", { class: "card", onclick: say(L(ch), { action: "pick", value: ch.value }) }, L(ch)))));
+    if (u.options) box.append(optionList(u));
+    if (u.dontknow) box.append(el("button", { class: "btn", onclick: say(t("dont_know"), { text: "അറിയില്ല" }, {}) }, t("dont_know")));
+    if (u.optional) box.append(el("button", { class: "btn", onclick: say(t("skip"), { text: "അറിയില്ല" }) }, t("skip")));
+    (u.buttons || []).forEach(b => box.append(el("button", { class: "btn", onclick: say(L(b), b.value === "later" ? { action: "later" } : { action: "pick", value: b.value }) }, L(b))));
+    if (u.input === "date" && (u.fallback || u.force_text)) {
+      const d = el("input", { type: "date", "aria-label": "date" });
+      box.append(el("div", { class: "row wrap" }, d, el("button", { class: "btn primary", onclick: () => d.value && turn({ text: d.value }) }, t("send"))));
+    }
+    if (u.other) setTimeout(openType, 50);
+  }
+  if (u.kind === "cards") box.append(el("div", { class: "cards" }, u.cards.map(c =>
+    el("button", { class: "card", onclick: say(L(c), { action: "pick", value: c.value }) }, L(c)))));
+  if (u.kind === "buttons") (u.buttons || []).forEach(b => box.append(el("button", { class: "btn primary xl", onclick: say(L(b), { action: "pick", value: b.value }) }, L(b))));
+  if (u.kind === "letter") {
+    // The letter is already on the screen above this. Below it, in this order: Yes, Change, No, Back; then the tools (read, print, WhatsApp).
+    if (u.needs_tick) box.append(el("label", { class: "tick" + (u.tick_needed ? " need" : "") },
+      el("input", { type: "checkbox", checked: !!u.ticked, onchange: e => turn({ action: "tick", value: e.target.checked }, { speakReply: false, label: e.target.checked ? "✔ " + t("tick") : "" }) }),
+      t("tick")));
+    box.append(el("div", { class: "yesno" },
+      el("button", { class: "btn primary", onclick: say(t("send_yes"), { action: "answer", value: "yes" }) }, t("send_yes")),
+      el("button", { class: "btn", onclick: say(t("change"), { action: "answer", value: "change" }) }, t("change"))),
+      el("button", { class: "btn danger", onclick: say(t("cancel"), { action: "answer", value: "no" }) }, t("cancel")), backBtn(),
+      el("div", { class: "tools-row" },
+        ...(u.letter.read ? [el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true }) }, "🔊 " + t("read_again")),
+                             el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true, slow: true }) }, "🐢 " + t("read_slow"))] : []),
+        el("button", { class: "chipbtn", type: "button", onclick: () => printLetter(u.letter) }, "🖨 " + t("print_btn")),
+        el("button", { class: "chipbtn", type: "button", onclick: () => whatsappLetter(u.letter) }, "💬 " + t("wa_btn"))));
+  }
+  if (u.checklist) box.append(el("div", { class: "opts-h" }, t("check_h")), el("div", { class: "check" }, u.checklist.map((i, n) => {
+    const key = "chat:chk:" + sid + ":" + n;                       // the ticks are only a reminder for the person; they are kept on this device and sent nowhere
+    return el("label", {}, el("input", { type: "checkbox", checked: store.get(key) === "1", onchange: e => store.set(key, e.target.checked ? "1" : "0") }), L(i));
+  })));
+  if (u.kind !== "letter" && ["ask", "confirm", "letter_offer", "same_person", "letter_review", "letter_change", "classify_confirm", "cards",
+       "case_pick", "case_confirm", "check_steps"].includes(view.stage)) box.append(backBtn());
+  if (view.reference) box.append(el("div", { class: "card" }, el("span", { class: "tag" }, t("sim")), " ", t("ref") + ": ", el("b", {}, view.reference)));
+}
+/* A pick-list: five at a time. "None of these" shows the next five; the last page ends with "Other". For the local body it first
+   asks the district, then lists the places in it. */
+function optionList(u) {
+  const o = u.options, say = (label, payload) => () => turn(payload, { label });
+  const wrap = el("div", { class: "opts" });
+  if (u.field === "local_body" && o.stage === "body") wrap.append(el("button", { class: "btn ghost backbtn", onclick: say(t("back_districts"), { action: "pick", value: "__back" }) }, t("back_districts")));
+  wrap.append(el("div", { class: "opts-h" }, t("pick_h") + (o.total > 5 ? ` (${o.page * 5 + 1}-${Math.min(o.total, o.page * 5 + o.items.length)} / ${o.total})` : "")));
+  o.items.forEach(it => wrap.append(el("button", { class: "opt", onclick: say(L(it), { action: "pick", value: it.value }) }, L(it))));
+  if (o.more) wrap.append(el("button", { class: "opt more", onclick: say(t("more_opts"), { action: "pick", value: "__more" }) }, t("more_opts")));
+  if (o.other) wrap.append(el("button", { class: "opt other", onclick: say(t("other_opt"), { action: "pick", value: "__other" }) }, t("other_opt")));
+  return wrap;
+}
+function openEdit(c, onsave) {
+  const box = $("#editBox"); box.hidden = false;
+  let inp;
+  if (c.input === "choice" && c.choices) {
+    inp = el("select", {}, c.choices.map(o => el("option", { value: o.value }, L(o))));
+  } else inp = el("input", { type: c.input === "date" ? "date" : "text", "aria-label": L(c.label) });
+  if (c.field === "local_body") { bindPlaces(inp); inp.setAttribute("list", "placeList"); }
+  box.replaceChildren(el("b", {}, L(c.label)), inp,
+    el("div", { class: "row wrap" },
+      el("button", { class: "btn primary", onclick: () => { if (inp.value) { box.hidden = true; onsave(inp.value); } } }, t("save")),
+      el("button", { class: "btn", onclick: () => box.hidden = true }, "✕")));
+  inp.focus();
+}
+function openType() { $("#typeInput").focus({ preventScroll: true }); }
+$("#typeForm").onsubmit = (e) => { e.preventDefault(); const v = $("#typeInput").value.trim(); if (!v) return; $("#typeInput").value = ""; $("#heard").textContent = ""; turn({ text: v }); };
+$("#replayBtn").onclick = () => { const last = [...chatLog].reverse().find(m => m.role !== "user"); if (view?.ui?.kind === "letter") readLetter(view, { force: true }); else if (last) speak(spoken(last), { force: true }); };
+
+/* ------------------------------------------------------------ cases / reminders / demo controls */
+const STEPS = [["Drafted", "st_started"], ["Submitted", "st_sent"], ["Waiting", "st_wait"], ["Escalated", "st_esc"], ["Resolved", "st_done"]];
+function progress(c) {
+  const at = STEPS.findIndex(x => x[0] === c.status);
+  return el("ol", { class: "steps", "aria-label": STATUS[c.status][lang === "ml" ? 0 : 1] }, STEPS.map(([st, key], i) =>
+    el("li", { class: "step" + (i < at ? " done" : i === at ? " now" : "") + (st === "Escalated" ? " esc" : "") },
+      st === "Escalated" && c.level > 1 ? (lang === "ml" ? `${c.level}-ാം അപ്പീൽ` : `Appeal ${c.level}`) : t(key))));
+}
+function renderCases() {
+  const list = $("#caseList"); if (!list) return; list.replaceChildren();
+  const cs = snap.cases || [];
+  const open = cs.filter(c => c.status !== "Resolved").length;
+  $("#caseBadge").hidden = !open; $("#caseBadge").textContent = open;
+  if (!cs.length) list.append(el("div", { class: "empty card" }, el("span", { class: "big", "aria-hidden": "true" }, "📭"), t("no_cases")));
+  cs.forEach(c => {
+    // The buttons come from the server, so their wording fits the situation (pension received / document submitted / mustering done ...).
+    const acts = (c.actions || []).map(a => {
+      const label = lang === "ml" ? a.ml : a.en;
+      const go = async () => {
+        if (a.confirm && !(await ask({ icon: "❔", title: t("sure_h"), body: label + "?", ok: t("ok"), cancel: t("cancel_btn") }))) return;
+        showTab("talk"); turn(a.do, { label });
+      };
+      return el("button", { class: "btn" + (a.primary || a.key === "review" ? " primary" : ""), onclick: go }, (({ review: "📝 ", appeal: "⚖ ", followup: "✉ ", replied: "📨 ", done: "✅ " })[a.key] || (a.key.startsWith("done_") ? "✅ " : "")) + label);
+    });
+    list.append(el("div", { class: "card case" },
+      el("div", { class: "case-head" }, el("b", {}, lang === "ml" ? c.title_ml : c.title_en),
+        el("span", { class: "status st-" + c.status }, ICON[c.status] + " " + STATUS[c.status][lang === "ml" ? 0 : 1])),
+      progress(c),
+      c.next ? el("div", { class: "next" + (c.next.needs_you ? " needs" : "") }, (c.next.needs_you ? "🔔 " : "➡ ") + (lang === "ml" ? c.next.ml : c.next.en)) : "",
+      c.reference ? el("div", { class: "note" }, el("span", { class: "tag" }, t("sim")), " " + t("ref") + ": " + c.reference) : "",
+      el("ul", { class: "timeline" }, c.events.map(e => el("li", {}, `${shortDate(e.date)}: ${lang === "ml" ? e.note_ml : e.note_en}`))),
+      el("div", { class: "case-acts" }, acts),
+      (c.actions || []).some(a => a.key === "appeal") ? el("div", { class: "note" }, t("appeal_hint")) : ""));
+  });
+  const rl = $("#remList"); rl.replaceChildren();
+  const rems = snap.reminders || [];
+  if (!rems.length) rl.append(el("p", { class: "note" }, t("no_rem")));
+  rems.forEach(r => rl.append(el("div", { class: "card", style: "margin-bottom:.5rem" },
+    (r.fired ? "✔ " : "🔔 ") + shortDate(r.date), el("br"), lang === "ml" ? r.text_ml : r.text_en)));
+  if (snap.today) $("#simDate").textContent = L(snap.today) + ` (+${snap.day})`;
+  document.querySelectorAll("input[name=mode]").forEach(r => r.checked = r.value === (snap.mode || "direct"));
+}
+document.querySelectorAll("input[name=mode]").forEach(r => r.onchange = async () => { if (r.checked) { await api("/api/settings", { session_id: sid, submit_mode: r.value }); snap.mode = r.value; } });
+async function fastForward(days) {
+  const r = await api("/api/fastforward", { session_id: sid, days }); takeResponse(r); $("#settings").hidden = true;
+  toast((lang === "ml" ? "+" + days + " ദിവസം" : "+" + days + " days") + " · " + L(snap.today));
+  if (r.view) { showTab("talk"); addApp(view); render(); speakView(view); }
+  else if (view) { view = { ...view, day: snap.day }; }
+}
+document.querySelectorAll("[data-ff]").forEach(b => b.onclick = () => fastForward(+b.dataset.ff));
+$("#deleteBtn").onclick = () => { $("#settings").hidden = true; showTab("talk"); turn({ action: "delete_request" }, { label: t("delete") }); };
+
+/* ------------------------------------------------------------ simulated WhatsApp family view */
+function renderFamily() {
+  const feed = $("#waFeed"); if (!feed) return; feed.replaceChildren();
+  $("#waTitle").textContent = (lang === "ml" ? "കുടുംബം · " : "Family · ") + (view?.first_name || "");
+  if (!snap.family) { feed.append(el("div", { class: "bub sys" }, t("fam_off"))); return; }
+  let lastDay = null;
+  (snap.feed || []).forEach(f => {
+    const day = shortDate(f.date);
+    if (day !== lastDay) { feed.append(el("div", { class: "wa-day" }, day)); lastDay = day; }
+    const b = el("div", { class: "bub" + (f.kind === "family_ack" ? " sys" : "") }, lang === "ml" ? f.text_ml : f.text_en);
+    const open = f.kind === "draft" && f.letter;
+    if (open) {                       // the letter arrives as an attachment card; tapping it opens the text
+      const prev = el("details", { class: "preview" }, el("summary", {}, ""), ...letterBlocks(f.letter, "feedLetter" + f.letter_id));
+      b.append(el("button", { class: "attach", type: "button", onclick: () => { prev.open = !prev.open; } },
+        el("span", { class: "doc", "aria-hidden": "true" }, "PDF"), el("span", {}, el("b", {}, t("wa_letter")), el("small", {}, t("wa_tap")))), prev);
+    }
+    b.append(el("div", { class: "t" }, shortDate(f.date) + " ", el("span", { class: "tick2", "aria-hidden": "true" }, "✓✓")));
+    feed.append(b);
+    if (open && f.letter.status === "sent") feed.append(el("div", { class: "wa-day" }, "✔ " + STATUS.Submitted[lang === "ml" ? 0 : 1]));
+    else if (open && f.letter.status !== "cancelled") feed.append(el("div", { class: "qr" },
+      el("button", { type: "button", onclick: async () => takeResponse(await api("/api/family/seen", { session_id: sid, letter_id: f.letter_id })) }, t("seen")),
+      el("button", { type: "button", class: "warn", onclick: () => flagMistake(f.letter_id) }, t("flag"))));
+  });
+  requestAnimationFrame(() => { feed.scrollTop = feed.scrollHeight; });
+}
+async function flagMistake(letterId) {
+  const note = await ask({ icon: "⚠", title: t("flag_h"), body: t("flag_ask"), input: t("flag_ask"), ok: t("flag_send"), cancel: t("cancel_btn") });
+  if (note == null) return;
+  const r = await api("/api/family/flag", { session_id: sid, letter_id: letterId, note }); takeResponse(r);
+  if (r.view) { showTab("talk"); addApp(view); render(); speakView(view); } else toast("✔");
+}
+
+/* ------------------------------------------------------------ speech output (Sarvam, browser fallback) */
+let playback = null, playing = false;
+function stopPlayback() {
+  readToken++;
+  if (playback) { playback.cancelled = true; try { playback.audio?.pause(); } catch {} }
+  try { speechSynthesis.cancel(); } catch {}
+  playback = null; if (playing) { playing = false; setMicState(micState === "speaking" ? "idle" : micState); }
+}
+function browserVoices() {          // the voice list loads late in some browsers
+  return new Promise(res => {
+    const now = speechSynthesis.getVoices(); if (now.length) return res(now);
+    const done = () => res(speechSynthesis.getVoices()); speechSynthesis.addEventListener("voiceschanged", done, { once: true }); setTimeout(done, 1200);
+  });
+}
+/* Read a letter aloud line by line, lighting up the line being read. The next line is fetched while the current one plays, so there is
+   no gap. "slow" stretches every voice. If the server has no voice, the plain text is read by the browser voice instead (no highlight). */
+let readToken = 0;
+async function ttsClips(text, slow) {
+  try {
+    const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ text, voice: voiceGender, lang, slow: !!slow }) });
+    return r.ok ? (await r.json()).clips : null;
+  } catch { return null; }
+}
+function playClips(clips, job) {
+  return (async () => { for (const c of clips) { if (job.cancelled) return; await new Promise((res, rej) => { const a = new Audio("data:audio/wav;base64," + c); job.audio = a; a.onended = res; a.onerror = rej; a.play().catch(rej); }); } })();
+}
+async function readLetter(v, { force = false, slow = false } = {}) {
+  const L = v?.ui?.letter, plan = L?.read; if (!plan) return speak(spoken(v.reply), { force });
+  if (!narrationOn && !force) return;
+  const blk = lang === "en" && plan.en.lines.length ? "en" : "ml", P = lang === "en" ? plan.en : plan.ml;
+  const els = [...document.querySelectorAll(`#letterBox [data-blk="${blk}"] .ln`)];
+  const items = [];
+  if (P.intro) items.push({ text: P.intro });
+  P.lines.forEach((x, i) => { if (x && x.trim()) items.push({ text: x, el: lang === "en" && plan.en.lines.length ? els[i] : (blk === "ml" ? els[i] : null) }); });
+  if (P.outro) items.push({ text: P.outro });
+  stopPlayback(); const my = ++readToken;
+  const job = { cancelled: false }; playback = job; playing = true; if (micState === "idle") setMicState("speaking");
+  const finish = () => { if (playback === job) { playing = false; playback = null; if (micState === "speaking") setMicState("idle"); } els.forEach(e => e.classList.remove("reading")); };
+  let next = ttsClips(items[0].text, slow);
+  for (let i = 0; i < items.length; i++) {
+    if (job.cancelled || my !== readToken) return finish();
+    const clips = await next;
+    next = i + 1 < items.length ? ttsClips(items[i + 1].text, slow) : null;
+    if (!clips) { finish(); return speak(items.slice(i).map(x => x.text).join(". "), { force: true }); }        // no server voice: browser voice reads the rest
+    els.forEach(e => e.classList.remove("reading"));
+    if (items[i].el) { items[i].el.classList.add("reading"); items[i].el.scrollIntoView({ block: "center", behavior: "smooth" }); }
+    try { await playClips(clips, job); } catch { break; }
+  }
+  finish();
+}
+/* One place that speaks a view: a letter is read line by line with highlighting, anything else as one piece. */
+const speakView = (v, o) => (v?.ui?.kind === "letter" && v.ui.letter?.read && !v.short) ? readLetter(v, o) : speak(spoken(v.reply), o);
+async function speak(text, { force = false } = {}) {
+  if (!narrationOn && !force) return;
+  stopPlayback();
+  const job = { cancelled: false }; playback = job; playing = true; if (micState === "idle") setMicState("speaking");
+  const done = () => { if (playback === job) { playing = false; playback = null; if (micState === "speaking") setMicState("idle"); } job.onend && job.onend(); };
+  const clean = text.replace(/\n+/g, ". ");
+  let forBrowser = clean;                       // if the server has no voice, it returns the text with English words in Malayalam script
+  try {
+    const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ text: clean, voice: voiceGender, lang }) });
+    if (!r.ok) { try { forBrowser = (await r.json()).speakable || clean; } catch {} throw new Error("tts"); }
+    const { clips } = await r.json();
+    $("#audioNote").textContent = "";
+    for (const c of clips) {
+      if (job.cancelled) return;
+      await new Promise((res, rej) => { const a = new Audio("data:audio/wav;base64," + c); job.audio = a; a.onended = res; a.onerror = rej; a.play().catch(rej); });
+    }
+    return done();
+  } catch {
+    if (job.cancelled) return;
+  }
+  // fallback: browser voice (slow); if no Malayalam voice exists the text on screen is the answer
+  try {
+    const voices = await browserVoices();
+    if (lang === "en" && !/[\u0d00-\u0d7f]/.test(forBrowser)) {            // English text: any English browser voice will do
+      const en = voices.filter(x => /^en/i.test(x.lang)); const ev = en.find(x => /en[-_]IN/i.test(x.lang)) || en.find(x => /natural|online|neural|google/i.test(x.name)) || en[0];
+      if (!ev) { $("#audioNote").textContent = "🔇 " + t("no_audio"); return done(); }
+      const eu = new SpeechSynthesisUtterance(forBrowser); eu.lang = ev.lang; eu.voice = ev; eu.rate = 0.85;
+      await new Promise(res => { eu.onend = eu.onerror = () => { done(); res(); }; speechSynthesis.speak(eu); });
+      return;
+    }
+    const ml = voices.filter(x => /^ml/i.test(x.lang));
+    const v = ml.find(x => /natural|online|neural|google/i.test(x.name)) || ml[0];     // prefer the better-sounding voices
+    if (!v) { $("#audioNote").textContent = "🔇 " + t("no_audio"); return done(); }
+    const u = new SpeechSynthesisUtterance(forBrowser); u.lang = "ml-IN"; u.voice = v; u.rate = 0.8;
+    await new Promise(res => { u.onend = u.onerror = () => { done(); res(); }; speechSynthesis.speak(u); });
+  } catch { $("#audioNote").textContent = "🔇 " + t("no_audio"); done(); }
+}
+
+/* ------------------------------------------------------------ microphone: tap start/stop, silence rules */
+let micWhy = "", engines = null, micState = "idle", rec = null, sr = null, level = 0, lastVoice = 0, peak = 0, noise = 0, askedAt = 0, calib = [], timer = null, phase = "idle";
+const SILENCE_MS = 6000, GRACE_MS = 4000;
+function setMicState(s) {
+  micState = s; const b = $("#micBtn"); if (!b) return;
+  b.classList.toggle("listening", s === "listening"); b.classList.toggle("speaking", s === "speaking");
+  $("#micIcon").textContent = s === "listening" ? "⏹" : s === "speaking" ? "🔇" : "🎤";
+  $("#micState").textContent = { idle: t("tap_to_speak"), listening: t("listening"), speaking: t("speaking"), thinking: t("thinking") }[s] || "";
+  b.setAttribute("aria-label", $("#micState").textContent);
+}
+$("#micBtn").onclick = async () => {
+  if (playing) { stopPlayback(); return; }        // a tap during a reply stops playback
+  if (micState === "listening") return finishListening("tap");
+  if (busy) return;
+  startListening();
+};
+async function startListening() {
+  $("#heard").textContent = ""; stopPlayback();
+  peak = 0; noise = 0; calib = []; lastVoice = Date.now(); phase = "listening"; askedAt = 0;
+  try {
+    const eng = engines || (engines = await api("/api/health", null, "GET").catch(() => ({})));
+    if (eng.sarvam) {            // preferred: Sarvam speech-to-text (record, then transcribe on stop)
+      rec = await SarvamSTT.start({ onLevel, sessionId: sid, token, lang }); sr = null;
+    } else if (eng.wispr) {      // optional: Wispr Flow streaming
+      const tok = await api("/api/wispr/token", { session_id: sid });
+      if (!tok.configured || !tok.access_token) throw new Error("wispr");
+
+      rec = await WisprFlow.start({ token: tok.access_token, wsUrl: tok.ws_url, firstName: view?.first_name || "",
+        onLevel: onLevel, onError: () => { rec && (rec.failed = true); } });
+      sr = null;
+    } else if (!startWebSpeech()) { toast(t(window.SpeechRecognition || window.webkitSpeechRecognition ? "type_now" : "mic_nosupport"), 9000); openType(); return; }
+  } catch (e) {
+    if (e && (e.name === "NotAllowedError" || e.name === "NotFoundError")) { toast(t(e.name === "NotAllowedError" ? "mic_blocked" : "mic_missing"), 9000); openType(); return; }
+    if (!startWebSpeech()) { toast(t("type_now")); openType(); return; }
+  }
+  setMicState("listening");
+  clearInterval(timer); timer = setInterval(silenceTick, 200);
+}
+function onLevel(rms) {
+  level = rms; peak = Math.max(peak, rms);
+  const now = Date.now();
+  if (calib.length < 3) { calib.push(rms); noise = Math.min(...calib); }
+  const thr = Math.max(0.012, noise * 2.5);
+  if (rms > thr) { lastVoice = now; if (phase === "asked") { phase = "listening"; askedAt = 0; } }
+}
+function silenceTick() {
+  if (micState !== "listening") return clearInterval(timer);
+  const now = Date.now();
+  if (phase === "listening" && now - lastVoice > SILENCE_MS) {            // 6 s of silence: ask
+    phase = "asked"; askedAt = Infinity;                                  // grace starts when the question finishes
+    const q = $("#heard"); q.textContent = "… " + t("still");
+    const job = speak(spoken({ ml: "ഇപ്പോഴും സംസാരിക്കുന്നുണ്ടോ?", en: "Are you still there?" }));
+    Promise.resolve(job).then(() => { if (phase === "asked") askedAt = Date.now(); });
+    if (!playing) askedAt = Date.now();
+  } else if (phase === "asked" && askedAt !== Infinity && now - askedAt > GRACE_MS) {   // 4 s more: stop
+    finishListening("silence");
+  }
+}
+function startWebSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return false;
+  sr = new SR(); sr.lang = "ml-IN"; sr.interimResults = true; sr.continuous = true;
+  sr.text = ""; sr.onresult = (e) => { let s = ""; for (const r of e.results) s += r[0].transcript + " "; sr.text = s.trim(); lastVoice = Date.now(); peak = Math.max(peak, 0.05); if (phase === "asked") { phase = "listening"; askedAt = 0; } $("#heard").textContent = t("heard") + ": " + sr.text; };
+  sr.onerror = (e) => { if (["not-allowed", "service-not-allowed", "network", "audio-capture"].includes(e.error)) { sr.failed = e.error; micWhy = e.error; if (micState === "listening") finishListening("error"); } };
+  sr.onend = () => { if (micState === "listening" && !sr.stopping) { try { sr.start(); } catch {} } };
+  try { sr.start(); return true; } catch { return false; }
+}
+async function finishListening(why) {
+  clearInterval(timer); if (micState !== "listening") return;
+  stopPlayback(); setMicState("thinking"); let text = "";
+  try {
+    if (rec) { const r = rec; rec = null; text = await r.stop(); if (r.failed && !text) why = "error"; }
+    else if (sr) { sr.stopping = true; const s = sr; sr = null; try { s.stop(); } catch {} await new Promise(r => setTimeout(r, 400)); text = s.text || ""; if (s.failed) why = "error"; }
+  } catch { why = "error"; }
+  phase = "idle"; setMicState("idle");
+  $("#heard").textContent = text ? t("heard") + ": " + text : "";
+  if (why === "error" && !text) {
+    const k = /not-allowed|service-not-allowed/.test(micWhy) ? "mic_blocked" : micWhy === "network" ? "mic_network" : micWhy === "audio-capture" ? "mic_missing" : "type_now";
+    micWhy = ""; toast(t(k), 9000); openType(); return turn({ action: "no_speech", reason: "error" });
+  }
+  if (!text.trim()) return turn({ action: "no_speech", reason: peak < 0.02 ? "quiet" : "empty" });
+  turn({ text });
+}
+
+/* ------------------------------------------------------------ boot */
+/* ------------------------------------------------------------ sign in: phone number + SMS code (every step narrated) */
+let phone = "", step = "phone", curNarr = null;
+const pbox = $("#phoneBox"), cbox = $("#codeBox");
+const grouped = (p) => p.replace(/(\d{5})(\d{5})/, "$1 $2");
+function normalizePhone(raw) {
+  let d = raw.replace(/\D/g, "");
+  if (d.length === 12 && d.startsWith("91")) d = d.slice(2); else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? d : null;
+}
+function renderLoginText() { if (curNarr) $("#loginText").textContent = L(curNarr); }
+function loginSay(n) { curNarr = n; renderLoginText(); return narrate(n); }
+function showErr(n) { $("#loginErr").textContent = L(n); narrate(n); }
+function showLogin() {
+  $("#splash").hidden = true; $("#login").hidden = false; setStep("phone");
+}
+function setStep(sname) {
+  step = sname; $("#loginErr").textContent = "";
+  $("#stepPhone").hidden = sname !== "phone"; $("#stepConfirm").hidden = sname !== "confirm"; $("#stepCode").hidden = sname !== "code";
+  if (sname === "phone") { loginSay(N.phone()); pbox.focus({ preventScroll: true }); }
+  if (sname === "confirm") { $("#phoneShow").textContent = grouped(phone); loginSay(N.confirm(phone)); }
+  if (sname === "code") { loginSay(N.codeSms()); cbox.focus({ preventScroll: true }); }
+}
+$("#phoneNext").onclick = () => {
+  const p = normalizePhone(pbox.value); if (!p) return showErr(N.badPhone);
+  phone = p; setStep("confirm");
+};
+async function sendCode() {
+  try {
+    const r = await api("/api/auth/request", { phone });
+    cbox.value = ""; setStep("code");
+  } catch (e) {
+    const er = e.body && e.body.error;
+    showErr(er === "phone" ? N.badPhone : N.network);
+  }
+}
+$("#loginBack").onclick = () => { $("#login").hidden = true; $("#splash").hidden = false; pbox.value = cbox.value = ""; stopPlayback(); narrate(N.splash()); };
+$("#sendCode").onclick = sendCode; $("#resend").onclick = sendCode;
+$("#changeNum").onclick = $("#changeNum2").onclick = () => setStep("phone");
+async function verifyCode() {
+  const code = cbox.value.replace(/\D/g, ""); if (code.length !== 6) return showErr(N.badCode);
+  try {
+    const r = await api("/api/auth/verify", { phone, code });
+    wipePerson(); token = r.token; store.set("token", token); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; chatLog = [];
+    cbox.value = ""; pbox.value = ""; enterApp(true);
+  } catch (e) {
+    const er = e.body && e.body.error;
+    showErr(er === "wrong" ? N.badCode : er === "phone" ? N.badPhone : N.network);
+  }
+}
+$("#codeGo").onclick = verifyCode;
+pbox.addEventListener("keydown", e => { if (e.key === "Enter") $("#phoneNext").click(); });
+cbox.addEventListener("keydown", e => { if (e.key === "Enter") verifyCode(); });
+$("#loginListen").onclick = $("#splashListen").onclick = () => { if (lastNarr) speak(spoken(lastNarr), { force: true }); };
+/* Everything that belongs to one person lives in this browser only for as long as they are signed in. Signing out, switching to another
+   account or losing the login wipes it, so the next person never sees the last person's chat or details. Language, text size, theme
+   and voice are the device's own preferences and stay. */
+function wipePerson() {
+  try { Object.keys(localStorage).filter(k => k.startsWith("chat:")).forEach(k => localStorage.removeItem(k)); } catch {}
+  store.del("sid"); store.del("token");
+  chatLog = []; lastN = -1; view = null; snap = {}; demoText = null;
+  [pbox, cbox].forEach(b => { if (b) b.value = ""; }); phone = "";
+}
+$("#logoutBtn").onclick = async () => {
+  if (!(await ask({ icon: "🚪", title: t("logout"), body: t("logout_ask"), ok: t("logout"), cancel: t("cancel_btn") }))) return;
+  try { await api("/api/auth/logout", {}); } catch {}
+  token = null; wipePerson(); await narrate(N.loggedOut); location.reload();
+};
+$("#resetBtn").onclick = async () => {
+  if (!(await ask({ icon: "↺", title: t("reset"), body: t("reset_ask"), ok: t("ok"), cancel: t("cancel_btn") }))) return;
+  $("#settings").hidden = true;
+  try {
+    const r = await api("/api/demo/reset", {});
+    store.del("chat:" + sid); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; chatLog = []; lastN = -1; demoText = null;
+    saveLog(); addApp(view); applyStatic(); render(); renderCases(); renderFamily(); showTab("talk");
+    toast(t("reset_done")); speakView(view);
+  } catch { toast(t("type_now")); }
+};
+
+let demoText = null;
+document.querySelectorAll("[data-who]").forEach(b => b.onclick = async () => {
+  try {
+    const r = await api("/api/auth/demo", { who: b.dataset.who });
+    wipePerson(); token = r.token; store.set("token", token); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; chatLog = []; demoText = null;
+    enterApp("demo:" + b.dataset.who);
+  } catch { toast(t("type_now")); }
+});
+async function enterApp(fresh) {
+  $("#splash").hidden = true; $("#login").hidden = true;
+  showTab("talk"); loadLog();
+  if (!chatLog.length) { if (demoText) { chatLog.push({ role: "user", text: demoText }); saveLog(); demoText = null; } addApp(view); }
+  applyStatic(); render(); renderCases(); renderFamily();
+  const last = [...chatLog].reverse().find(m => m.role !== "user");
+  await narrate(String(fresh).startsWith("demo") ? (N.demoWho[String(fresh).split(":")[1]] || N.demoWho.fresh) : fresh ? N.welcome : N.welcomeBack);
+  if (view?.ui?.kind === "letter") speakView(view); else speak(last ? spoken(last) : spoken(view.reply));
+}
+
+async function boot() {
+  applySize(); applyStatic(); showTab("talk");
+  if (token) {
+    try { const r = await api("/api/auth/me", null, "GET"); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; }
+    catch { token = null; store.del("token"); }
+  }
+  applyStatic();
+  $("#splash").hidden = false;
+  narrate(N.splash());
+}
+$("#startBtn").onclick = () => (token ? enterApp(false) : showLogin());
+boot().catch(() => { $("#splashText").textContent = "Server not reachable. Please reload."; });

@@ -1,0 +1,32 @@
+# One command:  docker compose up --build        then open  http://localhost:8000
+# No keys are needed. Keys are optional; put them in a .env file next to this one (see .env.example) or export them.
+services:
+  pension-sahayi:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_BEARER_TOKEN_BEDROCK: ${AWS_BEARER_TOKEN_BEDROCK:-}
+      WISPR_API_KEY: ${WISPR_API_KEY:-}
+      SARVAM_SPEAKER: ${SARVAM_SPEAKER:-kavya}
+      SARVAM_SPEAKER_MALE: ${SARVAM_SPEAKER_MALE:-rahul}
+      # Optional hardening for a public link (see .env.example); safe defaults
+      RL_SIGNUP: ${RL_SIGNUP:-60}
+      RL_TURN: ${RL_TURN:-240}
+      TTS_MAX_CHARS: ${TTS_MAX_CHARS:-4000}
+      TRUST_PROXY: ${TRUST_PROXY:-}
+      APP_SECRET: ${APP_SECRET:-}
+      HEALTH_DEEP: ${HEALTH_DEEP:-}
+    volumes:
+      - ./data:/app/data        # the SQLite database lives here, so it survives restarts
+    restart: unless-stopped

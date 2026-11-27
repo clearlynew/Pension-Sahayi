@@ -1,0 +1,110 @@
+﻿intent,region,prompt,phrase_ml,typed_form,example_sentence,native_speaker_verified,notes
+yes,standard,"How would someone from STANDARD say: ""agreement: yes, go ahead, that is right""?",അതെ,,,yes,already understood by the built-in rules
+yes,standard,"How would someone from STANDARD say: ""agreement: yes, go ahead, that is right""?",ശരി,,,yes,already understood by the built-in rules
+yes,standard,"How would someone from STANDARD say: ""agreement: yes, go ahead, that is right""?",ഉവ്വ്,,,yes,already understood by the built-in rules
+yes,standard,"How would someone from STANDARD say: ""agreement: yes, go ahead, that is right""?",ഒക്കെ,,,yes,already understood by the built-in rules
+yes,standard,"How would someone from STANDARD say: ""agreement: yes, go ahead, that is right""?",ആകട്ടെ,,,yes,already understood by the built-in rules
+yes,standard,"How would someone from STANDARD say: ""agreement: yes, go ahead, that is right""?",ആയിക്കോട്ടെ,,,yes,already understood by the built-in rules
+yes,standard,"How would someone from STANDARD say: ""agreement: yes, go ahead, that is right""?",,ayyicho,,yes,already understood by the built-in rules
+yes,standard,"How would someone from STANDARD say: ""agreement: yes, go ahead, that is right""?",,athe,,yes,already understood by the built-in rules
+yes,standard,"How would someone from STANDARD say: ""agreement: yes, go ahead, that is right""?",,sheri,,yes,already understood by the built-in rules
+no,standard,"How would someone from STANDARD say: ""refusal: no, not that, do not""?",ഇല്ല,,,yes,already understood by the built-in rules
+no,standard,"How would someone from STANDARD say: ""refusal: no, not that, do not""?",അല്ല,,,yes,already understood by the built-in rules
+no,standard,"How would someone from STANDARD say: ""refusal: no, not that, do not""?",വേണ്ട,,,yes,already understood by the built-in rules
+no,standard,"How would someone from STANDARD say: ""refusal: no, not that, do not""?",ശരിയല്ല,,,yes,already understood by the built-in rules
+no,standard,"How would someone from STANDARD say: ""refusal: no, not that, do not""?",,illa,,yes,already understood by the built-in rules
+no,standard,"How would someone from STANDARD say: ""refusal: no, not that, do not""?",,venda,,yes,already understood by the built-in rules
+change,standard,"How would someone from STANDARD say: ""wants to change or correct something""?",മാറ്റണം,,,yes,already understood by the built-in rules
+change,standard,"How would someone from STANDARD say: ""wants to change or correct something""?",തിരുത്തണം,,,yes,already understood by the built-in rules
+keep,standard,"How would someone from STANDARD say: ""wants NO change: leave it as it is""?",മാറ്റം വേണ്ട,,,yes,already understood by the built-in rules
+back,standard,"How would someone from STANDARD say: ""go back one step / undo""?",തിരികെ പോകൂ,,,yes,already understood by the built-in rules
+back,standard,"How would someone from STANDARD say: ""go back one step / undo""?",പിന്നോട്ട്,,,yes,already understood by the built-in rules
+pension_stopped,standard,"How would someone from STANDARD say: ""my pension has stopped / is not coming""?",പെൻഷൻ കിട്ടുന്നില്ല,,,yes,already understood by the built-in rules
+pension_stopped,standard,"How would someone from STANDARD say: ""my pension has stopped / is not coming""?",പെൻഷൻ നിന്നുപോയി,,,yes,already understood by the built-in rules
+pension_stopped,standard,"How would someone from STANDARD say: ""my pension has stopped / is not coming""?",പെൻഷൻ മുടങ്ങി,,,yes,already understood by the built-in rules
+pension_stopped,standard,"How would someone from STANDARD say: ""my pension has stopped / is not coming""?",രണ്ട് മാസമായി പെൻഷൻ വന്നിട്ടില്ല,,,yes,already understood by the built-in rules
+pension_stopped,standard,"How would someone from STANDARD say: ""my pension has stopped / is not coming""?",,pension kittunnilla,,yes,already understood by the built-in rules
+pension_stopped,standard,"How would someone from STANDARD say: ""my pension has stopped / is not coming""?",,pension mudangi,,yes,already understood by the built-in rules
+mustering_due,standard,"How would someone from STANDARD say: ""annual mustering / life-certificate verification is due""?",മസ്റ്ററിംഗ് ചെയ്യണം,,,yes,already understood by the built-in rules
+mustering_due,standard,"How would someone from STANDARD say: ""annual mustering / life-certificate verification is due""?",,mustering cheyyanam,,yes,already understood by the built-in rules
+doorstep_ended,standard,"How would someone from STANDARD say: ""pension delivery at home has ended""?",വീട്ടിൽ വന്ന് പെൻഷൻ തരുന്നത് നിർത്തി,,,yes,already understood by the built-in rules
+doorstep_ended,standard,"How would someone from STANDARD say: ""pension delivery at home has ended""?",,doorstep delivery stopped,,yes,already understood by the built-in rules
+document_due,standard,"How would someone from STANDARD say: ""a document (e.g. income certificate) must be submitted""?",വരുമാന സർട്ടിഫിക്കറ്റ് കൊടുക്കണം,,,yes,already understood by the built-in rules
+document_due,standard,"How would someone from STANDARD say: ""a document (e.g. income certificate) must be submitted""?",,certificate submit cheyyanam,,yes,already understood by the built-in rules
+pension_check,standard,"How would someone from STANDARD say: ""asking whether this month's pension has come""?",പെൻഷൻ വന്നോ,,,yes,already understood by the built-in rules
+pension_check,standard,"How would someone from STANDARD say: ""asking whether this month's pension has come""?",ഈ മാസത്തെ പെൻഷൻ കിട്ടിയോ,,,yes,already understood by the built-in rules
+pension_check,standard,"How would someone from STANDARD say: ""asking whether this month's pension has come""?",,pension vannoo,,yes,already understood by the built-in rules
+complaint,standard,"How would someone from STANDARD say: ""complaint about an office or official""?",പഞ്ചായത്ത് ഓഫീസിനെതിരെ പരാതി,,,yes,already understood by the built-in rules
+complaint,standard,"How would someone from STANDARD say: ""complaint about an office or official""?",,panchayat office il parathi,,yes,already understood by the built-in rules
+yes,malabar,"How would someone from MALABAR say: ""agreement: yes, go ahead, that is right""?",,,,,
+yes,malabar,"How would someone from MALABAR say: ""agreement: yes, go ahead, that is right""?",,,,,
+no,malabar,"How would someone from MALABAR say: ""refusal: no, not that, do not""?",,,,,
+no,malabar,"How would someone from MALABAR say: ""refusal: no, not that, do not""?",,,,,
+change,malabar,"How would someone from MALABAR say: ""wants to change or correct something""?",,,,,
+change,malabar,"How would someone from MALABAR say: ""wants to change or correct something""?",,,,,
+keep,malabar,"How would someone from MALABAR say: ""wants NO change: leave it as it is""?",,,,,
+keep,malabar,"How would someone from MALABAR say: ""wants NO change: leave it as it is""?",,,,,
+back,malabar,"How would someone from MALABAR say: ""go back one step / undo""?",,,,,
+back,malabar,"How would someone from MALABAR say: ""go back one step / undo""?",,,,,
+cancel,malabar,"How would someone from MALABAR say: ""stop and start over""?",,,,,
+cancel,malabar,"How would someone from MALABAR say: ""stop and start over""?",,,,,
+pension_stopped,malabar,"How would someone from MALABAR say: ""my pension has stopped / is not coming""?",,,,,
+pension_stopped,malabar,"How would someone from MALABAR say: ""my pension has stopped / is not coming""?",,,,,
+mustering_due,malabar,"How would someone from MALABAR say: ""annual mustering / life-certificate verification is due""?",,,,,
+mustering_due,malabar,"How would someone from MALABAR say: ""annual mustering / life-certificate verification is due""?",,,,,
+doorstep_ended,malabar,"How would someone from MALABAR say: ""pension delivery at home has ended""?",,,,,
+doorstep_ended,malabar,"How would someone from MALABAR say: ""pension delivery at home has ended""?",,,,,
+document_due,malabar,"How would someone from MALABAR say: ""a document (e.g. income certificate) must be submitted""?",,,,,
+document_due,malabar,"How would someone from MALABAR say: ""a document (e.g. income certificate) must be submitted""?",,,,,
+pension_check,malabar,"How would someone from MALABAR say: ""asking whether this month's pension has come""?",,,,,
+pension_check,malabar,"How would someone from MALABAR say: ""asking whether this month's pension has come""?",,,,,
+complaint,malabar,"How would someone from MALABAR say: ""complaint about an office or official""?",,,,,
+complaint,malabar,"How would someone from MALABAR say: ""complaint about an office or official""?",,,,,
+yes,kochi,"How would someone from KOCHI say: ""agreement: yes, go ahead, that is right""?",,,,,
+yes,kochi,"How would someone from KOCHI say: ""agreement: yes, go ahead, that is right""?",,,,,
+no,kochi,"How would someone from KOCHI say: ""refusal: no, not that, do not""?",,,,,
+no,kochi,"How would someone from KOCHI say: ""refusal: no, not that, do not""?",,,,,
+change,kochi,"How would someone from KOCHI say: ""wants to change or correct something""?",,,,,
+change,kochi,"How would someone from KOCHI say: ""wants to change or correct something""?",,,,,
+keep,kochi,"How would someone from KOCHI say: ""wants NO change: leave it as it is""?",,,,,
+keep,kochi,"How would someone from KOCHI say: ""wants NO change: leave it as it is""?",,,,,
+back,kochi,"How would someone from KOCHI say: ""go back one step / undo""?",,,,,
+back,kochi,"How would someone from KOCHI say: ""go back one step / undo""?",,,,,
+cancel,kochi,"How would someone from KOCHI say: ""stop and start over""?",,,,,
+cancel,kochi,"How would someone from KOCHI say: ""stop and start over""?",,,,,
+pension_stopped,kochi,"How would someone from KOCHI say: ""my pension has stopped / is not coming""?",,,,,
+pension_stopped,kochi,"How would someone from KOCHI say: ""my pension has stopped / is not coming""?",,,,,
+mustering_due,kochi,"How would someone from KOCHI say: ""annual mustering / life-certificate verification is due""?",,,,,
+mustering_due,kochi,"How would someone from KOCHI say: ""annual mustering / life-certificate verification is due""?",,,,,
+doorstep_ended,kochi,"How would someone from KOCHI say: ""pension delivery at home has ended""?",,,,,
+doorstep_ended,kochi,"How would someone from KOCHI say: ""pension delivery at home has ended""?",,,,,
+document_due,kochi,"How would someone from KOCHI say: ""a document (e.g. income certificate) must be submitted""?",,,,,
+document_due,kochi,"How would someone from KOCHI say: ""a document (e.g. income certificate) must be submitted""?",,,,,
+pension_check,kochi,"How would someone from KOCHI say: ""asking whether this month's pension has come""?",,,,,
+pension_check,kochi,"How would someone from KOCHI say: ""asking whether this month's pension has come""?",,,,,
+complaint,kochi,"How would someone from KOCHI say: ""complaint about an office or official""?",,,,,
+complaint,kochi,"How would someone from KOCHI say: ""complaint about an office or official""?",,,,,
+yes,travancore,"How would someone from TRAVANCORE say: ""agreement: yes, go ahead, that is right""?",,,,,
+yes,travancore,"How would someone from TRAVANCORE say: ""agreement: yes, go ahead, that is right""?",,,,,
+no,travancore,"How would someone from TRAVANCORE say: ""refusal: no, not that, do not""?",,,,,
+no,travancore,"How would someone from TRAVANCORE say: ""refusal: no, not that, do not""?",,,,,
+change,travancore,"How would someone from TRAVANCORE say: ""wants to change or correct something""?",,,,,
+change,travancore,"How would someone from TRAVANCORE say: ""wants to change or correct something""?",,,,,
+keep,travancore,"How would someone from TRAVANCORE say: ""wants NO change: leave it as it is""?",,,,,
+keep,travancore,"How would someone from TRAVANCORE say: ""wants NO change: leave it as it is""?",,,,,
+back,travancore,"How would someone from TRAVANCORE say: ""go back one step / undo""?",,,,,
+back,travancore,"How would someone from TRAVANCORE say: ""go back one step / undo""?",,,,,
+cancel,travancore,"How would someone from TRAVANCORE say: ""stop and start over""?",,,,,
+cancel,travancore,"How would someone from TRAVANCORE say: ""stop and start over""?",,,,,
+pension_stopped,travancore,"How would someone from TRAVANCORE say: ""my pension has stopped / is not coming""?",,,,,
+pension_stopped,travancore,"How would someone from TRAVANCORE say: ""my pension has stopped / is not coming""?",,,,,
+mustering_due,travancore,"How would someone from TRAVANCORE say: ""annual mustering / life-certificate verification is due""?",,,,,
+mustering_due,travancore,"How would someone from TRAVANCORE say: ""annual mustering / life-certificate verification is due""?",,,,,
+doorstep_ended,travancore,"How would someone from TRAVANCORE say: ""pension delivery at home has ended""?",,,,,
+doorstep_ended,travancore,"How would someone from TRAVANCORE say: ""pension delivery at home has ended""?",,,,,
+document_due,travancore,"How would someone from TRAVANCORE say: ""a document (e.g. income certificate) must be submitted""?",,,,,
+document_due,travancore,"How would someone from TRAVANCORE say: ""a document (e.g. income certificate) must be submitted""?",,,,,
+pension_check,travancore,"How would someone from TRAVANCORE say: ""asking whether this month's pension has come""?",,,,,
+pension_check,travancore,"How would someone from TRAVANCORE say: ""asking whether this month's pension has come""?",,,,,
+complaint,travancore,"How would someone from TRAVANCORE say: ""complaint about an office or official""?",,,,,
+complaint,travancore,"How would someone from TRAVANCORE say: ""complaint about an office or official""?",,,,,

@@ -1,0 +1,2299 @@
+"""Dialogue engine for Pension Sahayi.
+
+One server-side state machine; the browser only renders the `view` it returns.
+Stages: consent, ask, confirm, idle, classify_confirm, cards, letter_offer, same_person,
+letter_review, letter_change, queue_offer, proposal, case_pick, case_confirm,
+check_steps, check_result, check_to_case, delete_confirm, declined.
+
+Rules enforced here: every answer is shown as an editable chip and confirmed before the
+next question; unconfirmed details are never acted on; one question per turn.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import re
+import uuid
+from dataclasses import asdict
+from datetime import date, timedelta
+
+from . import db, edits, letters, llm, mismatch, phrasebook, places
+from . import textutil as tu
+
+# ------------------------------------------------------------------ constants
+CASE_META = {
+    "pension_stopped": ("പെൻഷൻ മുടങ്ങി", "Pension stopped"),
+    "mustering_due": ("മസ്റ്ററിംഗ് വേണം", "Mustering due"),
+    "doorstep_ended": ("വീട്ടിലെത്തുന്ന വിതരണം നിന്നു", "Doorstep delivery ended"),
+    "document_due": ("രേഖ സമർപ്പിക്കണം", "Document due"),
+    "pension_check": ("പെൻഷൻ വന്നോ?", "Has my pension come?"),
+    "complaint": ("പരാതി", "Complaint"),
+}
+# What "done" means for each kind of case, so the button says what actually happened .
+DONE_HOW = {
+    "pension_stopped": [("received", "പെൻഷൻ കിട്ടി", "Pension received")],
+    "pension_check": [("received", "പെൻഷൻ കിട്ടി", "Pension received")],
+    "mustering_due": [("mustered", "മസ്റ്ററിംഗ് കഴിഞ്ഞു", "Mustering done")],
+    "doorstep_ended": [("restarted", "വീട്ടിൽ വിതരണം വീണ്ടും തുടങ്ങി", "Doorstep delivery restarted")],
+    "document_due": [("submitted", "രേഖ സമർപ്പിച്ചു", "Document submitted")],
+    "complaint": [("fixed", "പ്രശ്നം പരിഹരിച്ചു", "Problem fixed")],
+}
+# The appeal ladder is finite. After MAX_APPEAL_LEVEL appeals the app stops offering "Escalate again" and shows what is left outside the
+# app instead. The authority at each level and these "what next" options are PLACEHOLDERS for a domain expert to confirm (see the review pack).
+MAX_APPEAL_LEVEL = max(1, int(os.environ.get("APPEAL_MAX_LEVEL") or 3))
+LADDER_END = ("ഈ ആപ്പിലെ എല്ലാ അപ്പീൽ തലങ്ങളും കഴിഞ്ഞു. ഇനി ലോക്കൽ ഗവൺമെന്റ് ഓംബുഡ്സ്മാൻ, വിവരാവകാശ അപേക്ഷ (RTI), അല്ലെങ്കിൽ ജില്ലാ നിയമസേവന അതോറിറ്റിയിൽ നിന്നുള്ള സൗജന്യ നിയമസഹായം എന്നിവ പരിഗണിക്കാം. "
+              "ഇതിൽ ഏതാണ് നിങ്ങളുടെ കേസിന് ചേരുക എന്ന് ഒരു വിദഗ്ധനോട് ചോദിച്ച് ഉറപ്പാക്കൂ.",
+              "You have used every appeal level this app can write. Next you could consider the Local Government Ombudsman, a Right to Information (RTI) "
+              "request, or free legal aid from the District Legal Services Authority. Please check with an expert which of these fits your case.")
+STATUS_ML = {"Drafted": "ഡ്രാഫ്റ്റ്", "Submitted": "സമർപ്പിച്ചു", "Waiting": "കാത്തിരിക്കുന്നു",
+             "Escalated": "അപ്പീൽ നൽകി", "Resolved": "പരിഹരിച്ചു"}
+GREETING = "നമസ്കാരം. പെൻഷനുമായി ബന്ധപ്പെട്ട് എന്താണ് പ്രശ്നം?"
+GREETING_EN = "Hello. What is the problem with your pension?"
+UNCLEAR_ML = "ക്ഷമിക്കണം, വ്യക്തമായില്ല. ഒന്നുകൂടി പറയാമോ?"
+UNCLEAR_EN = "Sorry, that was not clear. Could you say it once more?"
+APPROVE_Q = "ഇത് അയയ്ക്കട്ടെ? 'ശരി', 'മാറ്റണം', അല്ലെങ്കിൽ 'വേണ്ട' എന്ന് പറയൂ."
+APPROVE_Q_EN = "Shall I send this? Say 'yes', 'change' or 'no'."
+CONSENT_ML = ("നമസ്കാരം, ഞാൻ പെൻഷൻ സഹായി. നിങ്ങൾ പറയുന്ന പേര്, തദ്ദേശ സ്ഥാപനം, പെൻഷൻ വിവരങ്ങൾ, കത്തുകൾ എന്നിവ "
+              "കത്തെഴുതാനും ഓർമ്മപ്പെടുത്താനും വേണ്ടി മാത്രം ഇവിടെ സൂക്ഷിക്കും. ആധാർ നമ്പറോ ഒടിപിയോ പാസ്‌വേഡോ ഞാൻ ചോദിക്കില്ല. "
+              "നിങ്ങൾ തന്നാൽ കുടുംബത്തിന്റെ വാട്സ്ആപ്പ് നമ്പറും സൂക്ഷിക്കും. 'എന്റെ വിവരങ്ങൾ മായ്ക്കൂ' എന്ന് പറഞ്ഞാൽ എല്ലാം മായ്ച്ചുകളയും. ഇതിന് സമ്മതമാണോ? 'അതെ' എന്ന് പറയൂ.")
+CONSENT_EN = ("Hello, I am Pension Sahayi. The name, local body, pension details and letters you tell me are saved here only to "
+              "write letters and set reminders; if you give it, your family's WhatsApp number is saved too. I will never ask for your Aadhaar number, OTP or password. Say 'delete my data' "
+              "and everything is erased. Do you agree? Say 'yes'.")
+SECRET_WARN = ("ആധാർ നമ്പറോ ഒടിപിയോ പാസ്‌വേഡോ ഞാൻ ചോദിക്കുകയോ സൂക്ഷിക്കുകയോ ചെയ്യില്ല. ഇത് ആരോടും പറയരുത്.",
+               "I never ask for or keep an Aadhaar number, OTP or password. Do not share them with anyone.")
+PLANS = {
+    "pension_stopped": ["pension_type", "aadhaar_name", "passbook_name", "month_stopped", "dob_aadhaar", "dob_passbook",
+                        "@mismatch"],
+    "mustering_due": ["akshaya_reach", "@mustering"],
+    "doorstep_ended": ["aadhaar_linked", "@doorstep"],
+    "document_due": ["document", "deadline", "@document"],
+    "pension_check": ["@check"],
+    "complaint": ["office", "issue", "since_when", "desired_action", "@complaint_letter"],
+}
+ONBOARD = ["role", "name", "local_body", "family_ok", "@greet"]
+PROFILE_FIELDS = ["role", "name", "local_body", "family_ok"]
+OPEN_STATUSES = ("Submitted", "Waiting", "Escalated")
+
+
+def base_today() -> date:
+    return date.fromisoformat(os.environ["PS_TODAY"]) if os.environ.get("PS_TODAY") else date.today()
+
+
+# ------------------------------------------------------------------ fields
+class Field:
+    def __init__(self, id, scope, kind, label, ask, choices=None, optional=False, validate=None):
+        self.id, self.scope, self.kind, self.label, self.ask = id, scope, kind, label, ask
+        self.choices, self.optional = choices or [], optional
+
+
+def _c(key, ml, en, kw=None):
+    return {"key": key, "ml": ml, "en": en, "kw": kw}
+
+
+YESNO = [_c("yes", "അതെ", "Yes", "@yes"), _c("no", "ഇല്ല", "No", "@no")]
+
+FIELDS: dict[str, Field] = {f.id: f for f in [
+    Field("role", "profile", "choice", ("സംസാരിക്കുന്നത്", "Speaking"),
+          ("ആരാണ് സംസാരിക്കുന്നത്? പെൻഷൻ വാങ്ങുന്ന ആൾ തന്നെയാണോ, അതോ സഹായിയാണോ?",
+           "Who is speaking? The pensioner, or a caregiver?"),
+          [_c("caregiver", "സഹായി / കുടുംബാംഗം", "Caregiver / family",
+              [r"സഹായി", r"care ?giver", r"care ?taker", r"മകൻ", r"മകന", r"മകൾ", r"മകള", r"\bson\b", r"daughter", r"helper", r"helping", r"ബന്ധു", r"relative",
+               r"family", r"കുടുംബ", r"അയൽ", r"on behalf", r"അവർക്ക് വേണ്ടി", r"വേണ്ടി സംസാരിക്ക", r"മറ്റൊരാൾ", r"someone else", r"അമ്മയ്",
+               r"അച്ഛന", r"അമ്മ", r"ഭാര്യ", r"ഭർത്താവ്", r"makan", r"makal", r"sahayi", r"njan (his|her)"]),
+           _c("pensioner", "പെൻഷൻകാരൻ", "Pensioner",
+              [r"പെൻഷൻ ?കാര", r"(പെൻഷൻ|pension)\s*(വാങ്ങുന്ന|കിട്ടുന്ന|ഉള്ള)", r"(വാങ്ങുന്ന|കിട്ടുന്ന)\s*ആൾ", r"pension ?(holder|er|er)", r"pensioner",
+              r"receiv", r"myself", r"\bme\b", r"ഞാൻ തന്നെ", r"ഞാൻ", r"njan", r"njaan", r"\bi am\b", r"\bi'?m\b", r"\bself\b", r"pensionkar",
+              r"ഞാനാണ്", r"എനിക്ക് തന്നെ", r"എന്റെ പെൻഷൻ"])]),
+    Field("name", "profile", "name", ("പെൻഷൻകാരുടെ പേര്", "Pensioner's name"),
+          lambda S: (("നിങ്ങളുടെ പേര് എന്താണ്?", "What is your name?") if S.prof("role") != "caregiver" else
+                     ("പെൻഷൻ വാങ്ങുന്ന ആളുടെ പേര് എന്താണ്?", "What is the pensioner's name?"))),
+    Field("local_body", "profile", "text", ("തദ്ദേശ സ്ഥാപനം", "Local body"),
+          ("ഏത് പഞ്ചായത്തിലോ നഗരസഭയിലോ ആണ് താമസിക്കുന്നത്?", "Which panchayat or municipality do you live in?")),
+    Field("family_ok", "profile", "choice", ("കുടുംബത്തെ അറിയിക്കൽ", "Keep family updated"),
+          ("നിങ്ങളുടെ മകനെയോ മകളെയോ വിവരങ്ങൾ അറിയിക്കട്ടെ?", "Can I keep your son or daughter updated?"),
+          [_c("yes", "അതെ, അറിയിക്കാം", "Yes, keep them updated", "@yes"), _c("no", "വേണ്ട", "No", "@no")]),
+    Field("pension_type", "case", "choice", ("പെൻഷൻ", "Pension"),
+          ("ഏത് പെൻഷനാണ് നിന്നുപോയത്? ഉദാഹരണം: വാർദ്ധക്യ, വിധവ, ഭിന്നശേഷി, ഫിഷറീസ്.",
+           "Which pension has stopped? For example old age, widow, disability, fisheries."),
+          [_c("fisheries", "ഫിഷറീസ് (മത്സ്യത്തൊഴിലാളി) പെൻഷൻ", "Fisheries pension", [r"ഫിഷറീസ്", r"മത്സ്യ", r"fisher", r"matsya"]),
+           _c("widow", "വിധവ പെൻഷൻ", "Widow pension", [r"വിധവ", r"widow"]),
+           _c("disability", "ഭിന്നശേഷി പെൻഷൻ", "Disability pension", [r"ഭിന്നശേഷി", r"വികലാംഗ", r"disab", r"handicap"]),
+           _c("agri_labour", "കർഷകത്തൊഴിലാളി പെൻഷൻ", "Agricultural labour pension", [r"കർഷക", r"agri", r"farm"]),
+           _c("unmarried", "അവിവാഹിത പെൻഷൻ", "Unmarried women pension", [r"അവിവാഹിത", r"unmarried"]),
+           _c("old_age", "വാർദ്ധക്യ പെൻഷൻ", "Old age pension", [r"വാർദ്ധക്യ", r"വാർധക്യ", r"വയോജന", r"old age", r"\bage\b"]),
+           _c("welfare", "ക്ഷേമ പെൻഷൻ", "Welfare pension", [r"ക്ഷേമ", r"welfare", r"social security", r"സാമൂഹ്യ"]),
+           _c("other", "മറ്റ് പെൻഷൻ", "Other pension", [r"മറ്റ്", r"other"])]),
+    Field("aadhaar_name", "case", "name", ("ആധാറിലെ പേര്", "Name on Aadhaar"),
+          ("ആധാർ കാർഡിലെ പേര് എന്താണ്?", "What is the name on your Aadhaar?")),
+    Field("passbook_name", "case", "name", ("പാസ്ബുക്കിലെ പേര്", "Name on passbook"),
+          ("പാസ്ബുക്കിലോ പെൻഷൻ രേഖയിലോ പേര് എങ്ങനെയാണ്?", "What is the name on your passbook or pension record?")),
+    Field("month_stopped", "case", "month", ("നിന്ന മാസം", "Month it stopped"),
+          ("ഏത് മാസം മുതലാണ് പെൻഷൻ കിട്ടാതായത്?", "From which month did the pension stop?")),
+    Field("dob_aadhaar", "case", "dob", ("ആധാറിലെ ജനനത്തീയതി", "Birth date on Aadhaar"),
+          ("ആധാറിലെ ജനനത്തീയതി പറയാമോ? വേണ്ടെങ്കിൽ 'അറിയില്ല' എന്ന് പറയൂ.",
+           "Can you tell the birth date on Aadhaar? Say 'don't know' to skip."), optional=True),
+    Field("dob_passbook", "case", "dob", ("പെൻഷൻ രേഖയിലെ ജനനത്തീയതി", "Birth date on pension record"),
+          ("പെൻഷൻ രേഖയിലെ ജനനത്തീയതി പറയാമോ? വേണ്ടെങ്കിൽ 'അറിയില്ല' എന്ന് പറയൂ.",
+           "Can you tell the birth date on the pension record? Say 'don't know' to skip."), optional=True),
+    Field("akshaya_reach", "case", "choice", ("അക്ഷയ കേന്ദ്രത്തിൽ എത്താം", "Can reach Akshaya centre"),
+          ("അടുത്തുള്ള അക്ഷയ കേന്ദ്രത്തിൽ നിങ്ങൾക്ക് എത്താൻ കഴിയുമോ?", "Can you reach the nearest Akshaya centre?"),
+          [_c("yes", "അതെ, എത്താം", "Yes, I can", "@yes"), _c("no", "ഇല്ല, എത്താൻ കഴിയില്ല", "No, I cannot", "@no")]),
+    Field("aadhaar_linked", "case", "choice", ("ആധാർ ബന്ധിത അക്കൗണ്ട്", "Aadhaar-linked account"),
+          ("നിങ്ങളുടെ പെൻഷൻ ആധാറുമായി ബന്ധിപ്പിച്ച ബാങ്ക് അക്കൗണ്ടിൽ എത്തുന്നുണ്ടോ?",
+           "Does your pension reach a bank account linked to Aadhaar?"),
+          [_c("unsure", "അറിയില്ല", "Not sure", [r"അറിയില്ല", r"not sure", r"don'?t know", r"ഉറപ്പില്ല", r"arriyilla"]),
+           _c("yes", "അതെ, എത്തുന്നുണ്ട്", "Yes, it reaches", "@yes"), _c("no", "ഇല്ല, എത്തുന്നില്ല", "No, it does not", "@no")]),
+    Field("document", "case", "text", ("രേഖ", "Document"),
+          ("ഏത് രേഖയാണ് സമർപ്പിക്കേണ്ടത്? ഉദാഹരണം: വരുമാന സർട്ടിഫിക്കറ്റ്.",
+           "Which document is due? For example an income certificate.")),
+    Field("deadline", "case", "deadline", ("അവസാന തീയതി", "Deadline"),
+          ("അവസാന തീയതി എപ്പോഴാണ്?", "What is the deadline?")),
+    Field("office", "case", "text", ("ഓഫീസ്", "Office"),
+          ("ഏത് ഓഫീസിനെക്കുറിച്ചാണ് പരാതി?", "Which office is the complaint about?")),
+    Field("issue", "case", "text", ("പ്രശ്നം", "Issue"), ("എന്താണ് പ്രശ്നം?", "What is the issue?")),
+    Field("since_when", "case", "text", ("എത്ര കാലമായി", "Since when"),
+          ("എത്ര കാലമായി ഈ പ്രശ്നം ഉണ്ട്?", "Since when has this been a problem?")),
+    Field("desired_action", "case", "text", ("ആവശ്യപ്പെടുന്ന നടപടി", "Action wanted"),
+          ("ഓഫീസ് എന്ത് നടപടി എടുക്കണമെന്നാണ് ആഗ്രഹിക്കുന്നത്?", "What action do you want the office to take?")),
+    Field("reference", "letter", "ref", ("റഫറൻസ് നമ്പർ", "Reference number"),
+          ("K-SMART-ൽ അയച്ചപ്പോൾ കിട്ടിയ റഫറൻസ് നമ്പർ പറയൂ.", "Please tell me the reference number you got from K-SMART.")),
+    Field("extra_note", "letter", "text", ("കത്തിൽ ചേർക്കേണ്ടത്", "To add to the letter"),
+          ("കത്തിൽ എന്താണ് ചേർക്കേണ്ടത് അല്ലെങ്കിൽ മാറ്റേണ്ടത്? പറയൂ.", "What should be added or changed in the letter?")),
+]}
+
+_STOP_ML = {"എന്റെ", "പേര്", "പേരാണ്", "ആണ്", "ഞാൻ", "ആധാറിൽ", "ആധാർ", "പാസ്ബുക്കിൽ", "പാസ്ബുക്ക്", "ഉള്ളത്", "എന്നാണ്",
+            "എന്നാണു", "പേരു", "ഇത്", "അത്", "രേഖയിൽ", "പെൻഷൻ", "കാർഡിൽ", "കാർഡ്"}
+_STOP_EN = {"my", "name", "is", "it's", "its", "on", "the", "aadhaar", "aadhar", "passbook", "pass", "book", "in", "am", "i",
+            "called", "card", "pension", "record", "mine", "this", "that"}
+
+
+HINTS = {
+    "role": ("ഫോണിൽ സംസാരിക്കുന്നത് പെൻഷൻ വാങ്ങുന്ന ആളാണോ, അതോ അവർക്ക് വേണ്ടി സഹായിക്കുന്ന ഒരാളാണോ എന്നാണ് ചോദിക്കുന്നത്.",
+             "I am asking whether the pensioner is speaking, or someone helping them."),
+    "name": ("പെൻഷൻ രേഖകളിലുള്ള ആളുടെ പേര് പറഞ്ഞാൽ മതി.", "Just tell me the name of the person who gets the pension."),
+    "local_body": ("നിങ്ങളുടെ പഞ്ചായത്ത്, നഗരസഭ അല്ലെങ്കിൽ കോർപ്പറേഷന്റെ പേര് പറയൂ.", "Tell me the name of your panchayat, municipality or corporation."),
+    "family_ok": ("കത്ത് അയയ്ക്കുമ്പോഴും ആവശ്യം തീരുമ്പോഴും മകനെയോ മകളെയോ ഞാൻ അറിയിക്കട്ടെ എന്നാണ് ചോദ്യം. അവർ അനുമതി നൽകില്ല, അറിയുക മാത്രം ചെയ്യും.",
+                  "I am asking whether I may tell your son or daughter when a letter is sent or a case ends. They only get to know; they cannot approve."),
+    "pension_type": ("ഏത് പെൻഷനാണ് കിട്ടാതായത് എന്ന് പറയൂ, ഉദാഹരണത്തിന് വാർദ്ധക്യ, വിധവ, ഭിന്നശേഷി, ഫിഷറീസ്.", "Tell me which pension it is, for example old age, widow, disability or fisheries."),
+    "aadhaar_name": ("ആധാർ കാർഡിൽ അച്ചടിച്ചിരിക്കുന്ന പേര് അതേപടി പറയൂ. ആധാർ നമ്പർ പറയരുത്.", "Say the name exactly as printed on the Aadhaar card. Do not say the Aadhaar number."),
+    "passbook_name": ("ബാങ്ക് പാസ്ബുക്കിലോ പെൻഷൻ രേഖയിലോ അച്ചടിച്ചിരിക്കുന്ന പേര് പറയൂ. രണ്ടും വ്യത്യസ്തമാണോ എന്ന് ഞാൻ നോക്കും.",
+                      "Say the name printed on the bank passbook or pension record. I will check whether the two differ."),
+    "month_stopped": ("പെൻഷൻ അവസാനമായി കിട്ടേണ്ടിയിരുന്ന മാസം പറയൂ, ഉദാഹരണത്തിന് 'രണ്ട് മാസം മുമ്പ്' അല്ലെങ്കിൽ 'സെപ്റ്റംബർ'.", "Tell me the month the pension stopped, for example 'two months ago' or 'September'."),
+    "dob_aadhaar": ("ജനനത്തീയതി രണ്ട് രേഖയിലും ഒന്നാണോ എന്ന് നോക്കാനാണ്. അറിയില്ലെങ്കിൽ 'അറിയില്ല' എന്ന് പറഞ്ഞാൽ മതി.", "It helps me check that the birth date matches on both records. Say 'don't know' to skip."),
+    "dob_passbook": ("ജനനത്തീയതി രണ്ട് രേഖയിലും ഒന്നാണോ എന്ന് നോക്കാനാണ്. അറിയില്ലെങ്കിൽ 'അറിയില്ല' എന്ന് പറഞ്ഞാൽ മതി.", "It helps me check that the birth date matches on both records. Say 'don't know' to skip."),
+    "akshaya_reach": ("അക്ഷയ കേന്ദ്രത്തിൽ നേരിട്ട് പോകാൻ കഴിയുമോ എന്നാണ് ചോദ്യം. കഴിയില്ലെങ്കിൽ വീട്ടിൽ വന്ന് ചെയ്യാൻ ഞാൻ അപേക്ഷിക്കാം.", "I am asking whether you can go to the Akshaya centre. If not, I can request a home visit."),
+    "aadhaar_linked": ("പെൻഷൻ പണം ആധാറുമായി ബന്ധിപ്പിച്ച ബാങ്ക് അക്കൗണ്ടിലേക്കാണോ വരുന്നത് എന്നാണ് ചോദ്യം. അറിയില്ലെങ്കിൽ അങ്ങനെ പറയാം.", "I am asking whether the pension money goes to a bank account linked to Aadhaar. You can say you are not sure."),
+    "document": ("സമർപ്പിക്കാനുള്ള രേഖയുടെ പേര് പറയൂ, ഉദാഹരണത്തിന് വരുമാന സർട്ടിഫിക്കറ്റ്.", "Tell me the name of the document, for example an income certificate."),
+    "deadline": ("രേഖ സമർപ്പിക്കേണ്ട അവസാന തീയതി പറയൂ, ഉദാഹരണത്തിന് '15 ഡിസംബർ'.", "Tell me the last date to submit it, for example '15 December'."),
+    "office": ("ഏത് ഓഫീസിനെക്കുറിച്ചാണ് പരാതി എന്ന് പറയൂ, ഉദാഹരണത്തിന് പഞ്ചായത്ത് ഓഫീസ്.", "Tell me which office the complaint is about, for example the panchayat office."),
+    "issue": ("എന്താണ് സംഭവിച്ചത് എന്ന് ചുരുക്കി പറയൂ.", "Briefly tell me what went wrong."),
+    "since_when": ("എത്ര കാലമായി ഈ പ്രശ്നം ഉണ്ടെന്ന് പറയൂ, ഉദാഹരണത്തിന് 'മൂന്ന് മാസം'.", "Tell me how long this has been a problem, for example 'three months'."),
+    "desired_action": ("ഓഫീസ് എന്താണ് ചെയ്യണമെന്ന് നിങ്ങൾ ആഗ്രഹിക്കുന്നത് എന്ന് പറയൂ.", "Tell me what you want the office to do."),
+    "reference": ("കത്ത് സമർപ്പിച്ചപ്പോൾ കിട്ടിയ റഫറൻസ് നമ്പർ പറയൂ.", "Tell me the reference number you were given when the letter was submitted."),
+    "extra_note": ("കത്തിൽ ചേർക്കേണ്ടതോ മാറ്റേണ്ടതോ ആയ കാര്യം പറയൂ.", "Tell me what to add or change in the letter."),
+}
+_QUESTION = re.compile(r"\?|^\s*(what|how|why|which|who)\b|എന്നാൽ എന്ത|എന്നുവെച്ചാൽ|എന്താണ് (ഇത്|അർത്ഥം)|എന്നാണ് ഉദ്ദേശിക്കുന്നത്", re.I)
+
+_SAME = re.compile(r"\bsame\b|ഒരേ|അതുതന്നെ|അതേ പേര്|ഒന്നുതന്നെ|രണ്ടും ഒന്ന്|aadhaar-?ലെ|ആധാറിലെ|ആധാറിൽ ഉള്ള", re.I)
+_NOT_NAME = {"ഒരേ", "തന്നെ", "same", "ഒരു", "ഉള്ളൂ", "ഉള്ളു", "ഉണ്ട്", "അല്ല", "ഇല്ല", "മാത്രം", "എന്ന്", "ആയി", "പറ്റുമോ", "എങ്ങനെ", "എന്താ", "എന്ത്",
+             "ആണോ", "ആയിരുന്നു", "വേണം", "വേണ്ട", "yes", "no", "only", "one", "what", "how", "why", "not", "there", "please"}
+
+
+def clean_name(text: str) -> str | None:
+    t = tu.to_ascii_digits(text)
+    if re.search(r"\d", t):
+        return None
+    toks = [w for w in re.split(r"[\s,]+", t.strip()) if w]
+    toks = [w for w in toks if w.strip(".").lower() not in _STOP_EN and w.strip(".") not in _STOP_ML]
+    out = []
+    for w in toks:
+        core = w.strip(".")
+        if not core:
+            continue
+        if core.isascii() and core.isalpha():
+            if len(core) == 1 and len(toks) > 1:
+                out.append(core.upper() + ".")
+                continue
+            core = core.capitalize() if core.islower() or core.isupper() else core
+            out.append(core + ("." if w.endswith(".") and len(core) == 1 else ""))
+        elif core in tu.ML_LETTER_TO_LATIN and w.endswith("."):
+            out.append(core + ".")
+        else:
+            out.append(core)
+    if not out or len(out) > 5 or any(w.strip(".") in _NOT_NAME for w in out):
+        return None   # a remark or sentence, not a name
+    return " ".join(out)
+
+
+def parse_spelled(text: str) -> str | None:
+    """'എം, എ, ആർ, വൈ' / 'M A R Y' -> 'Mary'."""
+    words, cur = [], []
+    for tok in re.split(r"[\s,.-]+", text.strip()):
+        if not tok:
+            continue
+        if tok.lower() in ("space", "സ്പേസ്", "next", "അടുത്തത്") and cur:
+            words.append("".join(cur)); cur = []
+            continue
+        if tok.isascii() and len(tok) == 1 and tok.isalpha():
+            cur.append(tok.lower())
+        elif tok in tu.ML_LETTER_TO_LATIN:
+            cur.append(tu.ML_LETTER_TO_LATIN[tok].lower())
+        else:
+            return None
+    if cur:
+        words.append("".join(cur))
+    if not words or sum(len(w) for w in words) < 2:
+        return None
+    return " ".join(w.capitalize() for w in words)
+
+
+def _val(v, ml=None, en=None):
+    return {"v": v, "ml": ml if ml is not None else v, "en": en if en is not None else (ml if ml is not None else v)}
+
+
+def parse_choice(f: Field, text: str) -> dict | None:
+    t = text.lower()
+    for c in f.choices:
+        if isinstance(c["kw"], list) and any(re.search(p, t) for p in c["kw"]):
+            return _val(c["key"], c["ml"], c["en"])
+    yn = tu.yes_no(text)
+    for c in f.choices:
+        if (c["kw"] == "@yes" and yn == "yes") or (c["kw"] == "@no" and yn == "no"):
+            return _val(c["key"], c["ml"], c["en"])
+    return None
+
+
+def parse_field(S, f: Field, text: str, spelled: bool = False):
+    """-> value dict | {'error': (ml,en)} | None (unclear)."""
+    text = text.strip()
+    if not text:
+        return None
+    today = S.today()
+    k = f.kind
+    if f.optional and tu.is_skip(text):
+        return _val(None, "ഒഴിവാക്കി", "Skipped")
+    if k == "choice":
+        # a typed/edit value may be the key itself
+        for c in f.choices:
+            if text == c["key"]:
+                return _val(c["key"], c["ml"], c["en"])
+        return parse_choice(f, text)
+    if k == "name":
+        a = (S.ctx.get("case") or {}).get("slots", {}).get("aadhaar_name")
+        if f.id == "passbook_name" and a and _SAME.search(text):      # "same as Aadhaar"
+            return dict(a)
+        n = parse_spelled(text) if spelled else None
+        n = n or (parse_spelled(text) if len(text.split()) >= 3 and all(len(w.strip('.,')) <= 2 for w in text.split()) else None)
+        n = n or clean_name(text)
+        if not n and len(text.split()) >= 2:
+            n = llm.extract_name(text)              # "ഇത് എന്റെ പേരാണ്, ... " style sentences
+            n = clean_name(n) if n else None
+        return _val(n) if n else None
+    if f.id == "local_body":                               # the real, official name of the person's panchayat / municipality / corporation
+        official = places.value(text)
+        if official:
+            return official
+    if k == "text":
+        t = re.sub(r"\s+", " ", text).strip(" .,")
+        if len(t) < 2:
+            return None
+        if f.id in OPTIONS:
+            return _opt_value(S, f.id, t) or _free_value(t)
+        return _val(t)
+    if k == "month":
+        r = tu.parse_month(text, today)
+        return _val(r[0], r[1], r[2]) if r else None
+    if k in ("dob", "deadline"):
+        d = tu.parse_date(text, today)
+        if not d:
+            return None
+        if k == "dob" and not (1900 <= d.year <= today.year - 30):
+            return None
+        if k == "deadline" and d < today:
+            return {"error": ("ആ തീയതി കഴിഞ്ഞുപോയി. ഇനി വരുന്ന ഒരു തീയതി പറയൂ.", "That date has already passed. Please tell me a date that is still to come.")}
+        return _val(d.isoformat(), tu.ml_date(d), tu.en_date(d))
+    if k == "ref":
+        words = re.split(r"[\s,]+", tu.to_ascii_digits(text).strip())
+        dmap = {w: str(i) for i, w in enumerate(tu.DIGITS_ML)}
+        dmap.update({w: str(i) for i, w in enumerate(tu.DIGITS_EN)})
+        joined = "".join(dmap.get(w.lower(), w) for w in words)
+        joined = re.sub(r"[^A-Za-z0-9-]", "", joined).upper()
+        if len(joined) >= 5 and sum(ch.isdigit() for ch in joined) >= 4:
+            return _val(joined, tu.spoken_ref(joined), tu.spoken_ref(joined, "en"))
+        return None
+    return None
+
+
+# ------------------------------------------------------------------ session wrapper
+class Sess:
+    def __init__(self, c, sid):
+        self.c, self.id = c, sid
+        r = db.row(c, "SELECT * FROM sessions WHERE id=?", sid)
+        if not r:
+            raise KeyError(sid)
+        self.ctx = json.loads(r["ctx"])
+        self.ctx.setdefault("hist", [])
+        self.recent: list = []
+        self.recovering = False
+        self.off, self.mode, self.lang, self.consent = r["day_offset"], r["submit_mode"], r["lang"], r["consent"]
+
+    def today(self) -> date:
+        return base_today() + timedelta(days=self.off)
+
+    def day_date(self, d: int) -> date:
+        return base_today() + timedelta(days=d)
+
+    def prof(self, k):
+        v = self.ctx["profile"].get(k)
+        return v["v"] if v else None
+
+    def profile_flat(self) -> dict:
+        p = self.ctx["profile"]
+        lb = p.get("local_body") or {}
+        return {"role": self.prof("role"), "name": self.prof("name") or "", "local_body": self.prof("local_body") or "",
+                "local_body_ml": lb.get("ml") or self.prof("local_body") or "", "family_ok": self.prof("family_ok") == "yes"}
+
+    @property
+    def family(self) -> bool:
+        return self.prof("family_ok") == "yes"
+
+    def save(self):
+        db.update(self.c, "sessions", self.id, ctx=json.dumps(self.ctx), day_offset=self.off, submit_mode=self.mode,
+                  lang=self.lang, consent=self.consent)
+
+
+def new_session(c, user_id: int | None = None) -> str:
+    sid = uuid.uuid4().hex
+    ctx = {"stage": "consent", "profile": {}, "plan": [], "cur": None, "cand": None, "fails": 0, "case": None,
+           "queue": [], "proposals": [], "letter_id": None, "tick": False, "turns": 0, "spell": False,
+           "detour": None, "last_view": None}
+    db.insert(c, "sessions", id=sid, ctx=json.dumps(ctx), user_id=user_id)
+    S = Sess(c, sid)
+    v = _v(S, CONSENT_ML, CONSENT_EN, "consent", {"kind": "yesno"})
+    S.save()
+    return sid
+
+
+# ------------------------------------------------------------------ view helpers
+def _v(S: Sess, ml: str, en: str, stage: str | None = None, ui: dict | None = None, **extra) -> dict:
+    if stage:
+        S.ctx["stage"] = stage
+    v = {"stage": S.ctx["stage"], "reply": {"ml": ml, "en": en}, "ui": ui or {"kind": "none"}, **extra}
+    S.ctx["last_view"] = copy.deepcopy(v)
+    return v
+
+
+# ---- pick-lists: the most common answers first, five at a time ("none of these" shows the next five, "Other" is last).
+# Every entry is written in BOTH languages so each letter can be entirely in its own language. The wording is for a native
+# speaker / domain expert to confirm (see the review pack); the order is "most common first" and also needs confirming.
+PAGE = 5
+OPTIONS: dict[str, list[tuple[str, str, str]]] = {
+    "office": [
+        ("panchayat", "പഞ്ചായത്ത് ഓഫീസ്", "Panchayat office"),
+        ("municipality", "നഗരസഭാ ഓഫീസ്", "Municipality office"),
+        ("corporation", "കോർപ്പറേഷൻ ഓഫീസ്", "Corporation office"),
+        ("village", "വില്ലേജ് ഓഫീസ്", "Village office"),
+        ("akshaya", "അക്ഷയ കേന്ദ്രം", "Akshaya centre"),
+        ("welfare_board", "ക്ഷേമനിധി ബോർഡ് ഓഫീസ്", "Welfare Fund Board office"),
+        ("fisheries", "ഫിഷറീസ് ഓഫീസ്", "Fisheries office"),
+        ("bank", "ബാങ്ക് / സഹകരണ ബാങ്ക്", "Bank / co-operative bank"),
+        ("block", "ബ്ലോക്ക് പഞ്ചായത്ത് ഓഫീസ്", "Block panchayat office"),
+        ("collectorate", "ജില്ലാ കളക്ടറേറ്റ്", "District Collectorate"),
+    ],
+    "issue": [
+        ("late", "പെൻഷൻ സമയത്തിന് കിട്ടുന്നില്ല", "Pension is not coming on time"),
+        ("no_reply", "അപേക്ഷയ്ക്ക് മറുപടി തരുന്നില്ല", "My application got no reply"),
+        ("wrong_amount", "പെൻഷൻ തുക തെറ്റാണ്", "The pension amount is wrong"),
+        ("details_wrong", "രേഖകളിൽ എന്റെ വിവരങ്ങൾ തെറ്റാണ്", "My details in the records are wrong"),
+        ("rejected", "കാരണം പറയാതെ അപേക്ഷ നിരസിച്ചു", "My application was rejected without a reason"),
+        ("document", "എന്റെ രേഖ സ്വീകരിക്കുന്നില്ല", "My document is not being accepted"),
+        ("behaviour", "ഉദ്യോഗസ്ഥന്റെ പെരുമാറ്റം ശരിയല്ല", "The officer behaved badly"),
+        ("mustering", "മസ്റ്ററിംഗ് സംബന്ധിച്ച പ്രശ്നം", "A problem with mustering"),
+    ],
+    "since_when": [
+        ("1m", "ഒരു മാസമായി", "One month"), ("2m", "രണ്ട് മാസമായി", "Two months"), ("3m", "മൂന്ന് മാസമായി", "Three months"),
+        ("6m", "ആറ് മാസമായി", "Six months"), ("1y", "ഒരു വർഷമായി", "One year"), ("1y+", "ഒരു വർഷത്തിലേറെയായി", "More than a year"),
+    ],
+    "desired_action": [
+        ("release", "എന്റെ പെൻഷൻ ഉടൻ അനുവദിക്കണം", "Release my pension at once"),
+        ("correct", "രേഖകളിലെ വിവരങ്ങൾ തിരുത്തണം", "Correct the details in the records"),
+        ("reply", "എഴുതി മറുപടി നൽകണം", "Reply to me in writing"),
+        ("inquire", "ഈ വിഷയത്തിൽ അന്വേഷണം നടത്തണം", "Look into this matter"),
+        ("action", "ഉദ്യോഗസ്ഥനെതിരെ നടപടി എടുക്കണം", "Take action against the officer"),
+        ("restart", "വീട്ടിൽ പെൻഷൻ വിതരണം പുനരാരംഭിക്കണം", "Restart home delivery of the pension"),
+    ],
+    "document": [
+        ("income", "വരുമാന സർട്ടിഫിക്കറ്റ്", "Income certificate"), ("life", "ലൈഫ് സർട്ടിഫിക്കറ്റ്", "Life certificate"),
+        ("no_remarry", "പുനർവിവാഹിതയല്ല എന്ന സർട്ടിഫിക്കറ്റ്", "Non-remarriage certificate"),
+        ("disability", "ഭിന്നശേഷി സർട്ടിഫിക്കറ്റ്", "Disability certificate"), ("ration", "റേഷൻ കാർഡ് പകർപ്പ്", "Ration card copy"),
+        ("bank", "ബാങ്ക് പാസ്ബുക്ക് പകർപ്പ്", "Bank passbook copy"),
+    ],
+}
+DISTRICTS = [("Thiruvananthapuram", "തിരുവനന്തപുരം"), ("Kollam", "കൊല്ലം"), ("Pathanamthitta", "പത്തനംതിട്ട"), ("Alappuzha", "ആലപ്പുഴ"),
+             ("Kottayam", "കോട്ടയം"), ("Idukki", "ഇടുക്കി"), ("Ernakulam", "എറണാകുളം"), ("Thrissur", "തൃശ്ശൂർ"), ("Palakkad", "പാലക്കാട്"),
+             ("Malappuram", "മലപ്പുറം"), ("Kozhikode", "കോഴിക്കോട്"), ("Wayanad", "വയനാട്"), ("Kannur", "കണ്ണൂർ"), ("Kasaragod", "കാസർഗോഡ്")]
+_DONT_KNOW = re.compile(r"അറിയില്ല|ഓർമ്മയില്ല|ഓർമയില്ല|don'?t know|do not know|not sure|no idea|\bidk\b|ariyilla|ariyillaa", re.I)
+_LB_ORDER = {"corporation": 0, "municipality": 1}
+
+
+def _opt_all(S: Sess, fid: str) -> list[dict]:
+    """Every option for this question, most common first. [] when the question has no pick-list."""
+    o = S.ctx.get("opt") or {}
+    if fid == "local_body" and o.get("fid") == "local_body":
+        if o.get("district"):
+            rows = [b for b in places.bodies() if b.get("district") == o["district"]]
+            rows.sort(key=lambda b: (_LB_ORDER.get(b.get("type"), 2), b["en"]))
+            return [{"value": b["full_en"], "ml": b["full_ml"], "en": b["full_en"]} for b in rows]
+        return [{"value": "d:" + en, "ml": ml, "en": en} for en, ml in DISTRICTS]
+    if fid in OPTIONS:
+        return [{"value": k, "ml": ml, "en": en} for k, ml, en in OPTIONS[fid]]
+    f = FIELDS.get(fid)
+    if f and f.kind == "choice" and len(f.choices) > 3:
+        return _choices_ui(f)
+    return []
+
+
+def options_ui(S: Sess, fid: str) -> dict | None:
+    items = _opt_all(S, fid)
+    if not items:
+        return None
+    o = S.ctx.get("opt") or {}
+    page = o.get("page", 0) if o.get("fid") == fid else 0
+    if page * PAGE >= len(items):
+        page = 0
+    chunk = items[page * PAGE:(page + 1) * PAGE]
+    more = (page + 1) * PAGE < len(items)
+    out = {"items": chunk, "page": page, "more": more, "total": len(items),
+           "other": not more or fid == "local_body"}      # the last page ends with "Other"
+    if fid == "local_body":
+        out["stage"] = "body" if o.get("district") else "district"
+        out["district"] = o.get("district")
+    return out
+
+
+def _opt_value(S: Sess, fid: str, key: str) -> dict | None:
+    """The stored value for a tapped option (or typed text equal to an option)."""
+    for it in _opt_all(S, fid):
+        if key == it["value"] or tu.fold(key) in (tu.fold(it["ml"]), tu.fold(it["en"])):
+            if fid == "local_body":
+                return places.value(it["value"]) or _val(it["en"], it["ml"], it["en"])
+            return _val(it["value"], it["ml"], it["en"])
+    return None
+
+
+def _free_value(text: str) -> dict:
+    """"Other": the person's own words. With a language model the other language is translated; without one the text is kept as
+    typed in both letters and flagged (raw) so the person is told."""
+    t = re.sub(r"\s+", " ", text).strip(" .,")
+    note, translated = make_note(t)
+    v = _val(t, note["ml"], note["en"])
+    if not translated:
+        v["raw"] = True
+    return v
+
+
+def _choices_ui(f: Field) -> list[dict]:
+    return [{"value": c["key"], "ml": c["ml"], "en": c["en"]} for c in f.choices]
+
+
+def _lbl(f: Field, S: Sess):
+    return f.label
+
+
+def saved_chips(S: Sess) -> list[dict]:
+    out = []
+    items = [(k, S.ctx["profile"].get(k)) for k in PROFILE_FIELDS]
+    case = S.ctx.get("case")
+    if case:
+        items += [(k, case["slots"].get(k)) for k in PLANS[case["type"]] if not k.startswith("@")]
+    for k, v in items:
+        if v is None or k == "@greet":
+            continue
+        f = FIELDS[k]
+        out.append({"field": k, "label": {"ml": f.label[0], "en": f.label[1]}, "value": {"ml": v["ml"], "en": v["en"]},
+                    "input": _input_type(f), "choices": _choices_ui(f) if f.kind == "choice" else None})
+    return out
+
+
+def _input_type(f: Field) -> str:
+    return "choice" if f.kind == "choice" else "date" if f.kind in ("dob", "deadline") else "text"
+
+
+def decorate(S: Sess, v: dict) -> dict:
+    v = dict(v)
+    v["saved"] = saved_chips(S)
+    v["pending"] = len(S.ctx["proposals"])
+    v["day"] = S.off
+    v["today"] = {"iso": S.today().isoformat(), "ml": tu.ml_date(S.today()), "en": tu.en_date(S.today())}
+    name = S.prof("name") or ""
+    v["first_name"] = name.split()[0].strip(".") if name else ""
+    v["role"] = S.prof("role")
+    v["mode"] = S.mode
+    v["stage"] = S.ctx["stage"]
+    v["n"] = S.ctx["turns"]
+    return v
+
+
+def _stage_brief(S: Sess) -> dict:
+    st = S.ctx["stage"]
+    lv = S.ctx.get("last_view") or {"reply": {"ml": ""}}
+    if st == "ask":
+        f = FIELDS[S.ctx["cur"]]
+        exp = {"type": "a detail", "field": f.label[1], "optional": f.optional,
+               "choices": [{"key": c["key"], "meaning": c["en"]} for c in f.choices] or None}
+    elif st == "confirm":
+        f = FIELDS[S.ctx["cur"]]
+        exp = {"type": "yes/no to confirm the shown value, or a corrected value", "field": f.label[1], "shown": (S.ctx.get("cand") or {}).get("en")}
+    elif st == "idle":
+        exp = {"type": "describe a pension problem, or ask about their cases/letters"}
+    else:
+        exp = {"type": "yes / no / change"}
+    return {"assistant_question": lv["reply"]["ml"][-300:], "expecting": exp}
+
+
+def _short_letter(v: dict) -> dict:
+    """A reply that only re-asks or explains while the letter stays on screen: the screen and the voice must NOT read the whole letter again."""
+    if (v.get("ui") or {}).get("kind") == "letter":
+        v["short"] = True
+    return v
+
+
+def _represent(S: Sess, prefix_ml: str, prefix_en: str) -> dict:
+    """Say something, then put the same question back so the user can carry on."""
+    lv = copy.deepcopy(S.ctx["last_view"])
+    if (lv.get("ui") or {}).get("kind") == "letter":              # the question is "send / change / no", not the whole letter again
+        return _short_letter(_v(S, f"{prefix_ml} {APPROVE_Q}".strip(), f"{prefix_en} {APPROVE_Q_EN}".strip(), None, lv["ui"]))
+    return _v(S, f"{prefix_ml} {lv['reply']['ml']}".strip(), f"{prefix_en} {lv['reply']['en']}".strip(), None, lv["ui"])
+
+
+def smart_recover(S: Sess, heard: str) -> dict | None:
+    """The word lists could not read this reply. Ask the LLM what the user meant (answer hidden in a sentence, a
+    question, a change of topic, an indirect yes/no...) and carry it out through the normal, confirmed steps."""
+    if S.recovering or not heard.strip():
+        return None
+    st = S.ctx["stage"]
+    S.recovering = True
+    try:
+        u = llm.understand(heard, _stage_brief(S), memory_summary(S), S.recent)
+        if not u:       # no LLM: a question about the current question still gets the built-in explanation
+            if st in ("ask", "confirm", "letter_change") and _QUESTION.search(heard) and S.ctx.get("cur") in HINTS:
+                return _represent(S, *HINTS[S.ctx["cur"]])
+            return None
+        it = u["intent"]
+        n2 = {"text": "", "yn": None, "pick": None, "edit": None, "recent": S.recent}
+        if it == "back" and st not in NO_BACK:
+            return go_back(S)
+        if it == "cancel" and st in CANCELLABLE:
+            return abandon(S)
+        if it == "question":
+            h = HINTS.get(S.ctx.get("cur"))
+            return _represent(S, *h) if h else None
+        if it in ("yes", "no", "change", "keep"):
+            if it == "keep":
+                if st == "letter_change":
+                    return go_back(S)
+                if st == "letter_review":
+                    return letter_view(S, ("ശരി, കത്തിൽ മാറ്റമില്ല.", "Okay, no changes to the letter."))
+                it = "no"
+            if st == "ask":
+                if FIELDS[S.ctx["cur"]].kind != "choice":
+                    return None
+                n2["text"] = it
+            n2["yn"] = it
+            return STAGE_HANDLERS[st](S, n2)
+        if it == "answer" and u.get("value") and st in ("ask", "confirm", "letter_change"):
+            n2["text"] = u["value"]
+            return STAGE_HANDLERS[st](S, n2)
+        if it in ("status", "help", "smalltalk"):
+            if st == "idle":
+                return run_interp(S, u)
+            if it == "status":
+                return _represent(S, *status_reply(S))
+            if it == "help":
+                return _represent(S, *HELP)
+            return _represent(S, *DEFLECT_SHORT)
+        if it == "new_problem" and u.get("case_type"):
+            if st == "idle":
+                return _confirm_class(S, u["case_type"], {}, heard)
+            if u["case_type"] not in S.ctx["queue"] and (S.ctx.get("case") or {}).get("type") != u["case_type"]:
+                S.ctx["queue"].append(u["case_type"])
+            lab = CASE_META[u["case_type"]]
+            return _represent(S, f"ശരി, '{lab[0]}' കൂടി നോക്കാം, ഇപ്പോഴത്തേത് കഴിഞ്ഞിട്ട്. ഇപ്പോൾ:",
+                              f"Okay, we will look at '{lab[1]}' after this one. For now:")
+        if it in ("open_letter", "mark_replied", "mark_resolved"):
+            if st in ("idle", "letter_review", "letter_change", "queue_offer", "proposal"):
+                return run_interp(S, u)
+            return _represent(S, "ആദ്യം ഇപ്പോഴത്തേത് പൂർത്തിയാക്കാം; അല്ലെങ്കിൽ 'തുടക്കം മുതൽ' എന്ന് പറഞ്ഞ് നിർത്താം. ഇപ്പോൾ:",
+                              "Let us finish this first, or say 'start over' to stop. For now:")
+        return None
+    finally:
+        S.recovering = False
+
+
+def _unclear(S: Sess, heard: str = "", extra: tuple | None = None, reason: str | None = None) -> dict:
+    """Repeat what was heard + the standard apology; after two failures expose tap/text fallbacks."""
+    if heard and reason is None:
+        v = smart_recover(S, heard)
+        if v is not None:
+            return v
+    S.ctx["fails"] += 1
+    lv = copy.deepcopy(S.ctx.get("last_view") or {"ui": {"kind": "none"}})
+    ml = UNCLEAR_ML
+    en = UNCLEAR_EN
+    if reason == "quiet":
+        ml = "ശബ്ദം വളരെ കുറവാണ്. ഫോണിനോട് കുറച്ചുകൂടി അടുത്ത് വന്ന് പറയാമോ?"
+        en = "I can hardly hear you. Could you come a little closer to the phone?"
+    elif reason == "language":
+        ml = "ഞാൻ മലയാളവും ഇംഗ്ലീഷും മാത്രമേ മനസ്സിലാക്കൂ. " + UNCLEAR_ML
+        en = "I only understand Malayalam and English. " + UNCLEAR_EN
+    elif reason == "error":
+        ml = "ശബ്ദം എടുക്കാൻ കഴിയുന്നില്ല. ദയവായി ടൈപ്പ് ചെയ്യൂ."
+        en = "I cannot pick up your voice. Please type instead."
+    if heard and reason not in ("quiet", "error"):
+        ml = f"ഞാൻ കേട്ടത്: '{heard}'. " + ml
+        en = f"I heard: '{heard}'. " + en
+    if extra:
+        ml, en = extra[0] + " " + ml, extra[1] + " " + en
+    ui = lv.get("ui") or {"kind": "none"}
+    if S.ctx["fails"] >= 2 or reason == "error":
+        ui["fallback"] = True
+        if S.ctx["stage"] == "ask":
+            f = FIELDS[S.ctx["cur"]]
+            ui["choices"] = _choices_ui(f) if f.kind == "choice" else None
+        if S.ctx["stage"] in ("idle", "classify_confirm", "cards"):
+            ui = {"kind": "cards", "cards": _cards(), "fallback": True}
+            S.ctx["stage"] = "cards"
+    if reason == "error":
+        ui["force_text"] = True
+    return _short_letter(_v(S, ml, en, None, ui))
+
+
+def _cards() -> list[dict]:
+    return [{"value": k, "ml": v[0], "en": v[1]} for k, v in CASE_META.items()]
+
+
+# ------------------------------------------------------------------ field engine
+def ask_field(S: Sess, fid: str, prefix: tuple | None = None) -> dict:
+    f = FIELDS[fid]
+    S.ctx.update(cur=fid, fails=0, cand=None, spell=False)
+    if (S.ctx.get("opt") or {}).get("fid") != fid:
+        S.ctx["opt"] = {"fid": fid, "page": 0}
+    case = S.ctx.get("case")
+    raw = (case or {}).get("prefill", {}).pop(fid, None) if case else None
+    if raw:
+        val = parse_field(S, f, str(raw))
+        if val and "error" not in val:
+            return confirm_candidate(S, fid, val)
+    ml, en = f.ask(S) if callable(f.ask) else f.ask
+    if prefix:
+        ml, en = prefix[0] + " " + ml, prefix[1] + " " + en
+    ui = {"kind": "ask", "field": fid, "input": _input_type(f), "optional": f.optional}
+    if f.kind == "choice" and len(f.choices) <= 3:
+        ui["choices"] = _choices_ui(f)
+    elif fid != "local_body" and (opts := options_ui(S, fid)):
+        ui["options"] = opts
+    if fid == "local_body":
+        ui["dontknow"] = True
+    return _v(S, ml, en, "ask", ui)
+
+
+def confirm_candidate(S: Sess, fid: str, val: dict, prefix: tuple | None = None) -> dict:
+    f = FIELDS[fid]
+    S.ctx.update(cur=fid, cand=val, fails=0)
+    if f.kind == "name":
+        ml, en = f"{val['ml']}, ശരിയാണോ?", f"{val['en']}, is that right?"
+    elif fid == "extra_note":
+        ml, en = f"ഇത് കത്തിൽ ചേർക്കട്ടെ: '{val['ml']}'?", f"Shall I add this to the letter: '{val['en']}'?"
+    else:
+        ml = f"{f.label[0]}: {val['ml']}. ശരിയാണോ?"
+        en = f"{f.label[1]}: {val['en']}. Is that right?"
+    if prefix:
+        ml, en = prefix[0] + " " + ml, prefix[1] + " " + en
+    chip = {"field": fid, "label": {"ml": f.label[0], "en": f.label[1]}, "value": {"ml": val["ml"], "en": val["en"]},
+            "input": _input_type(f), "choices": _choices_ui(f) if f.kind == "choice" else None}
+    return _v(S, ml, en, "confirm", {"kind": "confirm", "chip": chip})
+
+
+def _options_view(S: Sess, fid: str, prefix: tuple | None = None, other: bool = False) -> dict:
+    """The question again, with the pick-list (or, for "Other", the typing box). local_body walks district -> local body."""
+    f = FIELDS[fid]
+    o = S.ctx.setdefault("opt", {"fid": fid, "page": 0})
+    ml, en = f.ask(S) if callable(f.ask) else f.ask
+    if fid == "local_body" and o.get("fid") == "local_body" and not other:
+        d = o.get("district")
+        dml = dict(DISTRICTS).get(d, d) if d else ""
+        ml, en = ((f"{dml} ജില്ലയിൽ നിങ്ങളുടെ പഞ്ചായത്തോ നഗരസഭയോ ഏതാണ്?", f"Which local body in {d} district is yours?") if d else
+                  ("സാരമില്ല, നമുക്ക് കണ്ടെത്താം. ഏത് ജില്ലയിലാണ് താമസിക്കുന്നത്?", "No problem, let us find it. Which district do you live in?"))
+    if other:
+        ml, en = "ശരി, ടൈപ്പ് ചെയ്യൂ.", "Okay, please type it."
+    if prefix:
+        ml, en = prefix[0] + " " + ml, prefix[1] + " " + en
+    ui = {"kind": "ask", "field": fid, "input": "text", "optional": f.optional}
+    if other:
+        ui["other"] = True
+    else:
+        ui["options"] = options_ui(S, fid)
+        if fid == "local_body":
+            ui["options"] = options_ui(S, fid) or None
+    return _v(S, ml, en, "ask", ui)
+
+
+def _handle_pick(S: Sess, fid: str, pick: str) -> dict | None:
+    """Taps on the pick-list. None when this is not a list action (the caller then treats it as an ordinary answer)."""
+    o = S.ctx.setdefault("opt", {"fid": fid, "page": 0})
+    if o.get("fid") != fid:
+        o.clear(); o.update(fid=fid, page=0)
+    if pick == "__more":
+        o["page"] = o.get("page", 0) + 1
+        return _options_view(S, fid)
+    if pick == "__other":
+        return _options_view(S, fid, other=True)
+    if pick == "__back" and fid == "local_body":
+        o.update(district=None, page=0)
+        return _options_view(S, fid)
+    if pick == "__dontknow" and fid == "local_body":
+        o.update(district=None, page=0)
+        return _options_view(S, fid)
+    if fid == "local_body" and pick.startswith("d:"):
+        o.update(district=pick[2:], page=0)
+        return _options_view(S, fid)
+    v = _opt_value(S, fid, pick)
+    if v:                                  # an explicit tap needs no "is that right?" step
+        S.ctx["cand"] = v
+        return commit(S)
+    return None
+
+
+def on_ask(S: Sess, inp: dict) -> dict:
+    fid = S.ctx["cur"]
+    f = FIELDS[fid]
+    if inp.get("pick") is not None:
+        v = _handle_pick(S, fid, str(inp["pick"]))
+        if v is not None:
+            return v
+        val = parse_field(S, f, str(inp["pick"]))
+        return confirm_candidate(S, fid, val) if val and "error" not in val else _unclear(S)
+    text = inp.get("text", "")
+    if fid == "local_body" and text and _DONT_KNOW.search(text) and len(text.split()) <= 6:
+        return _handle_pick(S, fid, "__dontknow")
+    if text and _QUESTION.search(text) and fid in HINTS:          # a question is not an answer
+        if _opt_all(S, fid):                                       # "what offices are there?" -> the list itself
+            return _options_view(S, fid, HINTS[fid])
+        return smart_recover(S, text) or _represent(S, *HINTS[fid])
+    if f.kind in ("text", "name") and len(text.split()) >= 3 and llm.provider() and not S.recovering:
+        v = smart_recover(S, text)      # a whole sentence: let the LLM pull out the answer, or notice it is something else
+        if v is not None:
+            return v
+    if f.kind == "name" and re.search(r"spell|സ്പെല്ലിംഗ്|സ്പെല്ലിങ്|അക്ഷരം", text.lower()) and not parse_spelled(text):
+        S.ctx["spell"] = True
+        return _v(S, "ശരി. അക്ഷരം അക്ഷരമായി പറയൂ. ഉദാഹരണം: എം, എ, ആർ, വൈ.",
+                  "Fine. Please say it letter by letter. For example: M, A, R, Y.", "ask",
+                  {"kind": "ask", "field": fid, "input": "text", "optional": False})
+    if tu.script_check(text) == "other":
+        return _unclear(S, text, reason="language")
+    val = parse_field(S, f, text, spelled=S.ctx.get("spell", False))
+    if val and "error" in val:
+        S.ctx["fails"] += 1
+        return _unclear_msg(S, val["error"])
+    if not val:
+        return _unclear(S, text)
+    return confirm_candidate(S, fid, val)
+
+
+def _unclear_msg(S, msg) -> dict:
+    lv = copy.deepcopy(S.ctx["last_view"])
+    ui = lv["ui"]
+    if S.ctx["fails"] >= 2:
+        ui["fallback"] = True
+    return _short_letter(_v(S, msg[0], msg[1], None, ui))
+
+
+def on_confirm(S: Sess, inp: dict) -> dict:
+    fid, f = S.ctx["cur"], FIELDS[S.ctx["cur"]]
+    yn = inp.get("yn")
+    text = inp.get("text", "")
+    if inp.get("edit") is not None:  # typed correction on the chip -> update and re-confirm
+        val = parse_field(S, f, str(inp["edit"]))
+        if val and "error" not in val:
+            return confirm_candidate(S, fid, val, ("ശരി, മാറ്റി.", "Okay, changed."))
+        return _unclear(S, str(inp["edit"]))
+    if yn == "yes":
+        return commit(S)
+    if yn == "no" or yn == "change":
+        rest = tu.strip_leading_polarity(text) if text else ""
+        if rest:
+            val = parse_field(S, f, rest)
+            if val and "error" not in val:
+                return confirm_candidate(S, fid, val, ("ശരി, മാറ്റി.", "Okay, changed."))
+        return ask_field(S, fid, ("ശരി.", "Okay."))
+    if text and _QUESTION.search(text) and fid in HINTS:
+        return smart_recover(S, text) or _represent(S, *HINTS[fid])
+    if text:  # neither yes nor no: treat as a correction
+        if tu.script_check(text) == "other":
+            return _unclear(S, text, reason="language")
+        val = parse_field(S, f, text)
+        if val and "error" not in val:
+            return confirm_candidate(S, fid, val, ("ശരി, മാറ്റി.", "Okay, changed."))
+    return _unclear(S, text)
+
+
+def commit(S: Sess) -> dict:
+    fid, val = S.ctx["cur"], S.ctx["cand"]
+    f = FIELDS[fid]
+    if f.scope == "profile":
+        S.ctx["profile"][fid] = val
+    elif f.scope == "case":
+        S.ctx["case"]["slots"][fid] = val
+    elif f.scope == "letter":
+        return commit_letter_field(S, fid, val)
+    S.ctx["cand"] = None
+    if S.ctx.get("detour"):
+        return end_detour(S)
+    S.ctx["hist"].append(fid)
+    return advance(S)
+
+
+def begin_edit(S: Sess, fid: str, value: str) -> dict:
+    """Tap on a saved chip: edit becomes a new unconfirmed candidate; resume afterwards."""
+    f = FIELDS[fid]
+    val = parse_field(S, f, value)
+    if not val or "error" in val:
+        return _unclear(S, value)
+    if not S.ctx.get("detour"):
+        S.ctx["detour"] = {"stage": S.ctx["stage"], "cur": S.ctx["cur"], "cand": S.ctx["cand"],
+                           "last_view": copy.deepcopy(S.ctx["last_view"]), "plan": list(S.ctx["plan"])}
+    return confirm_candidate(S, fid, val, ("ശരി, മാറ്റി.", "Okay, changed."))
+
+
+def end_detour(S: Sess) -> dict:
+    d = S.ctx.pop("detour")
+    S.ctx.update(stage=d["stage"], cur=d["cur"], cand=d["cand"], plan=d["plan"])
+    stage = d["stage"]
+    if stage in ("letter_review", "letter_change"):
+        rebuild_letter(S)
+        return letter_view(S, ("ശരി, മാറ്റി. കത്ത് പുതുക്കിയിട്ടുണ്ട്.", "Changed. The letter is updated."))
+    if stage in ("letter_offer", "same_person"):
+        S.ctx["case"]["slots"]  # names/dates may have changed
+        return run_mismatch(S, ("ശരി, മാറ്റി.", "Changed."))
+    lv = d["last_view"]
+    return _v(S, "ശരി, മാറ്റി. " + lv["reply"]["ml"], "Changed. " + lv["reply"]["en"], stage, lv["ui"])
+
+
+def advance(S: Sess) -> dict:
+    plan = S.ctx["plan"]
+    while plan:
+        sid = plan.pop(0)
+        if sid.startswith("@"):
+            return ACTIONS[sid](S)
+        f = FIELDS[sid]
+        if f.scope == "profile" and S.ctx["profile"].get(sid):
+            continue
+        if sid == "dob_passbook" and (S.ctx["case"]["slots"].get("dob_aadhaar") or {}).get("v") is None:
+            continue
+        if f.scope == "case" and S.ctx["case"]["slots"].get(sid):
+            continue
+        return ask_field(S, sid)
+    return finish(S, ("", ""))
+
+
+def _case_title(S: Sess, ctype: str, slots: dict) -> tuple[str, str]:
+    ml, en = CASE_META[ctype]
+    pt = slots.get("pension_type")
+    if ctype == "pension_stopped" and pt:
+        return f"{pt['ml']} മുടങ്ങി", f"{pt['en']} stopped"
+    if ctype == "complaint" and slots.get("office"):
+        return f"പരാതി: {slots['office']['ml']}", f"Complaint: {slots['office']['en']}"
+    if ctype == "document_due" and slots.get("document"):
+        return f"രേഖ: {slots['document']['ml']}", f"Document: {slots['document']['en']}"
+    return ml, en
+
+
+def finish(S: Sess, statement: tuple[str, str]) -> dict:
+    """End of a case: say what happens next and when; offer a queued second problem."""
+    S.ctx.update(case=None, plan=[], cur=None, cand=None, fails=0, letter_id=None, tick=False, hist=[])
+    ml, en = statement
+    if S.ctx["queue"]:
+        nxt = S.ctx["queue"].pop(0)
+        S.ctx["queued_next"] = nxt
+        lab = CASE_META[nxt]
+        return _v(S, f"{ml} നിങ്ങൾ പറഞ്ഞ മറ്റൊരു പ്രശ്നം കൂടി ഉണ്ടല്ലോ: {lab[0]}. ഇനി അതിലേക്ക് കടക്കട്ടെ?".strip(),
+                  f"{en} You also mentioned another problem: {lab[1]}. Shall we go to it now?".strip(), "queue_offer",
+                  {"kind": "yesno"})
+    return _v(S, ml or "ശരി.", en or "Okay.", "idle", {"kind": "idle"})
+
+
+# ------------------------------------------------------------------ classification
+_RE_REPLIED = re.compile(r"മറുപടി (വന്നു|കിട്ടി|ലഭിച്ചു)|they (have )?replied|replied|reply (came|arrived|received)", re.I)
+_RE_RESOLVED = re.compile(r"പണം (വന്നു|കിട്ടി|എത്തി)|money (has )?(arrived|came|received)|issue (is )?(fixed|resolved)|"
+                          r"പ്രശ്നം (തീർന്നു|പരിഹരിച്ചു)|\b(fixed|resolved)\b", re.I)
+_RE_DELETE = re.compile(r"delete (all )?my data|erase (all )?my data|delete everything|"
+                        r"(എന്റെ )?(വിവരങ്ങൾ|ഡാറ്റ)( എല്ലാം)? ?(മായ്ക്ക|ഡിലീറ്റ്|നീക്ക)|മായ്ച്ചു ?കള", re.I)
+
+
+_RE_SEND_LETTER = re.compile(r"(കത്ത|letter).*(അയക്ക|അയയ്ക്ക|send)|(അയക്ക|അയയ്ക്ക|send).*(കത്ത|letter)|"
+                             r"(previous|earlier|last|മുമ്പത്തെ|നേരത്തെ).*(letter|കത്ത)", re.I)
+
+
+DEFLECT = ("ക്ഷമിക്കണം, അത് എനിക്ക് ചെയ്യാൻ കഴിയില്ല. ഞാൻ പെൻഷൻ കാര്യങ്ങളിൽ മാത്രമേ സഹായിക്കൂ. മറ്റ് കാര്യങ്ങൾക്ക് അടുത്തുള്ള അക്ഷയ കേന്ദ്രത്തിൽ ചോദിക്കൂ. "
+           "പെൻഷൻ സംബന്ധിച്ച് എന്തെങ്കിലും പ്രശ്നമുണ്ടോ?",
+           "Sorry, I cannot help with that. I only help with pension matters. For anything else, please ask at your nearest Akshaya centre. "
+           "Is there a pension problem I can help with?")
+DEFLECT_SHORT = ("അത് എനിക്ക് പറയാൻ കഴിയില്ല; നമുക്ക് പെൻഷൻ കാര്യം തുടരാം.", "I cannot help with that; let us carry on with your pension.")
+THANKS = ("സന്തോഷം. പെൻഷൻ കാര്യത്തിൽ സഹായം വേണമെങ്കിൽ ഏത് സമയത്തും പറയൂ.", "You are welcome. Tell me any time you need help with your pension.")
+_RE_GREET = re.compile(r"^\s*(നമസ്കാരം|ഹലോ|ഹായ്|hello|hi|hey|good (morning|afternoon|evening))(?=[\s.,!?]|$)", re.I)
+_RE_THANKS = re.compile(r"നന്ദി|\bthanks?\b|thank you", re.I)
+
+HELP = ("ഞാൻ ഇതിൽ സഹായിക്കും: പെൻഷൻ മുടങ്ങിയത്, മസ്റ്ററിംഗ്, വീട്ടിലെത്തുന്ന വിതരണം നിന്നത്, രേഖ സമർപ്പിക്കൽ, പെൻഷൻ വന്നോ എന്ന് നോക്കൽ, "
+        "പരാതി. നിങ്ങളുടെ ആവശ്യങ്ങളുടെയും കത്തുകളുടെയും അവസ്ഥയും ചോദിക്കാം.",
+        "I can help with: a stopped pension, mustering, doorstep delivery ending, a document due, checking whether the pension has come, "
+        "and complaints. You can also ask how your cases and letters are going.")
+
+
+def memory_summary(S: Sess) -> list[dict]:
+    """What the assistant 'remembers': saved cases and letter ids/status. No transcripts are kept."""
+    out = []
+    for c in db.rows(S.c, "SELECT id,title_en,status FROM cases WHERE session_id=? ORDER BY id DESC LIMIT 8", S.id):
+        ls = db.rows(S.c, "SELECT id,kind,status FROM letters WHERE case_id=? ORDER BY id", c["id"])
+        out.append({"case_id": c["id"], "title": c["title_en"], "status": c["status"], "letters": ls})
+    return out
+
+
+def status_reply(S: Sess, case_id: int | None = None) -> tuple[str, str]:
+    cs = db.rows(S.c, "SELECT * FROM cases WHERE session_id=? ORDER BY id DESC", S.id)
+    if case_id:
+        cs = [c for c in cs if c["id"] == case_id] or cs
+    if not cs:
+        return ("ഇതുവരെ ആവശ്യങ്ങളൊന്നുമില്ല. പ്രശ്നം പറഞ്ഞാൽ ഞാൻ തുടങ്ങാം.", "There are no cases yet. Tell me the problem and I will start.")
+    ml, en = [], []
+    for c in cs[:4]:
+        ls = db.rows(S.c, "SELECT kind,status,reference FROM letters WHERE case_id=? AND status!='cancelled' ORDER BY id DESC", c["id"])
+        extra_ml = extra_en = ""
+        if ls and ls[0]["status"] != "sent":
+            extra_ml, extra_en = " ഒരു കത്ത് ഡ്രാഫ്റ്റ് ആണ്, അയച്ചിട്ടില്ല.", " A letter is still a draft and not sent."
+        elif ls:
+            extra_ml, extra_en = f" കത്ത് അയച്ചു, റഫറൻസ് {tu.spoken_ref(ls[0]['reference'])}.", f" The letter was sent, reference {tu.spoken_ref(ls[0]['reference'], 'en')}."
+        ml.append(f"{c['title_ml']}: {STATUS_ML[c['status']]}.{extra_ml}")
+        en.append(f"{c['title_en']}: {c['status']}.{extra_en}")
+    return " ".join(ml), " ".join(en)
+
+
+def run_interp(S: Sess, act: dict) -> dict | None:
+    """Carry out what the LLM understood, with ids checked against the user's own data. Anything that sends or
+    changes something still goes through the normal confirm steps."""
+    mem = memory_summary(S)
+    case_ids = {m["case_id"] for m in mem}
+    letter_ids = {l["id"] for m in mem for l in m["letters"]}
+    a = act["action"]
+    unsent = db.row(S.c, "SELECT id FROM letters WHERE session_id=? AND status!='sent' ORDER BY id DESC LIMIT 1", S.id)
+    if a in ("open_letter", "continue"):
+        lid = act.get("letter_id") if act.get("letter_id") in letter_ids else (unsent or {}).get("id")
+        if lid:
+            return open_letter(S, lid)
+        return finish(S, status_reply(S))
+    if a == "status":
+        return finish(S, status_reply(S, act.get("case_id") if act.get("case_id") in case_ids else None))
+    if a in ("mark_replied", "mark_resolved"):
+        cs = _open_cases(S)
+        pick = next((c for c in cs if c["id"] == act.get("case_id")), cs[0] if len(cs) == 1 else None)
+        kind = "replied" if a == "mark_replied" else "resolved"
+        if pick:
+            return _confirm_case_event(S, pick, kind)
+        return case_event_intent(S, kind)
+    if a == "help":
+        return finish(S, HELP)
+    if a == "smalltalk":                       # chit-chat: never the LLM's own words (it must not pretend to be a person)
+        return finish(S, DEFLECT)
+    return None
+
+
+_RE_CANCEL = re.compile(r"start over|start again|cancel (this|everything|it all)|forget it|never ?mind|"
+                        r"നിർത്തൂ|നിർത്ത്|ഒന്നും വേണ്ട|ആദ്യം മുതൽ|ഒഴിവാക്കൂ", re.I)
+CANCELLABLE = ("ask", "confirm", "letter_offer", "same_person", "letter_review", "letter_change", "classify_confirm", "cards",
+               "check_steps", "check_result", "check_to_case", "queue_offer", "proposal", "case_pick", "case_confirm")
+
+
+def abandon(S: Sess) -> dict:
+    kept = S.ctx["stage"] in ("letter_review", "letter_change") and S.ctx.get("letter_id")
+    S.ctx.update(case=None, plan=[], cur=None, cand=None, fails=0, letter_id=None, tick=False, hist=[], detour=None)
+    ml = "ശരി, നിർത്തി." + (" കത്ത് ഡ്രാഫ്റ്റായി സൂക്ഷിച്ചിട്ടുണ്ട്; പിന്നീട് 'എന്റെ കത്ത് അയയ്ക്കണം' എന്ന് പറയാം." if kept else "") + " ഇനി എന്താണ് വേണ്ടത്?"
+    en = "Okay, stopped." + (" The letter is kept as a draft; later say 'send my letter'." if kept else "") + " What would you like to do now?"
+    return _v(S, ml, en, "idle", {"kind": "idle"})
+
+
+# Plain-rule versions of "how is my case going?" and "help", so they work with no AI key too.
+_RE_STATUS = re.compile(r"\bstatus\b|how('s| is| are) (my|the) [\w ]{0,30}(going|doing|progress)|any (update|news|reply|progress)|what happened (to|with) my|"
+                        r"where is my (letter|case|complaint|application)|എന്തായി|എന്തായി|അവസ്ഥ എന്ത|പുരോഗതി|\benthayi\b|\bennayi\b", re.I)
+_RE_HELP = re.compile(r"^\s*(help( me)?|what can you do|what do you do|how does this work|how do i use this|സഹായം|ഹെൽപ്പ്|ഹെൽപ്|എന്തെല്ലാം ചെയ്യാൻ കഴിയും|എന്ത് ചെയ്യാൻ പറ്റും)\s*[?.!]*\s*$", re.I)
+REDIRECT = ("ക്ഷമിക്കണം, അത് എനിക്ക് മനസ്സിലായില്ല. ഞാൻ പെൻഷൻ കാര്യങ്ങളിൽ മാത്രമേ സഹായിക്കൂ. എന്താണ് സംഭവിച്ചതെന്ന് പറയൂ, അല്ലെങ്കിൽ താഴെയുള്ള ഒരു ബട്ടണിൽ തൊടൂ.",
+            "Sorry, I did not understand that. I can only help with pension matters. Tell me what happened, or tap one of the buttons below.")
+
+
+def on_idle(S: Sess, inp: dict) -> dict:
+    text = inp.get("text", "")
+    if inp.get("pick") in CASE_META:                   # the person tapped one of the six situation cards instead of speaking
+        return start_case(S, inp["pick"], {}, "")
+    if not text:
+        return _unclear(S)
+    if _RE_GREET.search(text) and len(text.split()) <= 3:
+        return _v(S, GREETING, GREETING_EN, "idle", {"kind": "idle"})
+    if _RE_THANKS.search(text) and len(text.split()) <= 4:
+        return finish(S, THANKS)
+    if _RE_HELP.search(text):
+        return finish(S, HELP)
+    if _RE_STATUS.search(text) and not _RE_SEND_LETTER.search(text):
+        return finish(S, status_reply(S))                  # "how is my complaint going?" is a question about a case, not a new complaint
+    if _RE_SEND_LETTER.search(text):
+        L = db.row(S.c, "SELECT * FROM letters WHERE session_id=? AND status!='sent' ORDER BY id DESC LIMIT 1", S.id)
+        if L:
+            return open_letter(S, L["id"])
+        sent = db.row(S.c, "SELECT reference FROM letters WHERE session_id=? AND status='sent' ORDER BY id DESC LIMIT 1", S.id)
+        if sent:
+            return finish(S, (f"ആ കത്ത് ഇതിനകം അയച്ചു. റഫറൻസ് നമ്പർ: {tu.spoken_ref(sent['reference'])}.",
+                              f"That letter was already sent. Reference number: {tu.spoken_ref(sent['reference'], 'en')}."))
+        return finish(S, ("അയയ്ക്കാൻ ഡ്രാഫ്റ്റ് കത്തുകളൊന്നുമില്ല. പുതിയ കത്തിന് പ്രശ്നം പറയൂ.",
+                          "There is no draft letter to send. Tell me the problem to write a new one."))
+    if tu.script_check(text) == "other":
+        return _unclear(S, text, reason="language")
+    if _RE_RESOLVED.search(text):
+        return case_event_intent(S, "resolved")
+    if _RE_REPLIED.search(text):
+        return case_event_intent(S, "replied")
+    res = llm.classify(text)
+    ctype, conf = res["case_type"], res["confidence"]
+    if ctype == "unsupported":                      # not a new problem: maybe a question about earlier cases/letters
+        act = llm.interpret(text, memory_summary(S), inp.get("recent") or [])
+        v = run_interp(S, act) if act else None
+        if v:
+            return v
+    if ctype == "unsupported" and conf >= 0.75 and not res["unclear"]:
+        return finish(S, DEFLECT)
+    if ctype == "unsupported":
+        v = smart_recover(S, text)
+        if v is not None:
+            return v
+        if len(text.split()) >= 3:                        # a whole sentence about something else: say what the app is for, don't ask to repeat it
+            return finish(S, REDIRECT)
+        return _unclear(S, text, reason="")
+    if conf >= 0.75 and not res["unclear"]:
+        return start_case(S, ctype, res["slots"], text)
+    return _confirm_class(S, ctype, res["slots"], text)
+
+
+def _confirm_class(S: Sess, ctype: str, slots: dict, heard: str) -> dict:
+    S.ctx["pending_class"] = {"type": ctype, "slots": slots, "heard": heard}
+    lab = CASE_META[ctype]
+    chip = {"field": "case_type", "label": {"ml": "വിഷയം", "en": "Topic"}, "value": {"ml": lab[0], "en": lab[1]},
+            "input": "choice", "choices": _cards()}
+    return _v(S, f"ഇത് {lab[0]} സംബന്ധിച്ചാണോ?", f"Is this about: {lab[1]}?", "classify_confirm",
+              {"kind": "confirm", "chip": chip})
+
+
+def on_classify_confirm(S: Sess, inp: dict) -> dict:
+    pc = S.ctx.get("pending_class") or {}
+    if inp.get("pick") in CASE_META:
+        return start_case(S, inp["pick"], pc.get("slots", {}), pc.get("heard", ""))
+    yn = inp.get("yn")
+    if yn == "yes":
+        return start_case(S, pc["type"], pc.get("slots", {}), pc.get("heard", ""))
+    if yn in ("no", "change"):
+        return _v(S, "ക്ഷമിക്കണം. ഇതിൽ ഏതാണ് നിങ്ങളുടെ പ്രശ്നം? ഒന്നിൽ തൊടൂ.",
+                  "Sorry. Which of these is your problem? Please tap one.", "cards", {"kind": "cards", "cards": _cards()})
+    return on_idle(S, inp) if inp.get("text") else _unclear(S)
+
+
+def on_cards(S: Sess, inp: dict) -> dict:
+    if inp.get("pick") in CASE_META:
+        pc = S.ctx.get("pending_class") or {}
+        return start_case(S, inp["pick"], pc.get("slots", {}) if pc.get("type") == inp["pick"] else {}, "")
+    if inp.get("text"):
+        return on_idle(S, inp)
+    return _unclear(S)
+
+
+def start_case(S: Sess, ctype: str, slots: dict, heard: str = "") -> dict:
+    pre: dict = {}
+    for k, v in (slots or {}).items():
+        if k in FIELDS and isinstance(v, str) and v.strip():
+            pre[k] = v
+    if heard and ctype == "pension_stopped":
+        pre.setdefault("pension_type", heard)
+        pre.setdefault("month_stopped", heard)
+    queued = (slots or {}).get("_queued") or []
+    if heard and not queued:
+        second = [k for k, p in llm._KW.items() if k != ctype and sum(1 for x in p if re.search(x, heard.lower())) > 0]
+        queued = second[:1] if ctype in CASE_META and second and llm.rule_classify(heard)["case_type"] == ctype else []
+    for q in queued:
+        if q in CASE_META and q != ctype and q not in S.ctx["queue"]:
+            S.ctx["queue"].append(q)
+    # keep only parseable prefill values (they are still confirmed one by one)
+    S.ctx["case"] = {"type": ctype, "slots": {}, "prefill": pre, "flags": [], "case_id": None}
+    S.ctx["hist"] = []
+    S.ctx["plan"] = list(PLANS[ctype])
+    S.ctx.pop("pending_class", None)
+    return advance(S)
+
+
+# ------------------------------------------------------------------ consent / delete
+def on_consent(S: Sess, inp: dict) -> dict:
+    yn = inp.get("yn")
+    if yn == "yes":
+        S.consent = json.dumps({"given": True, "at": S.today().isoformat(), "how": inp.get("how", "voice"),
+                                "wording": "spoken or tapped yes to the saved-data notice"})
+        S.ctx["plan"] = list(ONBOARD)
+        return advance(S)
+    if yn in ("no", "change"):
+        return _v(S, "ശരി, ഒന്നും സൂക്ഷിക്കില്ല. സമ്മതമാണെങ്കിൽ എപ്പോൾ വേണമെങ്കിലും വീണ്ടും വരൂ.",
+                  "Okay, nothing will be saved. Come back whenever you agree.", "declined",
+                  {"kind": "buttons", "buttons": [{"value": "again", "ml": "ഒന്നുകൂടി കേൾക്കട്ടെ", "en": "Hear the notice again"}]})
+    return _unclear(S, inp.get("text", ""))
+
+
+def on_declined(S: Sess, inp: dict) -> dict:
+    return _v(S, CONSENT_ML, CONSENT_EN, "consent", {"kind": "yesno"})
+
+
+def ask_delete(S: Sess) -> dict:
+    S.ctx["after_delete"] = {"stage": S.ctx["stage"], "view": copy.deepcopy(S.ctx["last_view"])}
+    return _v(S, "ഇത് ചെയ്താൽ നിങ്ങളുടെ എല്ലാ വിവരങ്ങളും കത്തുകളും ഓർമ്മപ്പെടുത്തലുകളും എന്നെന്നേക്കുമായി മായും. മായ്ക്കട്ടെ?",
+              "This will erase all your details, letters and reminders for good. Shall I erase everything?", "delete_confirm",
+              {"kind": "yesno"})
+
+
+def on_delete_confirm(S: Sess, inp: dict) -> dict:
+    yn = inp.get("yn")
+    if yn == "yes":
+        db.erase_session(S.c, S.id)
+        return {"stage": "deleted", "deleted": True, "ui": {"kind": "none"},
+                "reply": {"ml": "എല്ലാ വിവരങ്ങളും മായ്ച്ചു. ഇനി ഒന്നും സൂക്ഷിച്ചിട്ടില്ല. നന്ദി.",
+                          "en": "Everything has been erased. Nothing is kept. Thank you."}}
+    if yn in ("no", "change"):
+        prev = S.ctx.pop("after_delete", None)
+        if prev:
+            lv = prev["view"]
+            return _v(S, "ശരി, ഒന്നും മായ്ക്കുന്നില്ല. " + lv["reply"]["ml"], "Okay, nothing is erased. " + lv["reply"]["en"],
+                      prev["stage"], lv["ui"])
+    return _unclear(S, inp.get("text", ""))
+
+
+# ------------------------------------------------------------------ cases, reminders, family feed
+def _ensure_case(S: Sess, status: str) -> int:
+    case = S.ctx["case"]
+    slots = dict(case["slots"])
+    slots["_flags"] = case.get("flags", [])
+    title = _case_title(S, case["type"], case["slots"])
+    if case.get("case_id"):
+        db.update(S.c, "cases", case["case_id"], slots=json.dumps(slots), title_ml=title[0], title_en=title[1])
+        return case["case_id"]
+    cid = db.insert(S.c, "cases", session_id=S.id, type=case["type"], status=status, slots=json.dumps(slots),
+                    title_ml=title[0], title_en=title[1], created_day=S.off)
+    case["case_id"] = cid
+    _event(S, cid, status, "ആവശ്യം തുടങ്ങി", "Case started")
+    return cid
+
+
+def _event(S: Sess, cid: int, status: str, ml: str, en: str):
+    db.insert(S.c, "case_events", case_id=cid, day=S.off, status=status, note_ml=ml, note_en=en)
+
+
+def _set_status(S: Sess, cid: int, status: str, ml: str, en: str):
+    db.update(S.c, "cases", cid, status=status)
+    _event(S, cid, status, ml, en)
+
+
+def _feed(S: Sess, kind: str, ml: str, en: str, letter_id: int | None = None):
+    if S.family:
+        db.insert(S.c, "feed", session_id=S.id, day=S.off, kind=kind, text_ml=ml, text_en=en, letter_id=letter_id)
+
+
+def _reminder(S: Sess, cid: int, due_day: int, ml: str, en: str):
+    db.insert(S.c, "reminders", session_id=S.id, case_id=cid, due_day=due_day, text_ml=ml, text_en=en)
+
+
+def _w(S: Sess, d: date) -> tuple[str, str]:
+    return tu.ml_date(d), tu.en_date(d)
+
+
+# ------------------------------------------------------------------ type 1: mismatch
+def _iso(slot):
+    return date.fromisoformat(slot["v"]) if slot and slot.get("v") else None
+
+
+def run_mismatch(S: Sess, prefix: tuple | None = None) -> dict:
+    sl = S.ctx["case"]["slots"]
+    flags = mismatch.check(sl["aadhaar_name"]["v"], sl["passbook_name"]["v"], _iso(sl.get("dob_aadhaar")),
+                           _iso(sl.get("dob_passbook")))
+    S.ctx["case"]["flags"] = [asdict(f) for f in flags]
+    return mismatch_view(S, prefix)
+
+
+def _office_short(S: Sess) -> tuple[str, str]:
+    sl = S.ctx["case"]["slots"]
+    if (sl.get("pension_type") or {}).get("v") == "fisheries":
+        return "ഫിഷറീസ് ബോർഡ് ജില്ലാ ഓഫീസിന്", "the Fisheries Board district office"
+    lb = S.prof("local_body") or "തദ്ദേശ സ്ഥാപനം"
+    return f"{lb} സെക്രട്ടറിക്ക്", f"the Secretary of {lb}"
+
+
+def mismatch_view(S: Sess, prefix: tuple | None = None) -> dict:
+    flags = S.ctx["case"]["flags"]
+    o = _office_short(S)
+    if flags and flags[0]["ask_same_person"]:
+        f = flags[0]
+        ml, en = f"{f['ml']} ഇത് ഒരേ ആളുടെ പേരാണോ?", f"{f['en']} Is this the same person?"
+        stage = "same_person"
+    elif flags:
+        f = flags[0]
+        ml = f"{f['ml']} {f['fix_ml']} {o[0]} കത്തെഴുതട്ടെ?"
+        en = f"{f['en']} {f['fix_en']} Shall I write to {o[1]}?"
+        stage = "letter_offer"
+    else:
+        ml = f"രണ്ട് രേഖയിലെയും പേരുകൾ ഒത്തുപോകുന്നു, അതിനാൽ വേറെ കാരണമുണ്ടാകാം. {o[0]} കത്തെഴുതി കാരണം ചോദിക്കട്ടെ?"
+        en = f"The names on both records match, so there may be another reason. Shall I write to {o[1]} to ask?"
+        stage = "letter_offer"
+    if prefix:
+        ml, en = prefix[0] + " " + ml, prefix[1] + " " + en
+    return _v(S, ml, en, stage, {"kind": "yesno"})
+
+
+def on_same_person(S: Sess, inp: dict) -> dict:
+    yn = inp.get("yn")
+    if yn == "yes":
+        S.ctx["case"]["flags"][0]["ask_same_person"] = False
+        return mismatch_view(S)
+    if yn in ("no", "change"):
+        return finish(S, ("അങ്ങനെയെങ്കിൽ ഈ പെൻഷൻ രേഖ മറ്റൊരാളുടെ പേരിലായിരിക്കാം. ഇത് അക്ഷയ കേന്ദ്രത്തിലോ പെൻഷൻ ഓഫീസിലോ "
+                          "നേരിട്ട് കാണിക്കൂ. ഞാൻ കത്ത് എഴുതുന്നില്ല.",
+                          "Then this pension record may belong to someone else. Please show it at the Akshaya centre or pension "
+                          "office. I will not write a letter."))
+    return _unclear(S, inp.get("text", ""))
+
+
+def on_letter_offer(S: Sess, inp: dict) -> dict:
+    yn = inp.get("yn")
+    if yn == "yes":
+        return create_letter(S, "initial")
+    if yn in ("no", "change"):
+        return finish(S, ("ശരി, കത്ത് എഴുതുന്നില്ല. ആവശ്യമെങ്കിൽ ഏത് സമയത്തും 'പെൻഷൻ മുടങ്ങി' എന്ന് പറഞ്ഞ് വീണ്ടും തുടങ്ങാം.",
+                          "Okay, I will not write a letter. You can start again at any time by telling me the pension has stopped."))
+    return _unclear(S, inp.get("text", ""))
+
+
+# ------------------------------------------------------------------ letters
+def _flags_for(S: Sess) -> list[dict]:
+    return [f for f in S.ctx["case"].get("flags", []) if not f.get("ask_same_person")] if S.ctx.get("case") else []
+
+
+def _original_info(S: Sess, cid: int) -> dict | None:
+    r = db.row(S.c, "SELECT * FROM letters WHERE case_id=? AND kind='initial' AND status='sent' ORDER BY id LIMIT 1", cid)
+    if not r:
+        return None
+    return {"date": tu.num_date(S.day_date(r["sent_day"] or 0)), "reference": r["reference"]}
+
+
+def create_letter(S: Sess, kind: str, case_id: int | None = None) -> dict:
+    if case_id:  # follow-up / appeal on an existing case
+        c = db.row(S.c, "SELECT * FROM cases WHERE id=?", case_id)
+        slots = json.loads(c["slots"])
+        flags = slots.pop("_flags", [])
+        S.ctx["case"] = {"type": c["type"], "slots": slots, "prefill": {}, "flags": flags, "case_id": case_id}
+        ctype = c["type"]
+    else:
+        ctype = S.ctx["case"]["type"]
+        case_id = _ensure_case(S, "Drafted")
+        slots, flags = S.ctx["case"]["slots"], _flags_for(S)
+    original = _original_info(S, case_id) if kind != "initial" else None
+    level = 0
+    if kind == "appeal":
+        level = (db.row(S.c, "SELECT level FROM cases WHERE id=?", case_id)["level"] or 0) + 1
+    flags_ok = [f for f in flags if not f.get("ask_same_person")]
+    to, body = letters.build(ctype, kind, slots, flags_ok, S.profile_flat(), S.today(), original, level=max(level, 1))
+    body_en = letters.build_en(ctype, kind, slots, flags_ok, S.profile_flat(), S.today(), original, level=max(level, 1))
+    lid = db.insert(S.c, "letters", case_id=case_id, session_id=S.id, kind=kind, body=body, body_en=body_en, to_office=to,
+                    status="drafted", created_day=S.off, level=level)
+    S.ctx.update(letter_id=lid, tick=False)
+    db.update(S.c, "cases", case_id, office=to)
+    kind_ml = {"initial": "കത്ത്", "followup": "ഓർമ്മപ്പെടുത്തൽ കത്ത്", "appeal": "അപ്പീൽ കത്ത്"}[kind]
+    _feed(S, "draft", f"{S.prof('name')}-ന്റെ {kind_ml} ഡ്രാഫ്റ്റ് തയ്യാറായി. പെൻഷൻകാരന്റെ അനുമതിക്കായി കാത്തിരിക്കുന്നു.",
+          f"Draft {kind} letter for {S.prof('name')} is ready. Waiting for the pensioner's yes.", lid)
+    return letter_view(S, None)
+
+
+def make_note(text: str) -> tuple[dict, bool]:
+    """A free-text addition for the letter, as {"ml","en"}. With a language model set, the other language is translated;
+    without one the line is kept exactly as typed in both letters (translated=False so the person is told)."""
+    text = text.strip()
+    has_ml = bool(re.search(r"[\u0d00-\u0d7f]", text))
+    src, dst = ("ml", "en") if has_ml else ("en", "ml")
+    other = llm.translate(text, dst)
+    note = {src: text, dst: other or text}
+    return note, bool(other)
+
+
+def _note_load(raw):
+    """extra_note is stored as JSON {"ml","en"}; older rows hold plain text."""
+    if not raw:
+        return ""
+    try:
+        d = json.loads(raw)
+        if isinstance(d, dict):
+            return d
+    except (TypeError, ValueError):
+        pass
+    return raw
+
+
+def rebuild_letter(S: Sess):
+    lid = S.ctx["letter_id"]
+    L = db.row(S.c, "SELECT * FROM letters WHERE id=?", lid)
+    ctype = S.ctx["case"]["type"]
+    cid = L["case_id"]
+    S.ctx["case"]["case_id"] = cid
+    _ensure_case(S, "Drafted")
+    original = _original_info(S, cid) if L["kind"] != "initial" else None
+    note = _note_load(L["extra_note"])
+    lvl = max(L["level"] or 0, 1)
+    to, body = letters.build(ctype, L["kind"], S.ctx["case"]["slots"], _flags_for(S), S.profile_flat(), S.today(), original, note, level=lvl)
+    body_en = letters.build_en(ctype, L["kind"], S.ctx["case"]["slots"], _flags_for(S), S.profile_flat(), S.today(), original, note, level=lvl)
+    db.update(S.c, "letters", lid, body=body, body_en=body_en, to_office=to)
+
+
+def letter_view(S: Sess, prefix: tuple | None = None) -> dict:
+    L = db.row(S.c, "SELECT * FROM letters WHERE id=?", S.ctx["letter_id"])
+    ml = letters.spoken(L["body"]) + "\n\n" + APPROVE_Q   # read aloud with dates in words; the shown letter keeps numerals
+    if L.get("body_en"):      # English mode: say what the Malayalam letter says, so someone who cannot read Malayalam can decide
+        en = ("Here is what the letter says, in English. The letter that will actually be sent is written in Malayalam.\n\n"
+              + letters.spoken_en(L["body_en"]) + "\n\n" + APPROVE_Q_EN)
+    else:
+        en = "Here is the letter (it is written in Malayalam). " + APPROVE_Q_EN
+    if prefix:
+        ml, en = prefix[0] + "\n" + ml, prefix[1] + "\n" + en
+    needs_tick = S.prof("role") == "caregiver"
+    # A line-by-line reading plan, so the screen can light up the line being read (and "read again / slowly" works per line).
+    # lines[i] is the spoken form of line i of the shown letter ("" for blank lines).
+    notice_ml, notice_en = (prefix[0] + " ", prefix[1] + " ") if prefix else ("", "")
+    read = {"ml": {"intro": notice_ml.strip(), "lines": [letters.spoken(x) if x.strip() else "" for x in L["body"].split("\n")], "outro": APPROVE_Q},
+            "en": {"intro": (notice_en + "Here is what the letter says, in English. The letter that will actually be sent is written in Malayalam.").strip(),
+                   "lines": [letters.spoken_en(x) if x.strip() else "" for x in (L.get("body_en") or "").split("\n")] if L.get("body_en") else [],
+                   "outro": APPROVE_Q_EN}}
+    ui = {"kind": "letter", "letter": {"id": L["id"], "body": L["body"], "body_en": L.get("body_en"), "to": L["to_office"], "kind": L["kind"],
+                                        "status": L["status"], "flag_note": L["flag_note"], "read": read, "level": L.get("level") or 0},
+          "needs_tick": needs_tick, "ticked": S.ctx["tick"]}
+    return _v(S, ml, en, "letter_review", ui, **({"notice": {"ml": prefix[0], "en": prefix[1]}} if prefix else {}))
+
+
+def on_letter_review(S: Sess, inp: dict) -> dict:
+    yn = inp.get("yn")
+    if yn == "yes":
+        if S.prof("role") == "caregiver" and not S.ctx["tick"]:
+            lv = letter_view(S, ("അയയ്ക്കുന്നതിന് മുമ്പ് 'പെൻഷൻകാരൻ സമ്മതിക്കുന്നു' എന്ന ബോക്സിൽ ടിക്ക് ചെയ്യൂ.",
+                                 "Before sending, please tick 'The pensioner agrees'."))
+            lv["reply"]["ml"] = "അയയ്ക്കുന്നതിന് മുമ്പ് 'പെൻഷൻകാരൻ സമ്മതിക്കുന്നു' എന്ന ബോക്സിൽ ടിക്ക് ചെയ്യൂ."
+            lv["reply"]["en"] = "Before sending, please tick 'The pensioner agrees'."
+            lv["ui"]["tick_needed"] = True
+            S.ctx["last_view"] = copy.deepcopy(lv)
+            lv["short"] = True                                      # say only "please tick the box", do not read the letter again
+            return lv
+        return approve_letter(S)
+    if yn == "change":
+        return change_prompt(S)
+    if yn == "no":
+        db.update(S.c, "letters", S.ctx["letter_id"], status="cancelled")
+        return finish(S, ("ശരി, കത്ത് അയയ്ക്കുന്നില്ല. ഡ്രാഫ്റ്റ് സൂക്ഷിച്ചിട്ടുണ്ട്. അയയ്ക്കാൻ തോന്നുമ്പോൾ 'ആവശ്യങ്ങൾ' എന്ന പേജിൽ നിന്ന് തുറക്കാം.",
+                          "Okay, I will not send it. The draft is kept; open it from the Cases page whenever you like."))
+    return _unclear(S, inp.get("text", ""))
+
+
+def change_prompt(S: Sess, note: str | None = None) -> dict:
+    L = db.row(S.c, "SELECT * FROM letters WHERE id=?", S.ctx["letter_id"])
+    note = note or L["flag_note"]
+    nm = (S.prof("name") or "").strip()
+    parts = nm.split()
+    if len(parts) >= 2:                      # an example made from THIS person's own name, never someone else's
+        ml = f"എന്താണ് മാറ്റേണ്ടത്? ഉദാഹരണത്തിന് '{parts[0]} മാറ്റി {nm} ആക്കൂ' എന്ന് പറയാം, അല്ലെങ്കിൽ ചേർക്കാനുള്ളത് പറയൂ."
+        en = f"What should be changed? For example say 'change the name at the end from {parts[0]} to {nm}', or tell me something to add."
+    else:
+        ml = "എന്താണ് മാറ്റേണ്ടത്? ഉദാഹരണത്തിന് 'മൂന്ന് മാസം മാറ്റി നാല് മാസം ആക്കൂ' എന്ന് പറയാം, അല്ലെങ്കിൽ ചേർക്കാനുള്ളത് പറയൂ."
+        en = "What should be changed? For example say 'change three months to four months', or tell me something to add."
+    if note:
+        ml = f"കുടുംബം ഒരു തിരുത്ത് ചൂണ്ടിക്കാട്ടി: '{note}'. " + ml
+        en = f"Your family flagged a mistake: '{note}'. " + en
+    S.ctx.update(cur="extra_note", cand=None, fails=0)
+    ui = {"kind": "ask", "field": "extra_note", "input": "text", "optional": False, "show_letter": True,        # the letter stays on screen
+          "letter": {"id": L["id"], "body": L["body"], "body_en": L.get("body_en"), "to": L["to_office"], "kind": L["kind"],
+                     "status": L["status"], "flag_note": L["flag_note"], "level": L.get("level") or 0},
+          "buttons": [{"value": "keep", "ml": "മാറ്റം വേണ്ട - കത്ത് വായിക്കൂ", "en": "No change - read the letter"}]}
+    return _v(S, ml, en, "letter_change", ui)
+
+
+_MLRX = re.compile(r"[\u0d00-\u0d7f]")
+
+
+def _mlform(s: str) -> str:
+    """A name in Malayalam script with no spaces, so 'Lakshmi Devi', 'ലക്ഷ്മി ദേവി' and 'ലക്ഷ്മിദേവി' compare equal."""
+    from .translit_ml import to_malayalam
+    return re.sub(r"\s+", "", to_malayalam(str(s or "")).casefold())
+
+
+def _name_match(x: str, v: str, partial: bool = False) -> bool:
+    """Is what the person said (in either script) the name we hold? Spoken edits arrive in Malayalam script while the stored name is
+    usually Latin letters, so compare both forms."""
+    if tu.fold(x) == tu.fold(v) or (partial and tu.fold(x) and tu.fold(x) in tu.fold(v)):
+        return True
+    if not (_MLRX.search(str(x)) or _MLRX.search(str(v))):
+        return False
+    from rapidfuzz import fuzz
+    a, b = _mlform(x), _mlform(v)
+    return bool(a) and (a == b or fuzz.ratio(a, b) >= 88 or (partial and a in b))
+
+
+def _localize_name(y: str, old: str) -> str:
+    """A new name said in Malayalam script, for a person whose name is held in Latin letters: reuse the Latin word for every word that
+    matches a word of the old name (Lakshmi Devi -> ലക്ഷ്മി gives Lakshmi); other words stay as said."""
+    if not _MLRX.search(y) or _MLRX.search(old) or not old.strip():
+        return y
+    from rapidfuzz import fuzz
+    toks, out = old.split(), []
+    for w in y.split():
+        best = max(toks, key=lambda t: fuzz.ratio(_mlform(w), _mlform(t)), default=None)
+        out.append(best if best and fuzz.ratio(_mlform(w), _mlform(best)) >= 88 else w)
+    return " ".join(out)
+
+
+def apply_letter_edit(S: Sess, req: dict) -> list[str]:
+    """Carry out "replace X with Y" on the details the letter is built from. Returns what was changed (empty = nothing found).
+    "At the end" means the signature (the pensioner's name), nothing else; otherwise X is replaced wherever it is the whole value of a
+    name, a place or an office, or a word inside the free-text details (issue, duration, action wanted)."""
+    x, y, at_end = req["x"], req["y"], req["at_end"]
+    done: list[str] = []
+    prof, slots = S.ctx["profile"], S.ctx["case"]["slots"]
+    name = prof.get("name") or {}
+    looks_like_name = (not x) or _name_match(x, str(name.get("v", "")), partial=True) or at_end
+    newname = (clean_name(y) or y) if looks_like_name else y
+    newname = _localize_name(newname, str(name.get("v", "")))
+
+    def whole(v) -> bool:
+        return isinstance(v, dict) and isinstance(v.get("v"), str) and _name_match(x, v["v"])
+
+    if at_end or not x:
+        if not x or _name_match(x, str(name.get("v", "")), partial=True):
+            prof["name"] = _val(newname)
+            done.append(f"the name at the end is now '{newname}'")
+        return done
+    for fid in ("aadhaar_name", "passbook_name"):                       # names: only when the whole name was meant
+        if whole(slots.get(fid)):
+            slots[fid] = _val(newname); done.append(f"{fid.replace('_', ' ')} is now '{newname}'")
+    if whole(name):
+        prof["name"] = _val(newname); done.append(f"the name at the end is now '{newname}'")
+    lb = prof.get("local_body")
+    if isinstance(lb, dict) and (whole(lb) or (places.resolve(x) or {}).get("body", {}).get("full_en") == lb.get("v")):
+        new = places.value(y) or _val(y)
+        prof["local_body"] = new; done.append(f"the place is now '{new['en']}'")
+    for fid in ("office", "issue", "since_when", "desired_action"):     # free text: a word or phrase inside it
+        v = slots.get(fid)
+        if isinstance(v, dict) and v.get("v"):
+            new = {k: (letters_replace(v[k], x, y) if isinstance(v.get(k), str) else v.get(k)) for k in ("v", "ml", "en")}
+            if new["v"] != v["v"] or new.get("ml") != v.get("ml") or new.get("en") != v.get("en"):
+                slots[fid] = new; done.append(f"{fid.replace('_', ' ')} now says '{new['en'] or new['v']}'")
+    return done
+
+
+def letters_replace(text: str, x: str, y: str) -> str:
+    return edits.replace_word(text, x, y)[0]
+
+
+def on_letter_change(S: Sess, inp: dict) -> dict:
+    if inp.get("pick") == "keep" or (inp.get("yn") == "no" and not inp.get("text", "").strip("വേണ്ട nNoO .")):
+        return letter_view(S)
+    req = edits.parse(inp.get("text") or "") or (llm.parse_edit(inp["text"]) if inp.get("text") and len(inp["text"].split()) >= 3 else None)
+    if req:                                           # "change X to Y": do it, instead of pasting the sentence into the letter
+        done = apply_letter_edit(S, req)
+        if not done and req.get("loose"):             # "X മാറ്റി Y" with no closing verb was only a guess: treat it as a note
+            req = None
+    if req:
+        if done:
+            lid = S.ctx["letter_id"]
+            db.update(S.c, "letters", lid, flag_note=None, status="drafted")
+            rebuild_letter(S)
+            S.ctx["tick"] = False
+            what = "; ".join(done)
+            return letter_view(S, (f"ശരി, മാറ്റി: {req['y']}. കത്ത് ഒന്നുകൂടി നോക്കൂ.", f"Done: {what}. Please check the letter again."))
+        what = f"'{req['x']}'" if req["x"] else "that"
+        S.ctx.update(cur="extra_note", cand=None, fails=0)
+        v = change_prompt(S)
+        v["reply"]["ml"] = f"ക്ഷമിക്കണം, കത്തിൽ {what} കണ്ടില്ല. കത്തിൽ എഴുതിയിരിക്കുന്ന അതേ വാക്ക് പറയൂ, അല്ലെങ്കിൽ ചേർക്കാനുള്ള കാര്യം പറയൂ."
+        v["reply"]["en"] = (f"Sorry, I could not find {what} in the letter. Say the words exactly as they are written in it, "
+                            "or tell me something to add.")
+        S.ctx["last_view"] = copy.deepcopy(v)
+        return v
+    return on_ask(S, inp) if inp.get("text") or inp.get("pick") else _unclear(S)
+
+
+def commit_letter_field(S: Sess, fid: str, val: dict) -> dict:
+    lid = S.ctx["letter_id"]
+    if fid == "extra_note":
+        note, translated = make_note(val["v"])
+        db.update(S.c, "letters", lid, extra_note=json.dumps(note, ensure_ascii=False), flag_note=None, status="drafted")
+        rebuild_letter(S)
+        S.ctx["tick"] = False
+        if translated:
+            return letter_view(S, ("ശരി, കത്തിൽ ചേർത്തു. രണ്ട് ഭാഷയിലും ഉണ്ട്.", "Done, added to the letter in both languages."))
+        return letter_view(S, ("ശരി, കത്തിൽ ചേർത്തു. ഈ വരി ഞാൻ പറഞ്ഞതുപോലെ തന്നെയാണ് ചേർത്തത്; വിവർത്തനം ചെയ്തിട്ടില്ല.",
+                               "Done, added to the letter. That line is exactly as you said it; it was not translated."))
+    if fid == "reference":
+        return finalize(S, val["v"])
+    raise ValueError(fid)
+
+
+def approve_letter(S: Sess) -> dict:
+    lid = S.ctx["letter_id"]
+    db.update(S.c, "letters", lid, status="approved")
+    if S.mode == "guided":
+        S.ctx.update(cur="reference", cand=None, fails=0)
+        return _v(S, "ശരി. ഈ കത്ത് K-SMART പോർട്ടലിൽ നിങ്ങൾ സമർപ്പിക്കൂ. അവിടെ നിന്ന് കിട്ടിയ റഫറൻസ് നമ്പർ പറയൂ.",
+                  "Okay. Please submit this letter on the K-SMART portal yourself, then tell me the reference number you get.",
+                  "ask", {"kind": "ask", "field": "reference", "input": "text", "optional": False,
+                          "buttons": [{"value": "later", "ml": "പിന്നീട് പറയാം", "en": "I'll tell you later"}]})
+    ref = db.next_reference(S.c, S.today().year)  # == POST /mock/ksmart/submit
+    return finalize(S, ref)
+
+
+def finalize(S: Sess, ref: str) -> dict:
+    """Letter has been sent (simulated): reference stored, status moves, family told."""
+    lid = S.ctx["letter_id"]
+    L = db.row(S.c, "SELECT * FROM letters WHERE id=?", lid)
+    cid = L["case_id"]
+    db.update(S.c, "letters", lid, status="sent", reference=ref, sent_day=S.off)
+    case = db.row(S.c, "SELECT * FROM cases WHERE id=?", cid)
+    kind = L["kind"]
+    spoken = (tu.spoken_ref(ref), tu.spoken_ref(ref, "en"))
+    sub_day = case["submitted_day"] if case["submitted_day"] is not None else S.off
+    if kind == "initial":
+        db.update(S.c, "cases", cid, reference=ref, submitted_day=S.off)
+        _set_status(S, cid, "Submitted", f"കത്ത് സമർപ്പിച്ചു ({ref})", f"Letter submitted ({ref})")
+        _set_status(S, cid, "Waiting", "മറുപടിക്കായി കാത്തിരിക്കുന്നു", "Waiting for a reply")
+        nxt = S.today() + timedelta(days=15)
+        nml, nen = _w(S, nxt)
+        tail = (f"{nml}-ന് ഞാൻ വീണ്ടും നോക്കും. അതിനിടയിൽ മറുപടി വന്നാൽ 'മറുപടി വന്നു' എന്ന് പറയൂ.",
+                f"I will check back on {nen}. If a reply comes before that, say 'they replied'.")
+    elif kind == "followup":
+        _event(S, cid, "Waiting", f"ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു ({ref})", f"Follow-up sent ({ref})")
+        nxt = S.day_date(sub_day + 30)
+        nml, nen = _w(S, nxt)
+        tail = (f"{nml}-ന് മറുപടി ഇല്ലെങ്കിൽ ഞാൻ അപ്പീൽ കത്ത് നിർദ്ദേശിക്കും.",
+                f"If there is still no reply on {nen}, I will suggest an appeal letter.")
+    else:
+        lvl = max(L["level"] or 1, 1)
+        db.update(S.c, "cases", cid, level=lvl, level_day=S.off, level_proposed=0, replied=0)
+        _set_status(S, cid, "Escalated", f"{letters.ord_ml(lvl)} അപ്പീൽ അയച്ചു ({ref})", f"{letters.ord_en(lvl).capitalize()} appeal sent ({ref})")
+        tail = ("ആവശ്യം 'അപ്പീൽ നൽകി' എന്ന നിലയിലാണ്. മറുപടി വന്നാൽ 'മറുപടി വന്നു' എന്ന് പറയൂ. മറുപടി ഇല്ലെങ്കിൽ ഇനിയും ഉയർന്ന തലത്തിലേക്ക് അപ്പീൽ നൽകാം.",
+                "The case now shows 'Escalated'. If a reply comes, say 'they replied'. If nothing comes, you can escalate again to the next level.")
+    fam = ("മകനെ/മകളെ അറിയിച്ചിട്ടുണ്ട്." if S.family else "", "Your family has been told." if S.family else "")
+    _feed(S, "submitted", f"{S.prof('name')}-ന്റെ കത്ത് അയച്ചു (സിമുലേറ്റഡ്). റഫറൻസ്: {ref}",
+          f"{S.prof('name')}'s letter was sent (simulated). Reference: {ref}", lid)
+    ml = f"കത്ത് അയച്ചു. ഇത് സിമുലേറ്റഡ് ആണ്. റഫറൻസ് നമ്പർ: {spoken[0]}. {tail[0]} {fam[0]}".strip()
+    en = f"The letter is sent. This is simulated. Reference number: {spoken[1]}. {tail[1]} {fam[1]}".strip()
+    v = finish(S, (ml, en))
+    v["reference"] = ref
+    S.ctx["last_view"]["reference"] = ref
+    return v
+
+
+# ------------------------------------------------------------------ types 2-6
+def _save_request(S: Sess, status="Submitted") -> int:
+    cid = _ensure_case(S, status)
+    db.update(S.c, "cases", cid, submitted_day=S.off)
+    if status != "Drafted":
+        _set_status(S, cid, "Submitted", "അപേക്ഷ സേവ് ചെയ്തു (സിമുലേറ്റഡ്)", "Request saved (simulated)")
+    return cid
+
+
+def act_mustering(S: Sess) -> dict:
+    yes = S.ctx["case"]["slots"]["akshaya_reach"]["v"] == "yes"
+    cid = _save_request(S)
+    due = S.off + 7
+    d = S.day_date(due)
+    _reminder(S, cid, due, "മസ്റ്ററിംഗ് കഴിഞ്ഞോ എന്ന് ചോദിക്കാൻ സമയമായി.", "Time to ask whether mustering is done.")
+    what = ("അക്ഷയ കേന്ദ്രത്തിലെ മസ്റ്ററിംഗ് സ്ലോട്ടിനുള്ള അപേക്ഷ", "the Akshaya centre mustering slot request") if yes else (
+        "വീട്ടിൽ വന്നുള്ള മസ്റ്ററിംഗിനുള്ള അപേക്ഷ", "the home-visit mustering request")
+    _feed(S, "submitted", f"{S.prof('name')}-ന്റെ {what[0]} സമർപ്പിച്ചു (സിമുലേറ്റഡ്).",
+          f"{S.prof('name')}'s {what[1]} was submitted (simulated).")
+    nml, nen = _w(S, d)
+    return finish(S, (f"{what[0]} സേവ് ചെയ്തു. ഇത് സിമുലേറ്റഡ് ആണ്. ഏഴ് ദിവസം കഴിഞ്ഞ് {nml}-ന് ഞാൻ വീണ്ടും ചോദിക്കും.",
+                      f"I saved {what[1]}. This is simulated. I will check back with you on {nen}."))
+
+
+def act_doorstep(S: Sess) -> dict:
+    ans = S.ctx["case"]["slots"]["aadhaar_linked"]["v"]
+    if ans == "yes":
+        return finish(S, ("നന്നായി, ഇപ്പോൾ ഒന്നും ചെയ്യേണ്ടതില്ല. പെൻഷൻ എത്താതായാൽ എപ്പോൾ വേണമെങ്കിലും എന്നോട് പറയൂ.",
+                          "Good, nothing to do right now. If the pension stops arriving, tell me at any time."))
+    cid = _save_request(S)
+    due = S.off + 7
+    _reminder(S, cid, due, "ബാങ്ക് ശാഖയിൽ പോകാൻ സമയമായി: ആധാറും പാസ്ബുക്കും ഫോണും കൊണ്ടുപോകൂ.",
+              "Time for the bank visit: take Aadhaar, passbook and the bank-linked phone.")
+    d = S.day_date(due)
+    nml, nen = _w(S, d)
+    items = [{"ml": "ആധാർ കാർഡ്", "en": "Aadhaar card"}, {"ml": "ബാങ്ക് പാസ്ബുക്ക്", "en": "Bank passbook"},
+             {"ml": "ബാങ്കുമായി ബന്ധിപ്പിച്ച മൊബൈൽ ഫോൺ", "en": "Bank-linked mobile phone"},
+             {"ml": "ബാങ്ക് ശാഖയിൽ പോകൽ", "en": "Visit the bank branch"}]
+    _feed(S, "submitted", f"{S.prof('name')}-ന് ബാങ്ക് സന്ദർശന ഓർമ്മപ്പെടുത്തൽ സെറ്റ് ചെയ്തു ({nml}).",
+          f"A bank visit reminder was set for {S.prof('name')} ({nen}).")
+    ml = ("ഇതിന് ഈ നാല് കാര്യങ്ങൾ വേണം: ആധാർ കാർഡ്, ബാങ്ക് പാസ്ബുക്ക്, ബാങ്കുമായി ബന്ധിപ്പിച്ച മൊബൈൽ ഫോൺ, പിന്നെ ബാങ്ക് ശാഖയിലേക്കുള്ള യാത്ര. "
+          f"ഏഴ് ദിവസം കഴിഞ്ഞ് {nml}-ന് ഞാൻ ബാങ്കിൽ പോകാൻ ഓർമ്മിപ്പിക്കും.")
+    en = (f"You need four things: Aadhaar card, bank passbook, the bank-linked mobile phone, and a visit to the bank branch. "
+          f"I will remind you to go on {nen}.")
+    v = finish(S, (ml, en))
+    v["ui"] = {"kind": "idle", "checklist": items}
+    S.ctx["last_view"] = copy.deepcopy(v)
+    return v
+
+
+def act_document(S: Sess) -> dict:
+    sl = S.ctx["case"]["slots"]
+    dl = date.fromisoformat(sl["deadline"]["v"])
+    doc = sl["document"]["ml"]
+    cid = _save_request(S)
+    made = []
+    for n in (14, 3):
+        d = dl - timedelta(days=n)
+        if d >= S.today():
+            due = (d - base_today()).days
+            _reminder(S, cid, due, f"{doc} സമർപ്പിക്കാൻ {tu.ml_number(n)} ദിവസം കൂടി മാത്രം.",
+                      f"Only {n} days left to submit: {sl['document']['en']}.")
+            made.append((n, d))
+    _feed(S, "submitted", f"{S.prof('name')}-ന് {doc} സമർപ്പിക്കാനുള്ള ഓർമ്മപ്പെടുത്തൽ സെറ്റ് ചെയ്തു.",
+          f"Reminders set for {S.prof('name')} to submit {sl['document']['en']}.")
+    if made:
+        parts_ml = " ".join(f"{tu.ml_number(n)} ദിവസം മുമ്പ്, {tu.ml_date(d)}-ന്." for n, d in made)
+        parts_en = " ".join(f"{n} days before, on {tu.en_date(d)}." for n, d in made)
+        return finish(S, (f"ഓർമ്മപ്പെടുത്തൽ സേവ് ചെയ്തു. ഞാൻ ഓർമ്മിപ്പിക്കും: {parts_ml}",
+                          f"Reminders saved. I will remind you: {parts_en}"))
+    return finish(S, ("അവസാന തീയതി വളരെ അടുത്താണ്, അതിനാൽ ഇപ്പോൾ തന്നെ രേഖയുമായി ബന്ധപ്പെട്ട ഓഫീസിൽ പോകൂ.",
+                      "The deadline is very close, so please go to the office with the document right now."))
+
+
+CHECK_STEPS = [
+    ("ഫോണിലെ ബ്രൗസർ തുറന്ന് welfarepension.lsgkerala.gov.in എന്ന സൈറ്റിൽ പോകൂ. കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
+     "Open the browser on your phone and go to welfarepension.lsgkerala.gov.in. Say 'done' when you are there."),
+    ("അതിൽ 'Pension Thirachil' എന്ന ഭാഗം തൊടൂ. കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
+     "Tap the 'Pension Thirachil' section. Say 'done' when it opens."),
+    ("ജില്ലയും തദ്ദേശ സ്ഥാപനവും തിരഞ്ഞെടുത്ത്, നിങ്ങളുടെ പേരോ പെൻഷൻ ഐഡിയോ ആ ബോക്സിൽ ടൈപ്പ് ചെയ്യൂ. ആധാർ നമ്പർ എന്നോട് പറയരുത്. "
+     "കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
+     "Choose your district and local body, then type your name or pension ID in the box. Do not tell me your Aadhaar number. "
+     "Say 'done' when finished."),
+]
+
+
+def act_check(S: Sess) -> dict:
+    S.ctx["check_i"] = 0
+    return check_step_view(S)
+
+
+def check_step_view(S: Sess) -> dict:
+    i = S.ctx["check_i"]
+    ml, en = CHECK_STEPS[i]
+    ml = f"ഘട്ടം {tu.ml_number(i + 1)}. {ml}"
+    en = f"Step {i + 1}. {en}"
+    return _v(S, ml, en, "check_steps", {"kind": "yesno", "yes": {"ml": "കഴിഞ്ഞു", "en": "Done"},
+                                        "no": {"ml": "പറ്റുന്നില്ല", "en": "I can't"}, "link": "https://welfarepension.lsgkerala.gov.in"})
+
+
+def on_check_steps(S: Sess, inp: dict) -> dict:
+    yn = inp.get("yn")
+    if yn == "yes":
+        S.ctx["check_i"] += 1
+        if S.ctx["check_i"] < len(CHECK_STEPS):
+            return check_step_view(S)
+        return _v(S, "ഇനി സ്ക്രീനിൽ നോക്കൂ. ഈ മാസത്തെ പെൻഷൻ 'വിതരണം ചെയ്തു' എന്ന് കാണുന്നുണ്ടോ?",
+                  "Now look at the screen. Does it show this month's pension as paid?", "check_result", {"kind": "yesno"})
+    if yn in ("no", "change"):
+        return finish(S, ("സാരമില്ല. ഒരു കുടുംബാംഗത്തിന്റെ സഹായത്തോടെയോ അക്ഷയ കേന്ദ്രത്തിൽ പോയോ ഇത് നോക്കാം. "
+                          "ഏത് സമയത്തും എന്നോട് വീണ്ടും ചോദിക്കൂ.",
+                          "That is fine. A family member or the Akshaya centre can check this with you. Ask me again at any time."))
+    return _unclear(S, inp.get("text", ""))
+
+
+def on_check_result(S: Sess, inp: dict) -> dict:
+    yn = inp.get("yn")
+    if yn == "yes":
+        return finish(S, ("നന്നായി! പെൻഷൻ അനുവദിച്ചിട്ടുണ്ട്. ബാങ്ക് അക്കൗണ്ടിൽ പണം വന്നില്ലെങ്കിൽ പറയൂ; അതുവരെ ഒന്നും ചെയ്യേണ്ടതില്ല.",
+                          "Good! The pension is shown as paid. If the money does not show in your bank, tell me; until then nothing to do."))
+    if yn in ("no", "change"):
+        return _v(S, "ശരി. എങ്കിൽ ഇത് പെൻഷൻ മുടങ്ങിയ പ്രശ്നമായി എടുത്ത് കത്തെഴുതാൻ തുടങ്ങട്ടെ?",
+                  "Okay. Shall I treat this as a stopped pension and start preparing a letter?", "check_to_case", {"kind": "yesno"})
+    return _unclear(S, inp.get("text", ""))
+
+
+def on_check_to_case(S: Sess, inp: dict) -> dict:
+    yn = inp.get("yn")
+    if yn == "yes":
+        return start_case(S, "pension_stopped", {}, "")
+    if yn in ("no", "change"):
+        return finish(S, ("ശരി. ഒരാഴ്ച കഴിഞ്ഞ് വീണ്ടും പരിശോധിക്കൂ; അപ്പോഴും വന്നില്ലെങ്കിൽ എന്നോട് പറയൂ.",
+                          "Okay. Check again in a week; if it has still not come, tell me."))
+    return _unclear(S, inp.get("text", ""))
+
+
+def act_complaint_letter(S: Sess) -> dict:
+    return create_letter(S, "initial")
+
+
+def act_greet(S: Sess) -> dict:
+    return _v(S, GREETING, GREETING_EN, "idle", {"kind": "idle"})
+
+
+ACTIONS = {"@mismatch": run_mismatch, "@mustering": act_mustering, "@doorstep": act_doorstep, "@document": act_document,
+           "@check": act_check, "@complaint_letter": act_complaint_letter, "@greet": act_greet}
+
+
+# ------------------------------------------------------------------ queue / resolve / replied
+def on_queue_offer(S: Sess, inp: dict) -> dict:
+    yn = inp.get("yn")
+    nxt = S.ctx.pop("queued_next", None)
+    if yn == "yes" and nxt:
+        return start_case(S, nxt, {}, "")
+    if yn in ("no", "change") or not nxt:
+        S.ctx["queue"] = []
+        return _v(S, "ശരി. ആവശ്യമുണ്ടെങ്കിൽ പിന്നീട് പറഞ്ഞാൽ മതി.", "Okay. Tell me later if you need it.", "idle", {"kind": "idle"})
+    if nxt:
+        S.ctx["queued_next"] = nxt
+    return _unclear(S, inp.get("text", ""))
+
+
+def _open_cases(S: Sess) -> list[dict]:
+    return db.rows(S.c, f"SELECT * FROM cases WHERE session_id=? AND status IN ({','.join('?' * len(OPEN_STATUSES))}) "
+                        "ORDER BY id DESC", S.id, *OPEN_STATUSES)
+
+
+def case_event_intent(S: Sess, kind: str) -> dict:
+    cs = _open_cases(S)
+    if not cs:
+        return finish(S, ("ഇപ്പോൾ തുറന്നിരിക്കുന്ന ആവശ്യങ്ങളൊന്നുമില്ല.", "There are no open cases right now."))
+    if len(cs) == 1:
+        return _confirm_case_event(S, cs[0], kind)
+    S.ctx["pending_event"] = kind
+    return _v(S, "ഏത് ആവശ്യത്തെക്കുറിച്ചാണ്? ഒന്നിൽ തൊടൂ.", "Which case is this about? Please tap one.", "case_pick",
+              {"kind": "cards", "cards": [{"value": str(c["id"]), "ml": c["title_ml"], "en": c["title_en"]} for c in cs]})
+
+
+def _confirm_case_event(S: Sess, c: dict, kind: str) -> dict:
+    S.ctx["pending_event"] = {"case_id": c["id"], "kind": kind}
+    ml = (f"'{c['title_ml']}' ആവശ്യത്തിൽ മറുപടി വന്നതായി രേഖപ്പെടുത്തട്ടെ?" if kind == "replied" else
+          f"'{c['title_ml']}' പരിഹരിച്ചതായി രേഖപ്പെടുത്തട്ടെ?")
+    en = (f"Shall I note that a reply came for '{c['title_en']}'?" if kind == "replied" else
+          f"Shall I mark '{c['title_en']}' as resolved?")
+    return _v(S, ml, en, "case_confirm", {"kind": "yesno"})
+
+
+def on_case_pick(S: Sess, inp: dict) -> dict:
+    pe = S.ctx.get("pending_event")
+    if inp.get("pick") and isinstance(pe, str):
+        c = db.row(S.c, "SELECT * FROM cases WHERE id=? AND session_id=?", int(inp["pick"]), S.id)
+        if c:
+            return _confirm_case_event(S, c, pe)
+    return _unclear(S)
+
+
+def on_case_confirm(S: Sess, inp: dict) -> dict:
+    pe = S.ctx.get("pending_event")
+    yn = inp.get("yn")
+    if yn == "yes" and isinstance(pe, dict):
+        return apply_case_event(S, pe["case_id"], pe["kind"])
+    if yn in ("no", "change"):
+        return finish(S, ("ശരി, ഒന്നും മാറ്റിയില്ല.", "Okay, nothing was changed."))
+    return _unclear(S, inp.get("text", ""))
+
+
+def apply_case_event(S: Sess, cid: int, kind: str, how: str | None = None) -> dict:
+    c = db.row(S.c, "SELECT * FROM cases WHERE id=? AND session_id=?", cid, S.id)
+    if not c:
+        return finish(S, ("ആ ആവശ്യം കണ്ടെത്താനായില്ല.", "I could not find that case."))
+    if kind == "replied":
+        db.update(S.c, "cases", cid, replied=1)
+        _event(S, cid, c["status"], "മറുപടി വന്നു", "A reply came")
+        S.ctx["proposals"] = [p for p in S.ctx["proposals"] if not (p.get("case_id") == cid and p["kind"] in ("followup", "appeal"))]
+        return finish(S, ("ശരി, മറുപടി വന്നതായി രേഖപ്പെടുത്തി. ഇനി ഓർമ്മപ്പെടുത്തൽ കത്ത് ചോദിക്കില്ല. പണം എത്തിയാൽ 'പണം വന്നു' എന്ന് പറയൂ.",
+                          "Noted that a reply came. I will not suggest follow-up letters now. When the money arrives, say 'money arrived'."))
+    lab = next(((ml, en) for k, ml, en in DONE_HOW.get(c["type"], []) if k == how), None)
+    _set_status(S, cid, "Resolved", f"പരിഹരിച്ചു: {lab[0]}" if lab else "പരിഹരിച്ചു", f"Resolved: {lab[1]}" if lab else "Resolved")
+    S.c.execute("UPDATE reminders SET fired=1 WHERE case_id=?", (cid,))
+    S.ctx["proposals"] = [p for p in S.ctx["proposals"] if p.get("case_id") != cid]
+    _feed(S, "resolved", f"സന്തോഷവാർത്ത: '{c['title_ml']}' പരിഹരിച്ചു.", f"Good news: '{c['title_en']}' is resolved.")
+    fam = (" മകനെ/മകളെ അറിയിച്ചിട്ടുണ്ട്.", " Your family has been told.") if S.family else ("", "")
+    return finish(S, (f"വളരെ സന്തോഷം. ആവശ്യം പരിഹരിച്ചതായി രേഖപ്പെടുത്തി.{fam[0]} ഇനി ഒന്നും ചെയ്യേണ്ടതില്ല.",
+                      f"Wonderful. The case is marked resolved.{fam[1]} Nothing more to do."))
+
+
+# ------------------------------------------------------------------ time travel & proposals
+def process_time(S: Sess) -> list[dict]:
+    """Called after the simulated clock moves: due reminders and day-15 / day-30 proposals."""
+    events = []
+    for c in db.rows(S.c, "SELECT * FROM cases WHERE session_id=? AND type IN ('pension_stopped','complaint') "
+                          "AND status IN ('Waiting','Submitted') AND replied=0 AND submitted_day IS NOT NULL", S.id):
+        el = S.off - c["submitted_day"]
+        if el >= 15 and not c["followup_proposed"]:
+            db.update(S.c, "cases", c["id"], followup_proposed=1)
+            S.ctx["proposals"].append({"kind": "followup", "case_id": c["id"], "days": el})
+            events.append({"kind": "followup", "case_id": c["id"]})
+        if el >= 30 and not c["appeal_proposed"]:
+            db.update(S.c, "cases", c["id"], appeal_proposed=1)
+            S.ctx["proposals"].append({"kind": "appeal", "case_id": c["id"], "days": el})
+            events.append({"kind": "appeal", "case_id": c["id"]})
+    for c in db.rows(S.c, "SELECT * FROM cases WHERE session_id=? AND type IN ('pension_stopped','complaint') "
+                          "AND status='Escalated' AND replied=0 AND level_day IS NOT NULL AND level_proposed=0 AND level<?", S.id, MAX_APPEAL_LEVEL):
+        el = S.off - c["level_day"]
+        if el >= 30:
+            db.update(S.c, "cases", c["id"], level_proposed=1)
+            S.ctx["proposals"].append({"kind": "appeal", "case_id": c["id"], "days": el})
+            events.append({"kind": "appeal", "case_id": c["id"]})
+    for r in db.rows(S.c, "SELECT * FROM reminders WHERE session_id=? AND fired=0 AND due_day<=?", S.id, S.off):
+        db.update(S.c, "reminders", r["id"], fired=1)
+        S.ctx["proposals"].append({"kind": "reminder", "text_ml": r["text_ml"], "text_en": r["text_en"], "case_id": r["case_id"]})
+        events.append({"kind": "reminder", "case_id": r["case_id"]})
+    return events
+
+
+def deliver_proposal(S: Sess) -> dict | None:
+    if S.ctx["stage"] != "idle" or not S.ctx["proposals"]:
+        return None
+    p = S.ctx["proposals"].pop(0)
+    S.ctx["cur_proposal"] = p
+    if p["kind"] == "flag":
+        return open_letter(S, p["letter_id"])
+    if p["kind"] == "reminder":
+        return _v(S, "ഓർമ്മപ്പെടുത്തൽ: " + p["text_ml"], "Reminder: " + p["text_en"], "idle", {"kind": "idle"})
+    c = db.row(S.c, "SELECT * FROM cases WHERE id=?", p["case_id"])
+    if not c or c["status"] == "Resolved" or (c["status"] == "Escalated" and p["kind"] == "appeal" and c["replied"]):
+        return deliver_proposal(S)
+    nd = tu.ml_number(p["days"])
+    if p["kind"] == "followup":
+        return _v(S, f"'{c['title_ml']}' കത്ത് അയച്ചിട്ട് {nd} ദിവസമായി. മറുപടി വന്നതായി പറഞ്ഞിട്ടില്ല. ഒരു ഓർമ്മപ്പെടുത്തൽ കത്ത് എഴുതട്ടെ?",
+                  f"It has been {p['days']} days since the letter about '{c['title_en']}', and you have not said a reply came. "
+                  "Shall I write a follow-up letter?", "proposal", {"kind": "yesno"})
+    nl = (c["level"] or 0) + 1
+    return _v(S, f"'{c['title_ml']}' കത്ത് അയച്ചിട്ട് {nd} ദിവസമായിട്ടും മറുപടി വന്നിട്ടില്ല. {letters.ord_ml(nl)} അപ്പീൽ കത്ത് എഴുതട്ടെ?",
+              f"It has been {p['days']} days with no reply about '{c['title_en']}'. Shall I write a {letters.ord_en(nl)} appeal letter?",
+              "proposal", {"kind": "yesno"})
+
+
+def on_proposal(S: Sess, inp: dict) -> dict:
+    p = S.ctx.get("cur_proposal")
+    yn = inp.get("yn")
+    if yn == "yes" and p:
+        return create_letter(S, p["kind"], p["case_id"])
+    if yn in ("no", "change"):
+        S.ctx["stage"] = "idle"
+        v = deliver_proposal(S)
+        return v or finish(S, ("ശരി, ഇപ്പോൾ എഴുതുന്നില്ല. 'ആവശ്യങ്ങൾ' പേജിൽ നിന്ന് എപ്പോൾ വേണമെങ്കിലും ഈ കത്ത് എഴുതിക്കാം.",
+                               "Okay, not now. You can ask for this letter from the Cases page at any time."))
+    return _unclear(S, inp.get("text", ""))
+
+
+def family_flag(S: Sess, letter_id: int, note: str) -> dict | None:
+    note, _ = tu.sanitize(note)
+    L = db.row(S.c, "SELECT * FROM letters WHERE id=? AND session_id=?", letter_id, S.id)
+    if not L or L["status"] in ("sent", "cancelled"):
+        return None
+    note = note or "ഒരു തിരുത്ത് വേണം"
+    db.update(S.c, "letters", letter_id, flag_note=note[:300], status="changes_requested")
+    _feed(S, "flag", f"തെറ്റ് ചൂണ്ടിക്കാട്ടി: {note[:300]}", f"Flagged a mistake: {note[:300]}", letter_id)
+    if S.ctx["stage"] in ("letter_review", "letter_change") and S.ctx.get("letter_id") == letter_id:
+        S.ctx["tick"] = False
+        return change_prompt(S, note[:300])
+    S.ctx["proposals"].append({"kind": "flag", "letter_id": letter_id, "case_id": L["case_id"]})
+    return None
+
+
+def open_letter(S: Sess, letter_id: int) -> dict:
+    L = db.row(S.c, "SELECT * FROM letters WHERE id=? AND session_id=?", letter_id, S.id)
+    if not L or L["status"] in ("sent",):
+        return finish(S, ("ഈ കത്ത് ഇതിനകം അയച്ചു.", "This letter has already been sent."))
+    c = db.row(S.c, "SELECT * FROM cases WHERE id=?", L["case_id"])
+    slots = json.loads(c["slots"])
+    flags = slots.pop("_flags", [])
+    S.ctx["case"] = {"type": c["type"], "slots": slots, "prefill": {}, "flags": flags, "case_id": c["id"]}
+    S.ctx["letter_id"], S.ctx["tick"] = letter_id, False
+    db.update(S.c, "letters", letter_id, status="changes_requested" if L["flag_note"] else "drafted")
+    if L["status"] == "approved" and S.mode == "guided":
+        return approve_letter(S)
+    if L["flag_note"]:
+        return change_prompt(S)
+    return letter_view(S)
+
+
+def start_letter(S: Sess, case_id: int, kind: str) -> dict:
+    return create_letter(S, kind, case_id)
+
+
+# ------------------------------------------------------------------ going back / undoing
+BACK_IDLE = ("ശരി. പ്രശ്നം ഏതാണെന്ന് ഒന്നുകൂടി പറയാമോ?", "Okay. Could you tell me the problem again?")
+NO_BACK = ("consent", "declined", "idle", "delete_confirm")
+
+
+def _drop_slot(S: Sess, fid: str):
+    S.ctx["profile"].pop(fid, None)
+    if S.ctx.get("case"):
+        S.ctx["case"]["slots"].pop(fid, None)
+
+
+def _reask_previous(S: Sess, final_step: str | None) -> dict:
+    """Step back one confirmed answer: forget it and ask that question again."""
+    hist = S.ctx["hist"]
+    if not hist:
+        if S.ctx.get("case"):
+            S.ctx.update(case=None, plan=[], cur=None, cand=None, fails=0, letter_id=None)
+            return _v(S, *BACK_IDLE, "idle", {"kind": "idle"})
+        lv = S.ctx["last_view"]
+        return _v(S, "ഇതാണ് ആദ്യത്തെ ചോദ്യം. " + lv["reply"]["ml"], "This is the first question. " + lv["reply"]["en"],
+                  None, lv["ui"])
+    prev = hist.pop()
+    cur = S.ctx.get("cur")
+    S.ctx["plan"] = ([cur] if cur and cur in FIELDS and FIELDS[cur].scope != "letter" else []) + \
+                    ([final_step] if final_step else []) + S.ctx["plan"]
+    _drop_slot(S, prev)
+    S.ctx["case"] and S.ctx["case"].update(flags=[]) if final_step else None
+    return ask_field(S, prev, ("ശരി, പിന്നോട്ട് പോകാം.", "Okay, going back."))
+
+
+def go_back(S: Sess) -> dict:
+    st = S.ctx["stage"]
+    if st == "letter_change" or (st in ("ask", "confirm") and S.ctx.get("cur") in ("extra_note", "reference")):
+        return letter_view(S, ("ശരി, കത്തിൽ മാറ്റമില്ല.", "Okay, no change to the letter."))
+    if st in ("ask", "confirm"):
+        if S.ctx.get("detour"):            # abandon a chip edit
+            d = S.ctx.pop("detour")
+            S.ctx.update(stage=d["stage"], cur=d["cur"], cand=d["cand"], plan=d["plan"])
+            lv = d["last_view"]
+            return _v(S, "ശരി, ഒന്നും മാറ്റിയില്ല. " + lv["reply"]["ml"], "Okay, nothing changed. " + lv["reply"]["en"], d["stage"], lv["ui"])
+        return _reask_previous(S, None)
+    if st in ("letter_offer", "same_person"):
+        return _reask_previous(S, "@mismatch")
+    if st == "letter_review":              # withdraw the draft and go back to the last question
+        lid = S.ctx.get("letter_id")
+        if lid:
+            db.update(S.c, "letters", lid, status="cancelled")
+            _feed(S, "flag", "ഡ്രാഫ്റ്റ് പിൻവലിച്ചു.", "The draft was withdrawn.", lid)
+        S.ctx["tick"] = False
+        return _reask_previous(S, S.ctx["case"] and PLANS[S.ctx["case"]["type"]][-1])
+    if st in ("check_steps",) and S.ctx.get("check_i", 0) > 0:
+        S.ctx["check_i"] -= 1
+        return check_step_view(S)
+    S.ctx.update(case=None, plan=[], cur=None, cand=None, fails=0)
+    return _v(S, *BACK_IDLE, "idle", {"kind": "idle"})
+
+
+def case_undo(S: Sess, cid: int, what: str) -> dict:
+    c = db.row(S.c, "SELECT * FROM cases WHERE id=? AND session_id=?", cid, S.id)
+    if not c:
+        return finish(S, ("ആ ആവശ്യം കണ്ടെത്താനായില്ല.", "I could not find that case."))
+    if what == "replied":
+        db.update(S.c, "cases", cid, replied=0)
+        _event(S, cid, c["status"], "'മറുപടി വന്നു' എന്നത് പിൻവലിച്ചു", "'A reply came' was undone")
+        return finish(S, ("ശരി, 'മറുപടി വന്നു' എന്നത് പിൻവലിച്ചു.", "Okay, I undid 'they replied'."))
+    prev = db.row(S.c, "SELECT status FROM case_events WHERE case_id=? AND status!='Resolved' ORDER BY id DESC LIMIT 1", cid)
+    back_to = prev["status"] if prev else "Waiting"
+    db.update(S.c, "cases", cid, status=back_to)
+    _event(S, cid, back_to, "പരിഹരിച്ചു എന്നത് പിൻവലിച്ചു, ആവശ്യം വീണ്ടും തുറന്നു", "Resolved was undone, case reopened")
+    _feed(S, "flag", f"തിരുത്ത്: '{c['title_ml']}' പരിഹരിച്ചു എന്നത് അബദ്ധത്തിൽ രേഖപ്പെടുത്തിയതാണ്. ആവശ്യം വീണ്ടും തുറന്നു.",
+          f"Correction: '{c['title_en']}' was marked resolved by mistake. The case is open again.")
+    return finish(S, ("ശരി, ആവശ്യം വീണ്ടും തുറന്നു.", "Okay, the case is open again."))
+
+
+# ------------------------------------------------------------------ main entry
+LLM_YN = {"consent", "letter_review", "letter_offer", "same_person", "queue_offer", "proposal", "case_confirm", "check_steps",
+          "check_result", "check_to_case", "classify_confirm"}
+STAGE_HANDLERS = {
+    "consent": on_consent, "declined": on_declined, "ask": on_ask, "confirm": on_confirm, "idle": on_idle,
+    "classify_confirm": on_classify_confirm, "cards": on_cards, "letter_offer": on_letter_offer,
+    "same_person": on_same_person, "letter_review": on_letter_review, "letter_change": on_letter_change,
+    "queue_offer": on_queue_offer, "proposal": on_proposal, "case_pick": on_case_pick, "case_confirm": on_case_confirm,
+    "check_steps": on_check_steps, "check_result": on_check_result, "check_to_case": on_check_to_case,
+    "delete_confirm": on_delete_confirm,
+}
+
+
+def turn(c, sid: str, inp: dict) -> dict:
+    S = Sess(c, sid)
+    ctx = S.ctx
+    ctx["turns"] += 1
+    action = inp.get("action")
+    n: dict = {"text": "", "yn": None, "pick": None, "edit": None}
+    warn = None
+    text, warns = tu.sanitize(inp.get("text") or "")
+    if warns:
+        warn = SECRET_WARN
+    n["text"] = text
+    n["recent"] = [{"role": "user" if r.get("role") == "user" else "assistant", "text": tu.sanitize(str(r.get("text", ""))[:200])[0]}
+                   for r in (inp.get("recent") or [])[-6:] if isinstance(r, dict)]
+    S.recent = n["recent"]
+    n["yn"] = tu.yes_no(text) if text else None
+
+    # ---- explicit taps -------------------------------------------------
+    if action == "answer":
+        n["yn"] = inp.get("value")
+        n["how"] = "tap"
+    elif action == "pick":
+        n["pick"] = inp.get("value")
+    elif action == "edit":
+        n["edit"] = inp.get("value")
+    elif action == "later":
+        v = finish(S, ("ശരി, പിന്നീട് പറഞ്ഞാൽ മതി. കത്ത് 'ആവശ്യങ്ങൾ' പേജിൽ ഉണ്ട്.",
+                       "Okay, tell me later. The letter is on the Cases page."))
+        S.save()
+        return decorate(S, v)
+    elif action == "tick":
+        ctx["tick"] = bool(inp.get("value"))
+        lv = copy.deepcopy(ctx["last_view"])
+        if lv["ui"].get("kind") == "letter":
+            lv["ui"]["ticked"] = ctx["tick"]
+            lv["ui"].pop("tick_needed", None)
+        ctx["last_view"] = lv
+        S.save()
+        return decorate(S, lv)
+    elif action == "edit_saved":
+        v = begin_edit(S, inp["field"], str(inp.get("value", "")))
+        S.save()
+        return decorate(S, v)
+    elif action in ("case_replied", "case_resolved"):
+        v = apply_case_event(S, int(inp["case_id"]), "replied" if action == "case_replied" else "resolved", inp.get("how"))
+        S.save()
+        return decorate(S, v)
+    elif action == "case_undo_replied" or action == "case_reopen":
+        v = case_undo(S, int(inp["case_id"]), "replied" if action == "case_undo_replied" else "reopen")
+        S.save()
+        return decorate(S, v)
+    elif action == "open_letter":
+        v = open_letter(S, int(inp["letter_id"]))
+        S.save()
+        return decorate(S, v)
+    elif action == "ladder_info":
+        v = finish(S, LADDER_END)
+        S.save()
+        return decorate(S, v)
+    elif action == "start_letter":
+        c0 = db.row(S.c, "SELECT level FROM cases WHERE id=? AND session_id=?", int(inp["case_id"]), S.id)
+        if inp.get("kind") == "appeal" and c0 and (c0["level"] or 0) >= MAX_APPEAL_LEVEL:
+            v = finish(S, LADDER_END)                 # enforced here too, not only by hiding the button
+            S.save()
+            return decorate(S, v)
+        v = start_letter(S, int(inp["case_id"]), inp["kind"])
+        S.save()
+        return decorate(S, v)
+    elif action == "next_proposal":
+        v = deliver_proposal(S) or ctx["last_view"]
+        S.save()
+        return decorate(S, v)
+    elif action == "delete_request":
+        v = ask_delete(S)
+        S.save()
+        return decorate(S, v)
+    elif action == "no_speech":
+        v = _unclear(S, reason=inp.get("reason", "empty") if inp.get("reason") in ("quiet", "error") else None)
+        S.save()
+        return decorate(S, v)
+
+    # ---- global voice commands ---------------------------------------------
+    if text and _RE_DELETE.search(text) and ctx["stage"] != "delete_confirm":
+        v = ask_delete(S)
+        S.save()
+        return decorate(S, v)
+    if warns and not text:  # OTP / password said aloud: drop it and warn
+        lv = copy.deepcopy(ctx["last_view"])
+        v = _v(S, SECRET_WARN[0] + " " + lv["reply"]["ml"], SECRET_WARN[1] + " " + lv["reply"]["en"], None, lv["ui"])
+        S.save()
+        return decorate(S, v)
+
+    stage = ctx["stage"]
+    if text and stage in CANCELLABLE and (_RE_CANCEL.search(text) or phrasebook.matches("cancel", text)):
+        v = abandon(S)
+        S.save()
+        return decorate(S, v)
+    back = action == "back" or bool(text and stage not in NO_BACK and tu.is_back(text))
+    v = None
+    if not back and n["yn"] == "keep":                                   # "I don't want any changes"
+        if stage == "letter_change":
+            back = True
+        elif stage == "letter_review":
+            v = letter_view(S, ("ശരി, കത്തിൽ മാറ്റമില്ല.", "Okay, no changes to the letter."))
+        else:
+            n["yn"] = "no"
+    if back:
+        v = go_back(S)
+    elif v is None:
+        if action == "answer" and n["yn"] == "again" or (stage == "declined" and n["pick"] == "again"):
+            v = on_declined(S, n)
+        else:
+            v = STAGE_HANDLERS[stage](S, n)
+    if v.get("deleted"):
+        return v
+    if warn:
+        v["reply"]["ml"] = warn[0] + " " + v["reply"]["ml"]
+        v["reply"]["en"] = warn[1] + " " + v["reply"]["en"]
+        S.ctx["last_view"]["reply"] = v["reply"]
+    S.save()
+    return decorate(S, v)
+
+
+DEMOS = {
+    "pension_stopped": "My fisheries pension stopped two months ago.",
+    "mustering": "മസ്റ്ററിംഗ് ചെയ്യാനുണ്ട്, എന്താണ് ചെയ്യേണ്ടത്?",
+    "document": "I need to submit my income certificate before the deadline.",
+    "complaint": "I want to make a complaint about the panchayat office.",
+}
+
+
+def new_demo_session(c, user_id: int, scenario: str) -> tuple[str, dict, str]:
+    """Quick demo: an example pensioner (Mary, Kodungallur) is filled in, consent is recorded as a demo, and the first sentence of
+    the chosen situation has already been said. Returns (session_id, view, that sentence)."""
+    text = DEMOS.get(scenario, DEMOS["pension_stopped"])
+    sid = new_session(c, user_id)
+    S = Sess(c, sid)
+    S.consent = json.dumps({"given": True, "at": S.today().isoformat(), "how": "quick demo"})
+    S.ctx["profile"] = {"role": _val("pensioner", "പെൻഷൻകാരൻ", "Pensioner"), "name": _val("Mary"), "local_body": places.value("Kodungallur") or _val("Kodungallur"),
+                        "family_ok": _val("yes", "അതെ, അറിയിക്കാം", "Yes, keep them updated")}
+    S.ctx["demo"] = scenario
+    act_greet(S)
+    S.save()
+    return sid, turn(c, sid, {"text": text}), text
+
+
+def new_fresh_demo_session(c, user_id: int) -> tuple[str, dict]:
+    """The "Start fresh" demo card: an example pensioner (Mary, Kodungallur) with consent given and no history, waiting for the problem."""
+    sid = new_session(c, user_id)
+    S = Sess(c, sid)
+    S.consent = json.dumps({"given": True, "at": S.today().isoformat(), "how": "demo"})
+    S.ctx["profile"] = {"role": _val("pensioner", "പെൻഷൻകാരൻ", "Pensioner"), "name": _val("Mary"), "local_body": places.value("Kodungallur") or _val("Kodungallur"),
+                        "family_ok": _val("yes", "അതെ, അറിയിക്കാം", "Yes, keep them updated")}
+    v = act_greet(S)
+    S.save()
+    return sid, resume(c, sid)
+
+
+def stt_mode(c, sid: str) -> str:
+    """Names and places are transcribed in one script (Malayalam) so one name is not half Malayalam, half English letters.
+    Everything else keeps 'codemix', which leaves English words in English."""
+    try:
+        S = Sess(c, sid)
+    except KeyError:
+        return "codemix"
+    cur = S.ctx.get("cur")
+    if S.ctx.get("stage") in ("ask", "confirm") and cur in FIELDS and (FIELDS[cur].kind == "name" or cur == "local_body"):
+        return "transcribe"
+    return "codemix"
+
+
+def resume(c, sid: str) -> dict:
+    S = Sess(c, sid)
+    lv = copy.deepcopy(S.ctx["last_view"])
+    if S.ctx["turns"] > 0:
+        lv["reply"]["ml"] = "നമുക്ക് നിർത്തിയിടത്തുനിന്ന് തുടരാം. " + lv["reply"]["ml"]
+        lv["reply"]["en"] = "Let us continue where we stopped. " + lv["reply"]["en"]
+        lv["resumed"] = True
+    return decorate(S, lv)
+
+
+def _short(d: date) -> str:
+    return f"{d.day:02d}/{d.month:02d}/{d.year}"
+
+
+def next_step(S: Sess, cs: dict, rem: list[dict]) -> dict:
+    """What happens next for one case, in plain words (both languages), and whether it needs the person now."""
+    st, kinds = cs["status"], [l["kind"] for l in cs["letters"] if l["status"] == "sent"]
+    waiting_letter = any(l["status"] in ("drafted", "approved", "changes_requested") for l in cs["letters"])
+    out = lambda ml, en, needs=False: {"ml": ml, "en": en, "needs_you": needs}
+    if st == "Resolved":
+        return out("പരിഹരിച്ചു. ഇനി ഒന്നും ചെയ്യാനില്ല.", "Resolved. Nothing more to do.")
+    if waiting_letter:
+        return out("ഒരു കത്ത് നിങ്ങളുടെ 'ശരി'ക്കായി കാത്തിരിക്കുന്നു. 'ഡ്രാഫ്റ്റ് നോക്കൂ' തൊടൂ.", "A letter is waiting for your yes. Tap 'Review draft'.", True)
+    if cs["replied"]:
+        return out("മറുപടി വന്നതായി രേഖപ്പെടുത്തി. പ്രശ്നം തീർന്നാൽ 'പരിഹരിച്ചു' തൊടൂ.", "A reply came. Tap 'Resolved' when the problem is fixed.")
+    if st == "Escalated":
+        n = cs.get("level") or 1
+        return out(f"{letters.ord_ml(n)} അപ്പീൽ അയച്ചു. തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു. 30 ദിവസത്തിനകം മറുപടി ഇല്ലെങ്കിൽ ഇനിയും ഉയർന്ന തലത്തിലേക്ക് അപ്പീൽ നൽകാം.",
+                   f"{letters.ord_en(n).capitalize()} appeal sent. Waiting for the decision. If nothing comes in 30 days you can escalate again.") if n < MAX_APPEAL_LEVEL else out(
+            f"{letters.ord_ml(n)} അപ്പീൽ അയച്ചു. ഇത് അവസാന തലമാണ്. തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു; ഇനിയുള്ള വഴികൾ അറിയാൻ 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
+            f"{letters.ord_en(n).capitalize()} appeal sent. This is the last level in the app. Waiting for the decision; tap 'What else can I do?' for the next options.")
+    if cs["type"] in ("pension_stopped", "complaint") and cs["submitted_day"] is not None:
+        el = S.off - cs["submitted_day"]
+        if el >= 30 and "appeal" not in kinds:
+            return out(f"{tu.ml_number(el)} ദിവസമായിട്ടും മറുപടിയില്ല. ഒരു അപ്പീൽ കത്ത് എഴുതാൻ തയ്യാറാണ്.", f"No reply after {el} days. An appeal letter is ready to write.", True)
+        if el >= 15 and "followup" not in kinds:
+            return out(f"{tu.ml_number(el)} ദിവസമായിട്ടും മറുപടിയില്ല. ഒരു ഓർമ്മപ്പെടുത്തൽ കത്ത് എഴുതാൻ തയ്യാറാണ്.", f"No reply after {el} days. A follow-up letter is ready to write.", True)
+        if "followup" in kinds:
+            d = _short(S.day_date(cs["submitted_day"] + 30))
+            return out(f"ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു. {d}-നും മറുപടിയില്ലെങ്കിൽ ഞാൻ അപ്പീൽ നിർദ്ദേശിക്കും.", f"Follow-up sent. If there is still no reply on {d}, I will suggest an appeal.")
+        d = _short(S.day_date(cs["submitted_day"] + 15))
+        return out(f"മറുപടിക്കായി കാത്തിരിക്കുന്നു. {d}-ന് ഞാൻ വീണ്ടും നോക്കും.", f"Waiting for a reply. I will check again on {d}.")
+    coming = sorted((r for r in rem if r["case_id"] == cs["id"] and not r["fired"]), key=lambda r: r["due_day"])
+    if coming:
+        r = coming[0]; d = _short(S.day_date(r["due_day"]))
+        return out(f"അടുത്ത ഓർമ്മപ്പെടുത്തൽ {d}-ന്: {r['text_ml']}", f"Next reminder on {d}: {r['text_en']}")
+    return out("സേവ് ചെയ്തു. ഇപ്പോൾ മറ്റൊന്നും ചെയ്യേണ്ടതില്ല.", "Saved. Nothing more is needed right now.")
+
+
+def case_actions(S: Sess, cs: dict) -> list[dict]:
+    """The buttons a case card shows, decided here so the wording fits the situation. `do` is what the client sends back."""
+    st, cid = cs["status"], cs["id"]
+    sent = [l["kind"] for l in cs["letters"] if l["status"] == "sent"]
+    out: list[dict] = []
+
+    def add(key, ml, en, do, primary=False, confirm=False):
+        out.append({"key": key, "ml": ml, "en": en, "do": do, "primary": primary, "confirm": confirm})
+    for l in cs["letters"]:
+        if l["status"] in ("drafted", "approved", "changes_requested"):
+            add("review", "ഡ്രാഫ്റ്റ് നോക്കൂ", "Review draft", {"action": "open_letter", "letter_id": l["id"]}, True)
+    if st == "Resolved":
+        add("reopen", "വീണ്ടും തുറക്കൂ", "Reopen", {"action": "case_reopen", "case_id": cid})
+        return out
+    chase = cs["type"] in ("pension_stopped", "complaint") and "initial" in sent
+    pending_letter = any(l["status"] in ("drafted", "approved", "changes_requested") for l in cs["letters"])
+    if chase and not cs["replied"]:
+        add("replied", "മറുപടി വന്നു", "A reply came", {"action": "case_replied", "case_id": cid}, confirm=True)
+    if cs["replied"]:
+        add("undo_replied", "മറുപടി വന്നില്ല", "Undo: no reply yet", {"action": "case_undo_replied", "case_id": cid})
+    if chase and st in ("Submitted", "Waiting") and "followup" not in sent and not pending_letter and not cs["replied"]:
+        add("followup", "ഓഫീസിനെ ഓർമ്മിപ്പിക്കൂ (ഓർമ്മപ്പെടുത്തൽ കത്ത്)", "Remind the office (follow-up letter)", {"action": "start_letter", "case_id": cid, "kind": "followup"})
+    lvl = cs.get("level") or 0
+    if chase and not pending_letter and lvl >= MAX_APPEAL_LEVEL:      # the ladder has run out: say what is left instead of another letter
+        add("ladder_end", "ഇനി എന്ത് ചെയ്യാം?", "What else can I do?", {"action": "ladder_info", "case_id": cid}, primary=True)
+    elif chase and not pending_letter:                    # until then escalation is always possible, level after level
+        add("appeal", "ഉയർന്ന അധികാരിക്ക് വീണ്ടും അപ്പീൽ നൽകൂ" if lvl else "ഉയർന്ന അധികാരിക്ക് അപ്പീൽ നൽകൂ",
+            "Appeal again to a higher authority" if lvl else "Appeal to a higher authority",
+            {"action": "start_letter", "case_id": cid, "kind": "appeal"}, primary=False)
+    for k, ml, en in DONE_HOW.get(cs["type"], []):
+        add("done_" + k, ml, en, {"action": "case_resolved", "case_id": cid, "how": k}, confirm=True)
+    if cs["type"] not in DONE_HOW:                       # a kind of case with no specific wording still needs a way to be closed
+        add("done", "പൂർത്തിയായി എന്ന് രേഖപ്പെടുത്തൂ", "Mark as done", {"action": "case_resolved", "case_id": cid}, confirm=True)
+    return out
+
+
+def snapshot(c, sid: str) -> dict:
+    S = Sess(c, sid)
+    cases = db.rows(c, "SELECT * FROM cases WHERE session_id=? ORDER BY id DESC", sid)
+    for cs in cases:
+        cs["slots"] = json.loads(cs["slots"] or "{}")
+        cs["slots"].pop("_flags", None)
+        cs["status_ml"] = STATUS_ML[cs["status"]]
+        cs["events"] = db.rows(c, "SELECT * FROM case_events WHERE case_id=? ORDER BY id", cs["id"])
+        for e in cs["events"]:
+            e["date"] = {"iso": S.day_date(e["day"] or 0).isoformat(), "ml": tu.ml_date(S.day_date(e["day"] or 0)), "en": tu.en_date(S.day_date(e["day"] or 0))}
+        cs["letters"] = db.rows(c, "SELECT id,kind,status,reference,flag_note FROM letters WHERE case_id=? ORDER BY id", cs["id"])
+    rem = db.rows(c, "SELECT * FROM reminders WHERE session_id=? ORDER BY due_day", sid)
+    for r in rem:
+        r["date"] = {"iso": S.day_date(r["due_day"]).isoformat(), "ml": tu.ml_date(S.day_date(r["due_day"])), "en": tu.en_date(S.day_date(r["due_day"]))}
+    attention = []
+    for cs in cases:
+        cs["next"] = next_step(S, cs, rem)
+        cs["actions"] = case_actions(S, cs)
+        cs["level"] = cs.get("level") or 0
+        if cs["next"]["needs_you"]:
+            attention.append({"case_id": cs["id"], "ml": cs["next"]["ml"], "en": cs["next"]["en"]})
+    feed = db.rows(c, "SELECT * FROM feed WHERE session_id=? ORDER BY id", sid)
+    for f in feed:
+        f["date"] = {"iso": S.day_date(f["day"] or 0).isoformat(), "ml": tu.ml_date(S.day_date(f["day"] or 0)), "en": tu.en_date(S.day_date(f["day"] or 0))}
+        if f["letter_id"]:
+            L = db.row(c, "SELECT id,body,body_en,status,flag_note FROM letters WHERE id=?", f["letter_id"])
+            f["letter"] = L
+    return {"cases": cases, "reminders": rem, "attention": attention, "feed": feed, "family": S.family, "mode": S.mode, "day": S.off,
+            "today": {"iso": S.today().isoformat(), "ml": tu.ml_date(S.today()), "en": tu.en_date(S.today())}}

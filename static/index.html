@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ml" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5d4b">
+<title>പെൻഷൻ സഹായി · Pension Sahayi</title>
+<meta name="description" content="Pension Sahayi: a Malayalam voice assistant that helps Kerala welfare pensioners and their families sort out stopped pensions, mustering and complaints. Prototype.">
+<meta property="og:title" content="Pension Sahayi - Malayalam voice help for welfare pensions">
+<meta property="og:description" content="Speak in Malayalam; get a ready letter, a case tracker and family updates. Prototype with simulated submission.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b5d4b'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E%F0%9F%99%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="splash" class="splash welcome" role="dialog" aria-modal="true" aria-labelledby="splashH">
+  <div class="splash-card welcome-card">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64"><rect width="64" height="64" rx="16" fill="currentColor"/><path d="M32 14c-6 0-10 4-10 9 0 4 2 6 4 8-5 2-8 6-8 11v4h28v-4c0-5-3-9-8-11 2-2 4-4 4-8 0-5-4-9-10-9z" fill="#fff" opacity=".95"/></svg></div>
+    <h1 id="splashH">പെൻഷൻ സഹായി</h1>
+    <p class="sub">Pension Sahayi</p>
+    <div class="seg2" role="group" aria-label="Language">
+      <button type="button" data-lang="ml">മലയാളം</button><button type="button" data-lang="en">English</button>
+    </div>
+    <p id="splashText" class="lead"></p>
+    <button id="splashListen" class="chipbtn soft" type="button">🔊 <span data-i="listen"></span></button>
+    <button id="startBtn" class="btn primary xl"></button>
+    <div class="or"><span data-i="or_demo"></span></div>
+    <div class="persona-grid">
+      <button class="persona" type="button" data-who="fresh"><span class="pav" aria-hidden="true">✨</span><b data-i="p_fresh"></b><span data-i="p_fresh_d"></span></button>
+      <button class="persona" type="button" data-who="mary"><span class="pav" aria-hidden="true">👵</span><b data-i="p_mary"></b><span data-i="p_mary_d"></span></button>
+      <button class="persona" type="button" data-who="rahul"><span class="pav" aria-hidden="true">🧑</span><b data-i="p_rahul"></b><span data-i="p_rahul_d"></span></button>
+      <button class="persona" type="button" data-who="lakshmi"><span class="pav" aria-hidden="true">👩</span><b data-i="p_lakshmi"></b><span data-i="p_lakshmi_d"></span></button>
+    </div>
+    <p class="note">🔒 <span data-i="demo_note"></span></p>
+    <p class="note" id="splashNote"></p>
+  </div>
+</div>
+
+<div id="settings" class="splash" role="dialog" aria-modal="true" aria-labelledby="settingsH" hidden>
+  <div class="splash-card settings-card">
+    <h1 id="settingsH" data-i="settings_h"></h1>
+    <section class="set">
+      <h2 data-i="voice_h"></h2>
+      <div class="seg2" role="group" aria-label="Voice" data-group="voice">
+        <button type="button" data-voice="female" data-i="voice_f"></button><button type="button" data-voice="male" data-i="voice_m"></button>
+      </div>
+      <h2 data-i="narr_h"></h2>
+      <button id="voiceBtn" class="btn" type="button"></button>
+    </section>
+    <section class="set">
+      <h2 data-i="look_h"></h2>
+      <div class="seg2" role="group" aria-label="Theme" data-group="theme">
+        <button type="button" data-theme-choice="auto" data-i="theme_auto"></button><button type="button" data-theme-choice="light" data-i="theme_light"></button><button type="button" data-theme-choice="dark" data-i="theme_dark"></button>
+      </div>
+      <h2 data-i="lang_h"></h2>
+      <div class="seg2" role="group" aria-label="Language">
+        <button type="button" data-lang="ml">മലയാളം</button><button type="button" data-lang="en">English</button>
+      </div>
+    </section>
+    <section class="set">
+      <h2 data-i="acct_h2"></h2>
+      <p class="note" data-i="logout_note"></p>
+      <button id="logoutBtn" class="btn" type="button" data-i="logout"></button>
+      <h2 data-i="priv_h"></h2>
+      <p class="note" data-i="priv_note"></p>
+      <button id="deleteBtn" class="btn danger" type="button" data-i="delete"></button>
+    </section>
+    <details class="set demo">
+      <summary><b data-i="tools_h"></b></summary>
+      <p class="note" data-i="reset_note"></p>
+      <button id="resetBtn" class="btn" type="button" data-i="reset"></button>
+      <h2 data-i="time_h"></h2>
+      <p class="note" data-i="time_note"></p>
+      <p><b data-i="today"></b>: <span id="simDate"></span></p>
+      <div class="row wrap">
+        <button class="btn" type="button" data-ff="1" data-i="ff1"></button><button class="btn" type="button" data-ff="7" data-i="ff7"></button>
+        <button class="btn" type="button" data-ff="15" data-i="ff15"></button><button class="btn" type="button" data-ff="30" data-i="ff30"></button>
+      </div>
+      <fieldset class="modes">
+        <legend data-i="mode_h"></legend>
+        <label><input type="radio" name="mode" value="direct" checked> <span data-i="mode_direct"></span></label>
+        <label><input type="radio" name="mode" value="guided"> <span data-i="mode_guided"></span></label>
+      </fieldset>
+    </details>
+    <button id="settingsClose" class="btn primary xl" type="button" data-i="close"></button>
+  </div>
+</div>
+
+<div id="login" class="splash" role="dialog" aria-modal="true" aria-labelledby="loginH" hidden>
+  <div class="splash-card login-card">
+    <div class="row between">
+      <button id="loginBack" class="btn ghost" type="button">← <span data-i="back_home"></span></button>
+      <div class="seg2 mini" role="group" aria-label="Language">
+        <button type="button" data-lang="ml">മലയാളം</button><button type="button" data-lang="en">English</button>
+      </div>
+    </div>
+    <h1 id="loginH" data-i="login_h"></h1>
+    <p id="loginText" class="lead" aria-live="polite"></p>
+    <p id="loginErr" class="err" role="alert"></p>
+    <div id="stepPhone">
+      <input id="phoneBox" name="ps-mobile-x" class="bigfield" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" maxlength="14" aria-label="Mobile number">
+      <button id="phoneNext" class="btn primary xl" type="button" data-i="login_next"></button>
+      <p class="note" data-i="login_accts"></p>
+    </div>
+    <div id="stepConfirm" hidden>
+      <div id="phoneShow" class="bigdigits"></div>
+      <div class="yesno">
+        <button id="sendCode" class="btn primary" type="button" data-i="login_send"></button>
+        <button id="changeNum" class="btn" type="button" data-i="login_change"></button>
+      </div>
+    </div>
+    <div id="stepCode" hidden>
+      <input id="codeBox" name="ps-code-x" class="bigfield" type="text" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-form-type="other" maxlength="6" aria-label="6-digit code">
+      <button id="codeGo" class="btn primary xl" type="button" data-i="login_verify"></button>
+      <div class="row wrap" style="justify-content:center">
+        <button id="resend" class="btn" type="button" data-i="login_resend"></button>
+        <button id="changeNum2" class="btn" type="button" data-i="login_change"></button>
+      </div>
+    </div>
+    <button id="loginListen" class="chipbtn soft" type="button">🔊 <span data-i="listen"></span></button>
+    <p class="note" data-i="login_note"></p>
+  </div>
+</div>
+
+<div id="dialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" hidden>
+  <div class="modal-card">
+    <div id="dlgIcon" class="modal-icon" aria-hidden="true"></div>
+    <h2 id="dlgTitle"></h2>
+    <p id="dlgBody" class="modal-body"></p>
+    <input id="dlgInput" class="modal-input" type="text" autocomplete="off" hidden>
+    <div class="modal-actions">
+      <button id="dlgCancel" class="btn" type="button"></button>
+      <button id="dlgOk" class="btn primary" type="button"></button>
+    </div>
+  </div>
+</div>
+
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="26" height="26"><rect width="64" height="64" rx="16" fill="currentColor" opacity=".25"/><path d="M32 14c-6 0-10 4-10 9 0 4 2 6 4 8-5 2-8 6-8 11v4h28v-4c0-5-3-9-8-11 2-2 4-4 4-8 0-5-4-9-10-9z" fill="currentColor"/></svg></span><b data-i="title"></b></div>
+  <div class="tools">
+    <button id="settingsBtn" class="chipbtn" aria-label="Settings">⚙</button>
+    <button id="langBtn" class="chipbtn" aria-label="Language"></button>
+    <button id="sizeDown" class="chipbtn" aria-label="Smaller text">A−</button>
+    <button id="sizeUp" class="chipbtn" aria-label="Larger text">A+</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="talk" aria-selected="true"><span aria-hidden="true">🎤</span> <span data-i="tab_talk"></span></button>
+  <button role="tab" data-tab="cases" aria-selected="false"><span aria-hidden="true">📋</span> <span data-i="tab_cases"></span> <span id="caseBadge" class="badge" hidden></span></button>
+  <button role="tab" data-tab="family" aria-selected="false"><span aria-hidden="true">💬</span> <span data-i="tab_family"></span></button>
+</nav>
+
+<main>
+  <!-- TALK -->
+  <section id="tab-talk" class="tab">
+    <div id="saved" class="saved" aria-label="Saved details"></div>
+    <div id="pendingBar" class="pending" hidden></div>
+    <div id="chat" class="chatlog" aria-live="polite" aria-label="Conversation"></div>
+    <div class="row">
+      <button id="replayBtn" class="chipbtn soft" hidden>🔊 <span data-i="replay"></span></button>
+      <span id="audioNote" class="note"></span>
+    </div>
+    <div id="letterBox"></div>
+    <div id="ui" class="ui"></div>
+    <div id="editBox" class="editbox" hidden></div>
+    <div id="heard" class="heard" aria-live="polite"></div>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- CASES -->
+  <section id="tab-cases" class="tab" hidden>
+    <button id="casesListen" class="chipbtn soft" type="button">🔊 <span data-i="listen"></span></button>
+    <h2 data-i="cases_h"></h2>
+    <div id="caseList"></div>
+    <h2 data-i="rem_h"></h2>
+    <div id="remList"></div>
+  </section>
+
+  <!-- FAMILY (simulated WhatsApp, drawn as a phone so it looks right on a desktop screen) -->
+  <section id="tab-family" class="tab" hidden>
+    <div class="phone" aria-label="Simulated WhatsApp">
+      <div class="phone-notch" aria-hidden="true"></div>
+      <div class="wa-head"><span class="wa-back" aria-hidden="true">‹</span><span class="wa-avatar" aria-hidden="true">👪</span>
+        <div class="wa-who"><b id="waTitle"></b><div class="wa-sub" data-i="wa_sub"></div></div></div>
+      <div id="waFeed" class="wa-feed"></div>
+      <div class="wa-input" aria-hidden="true"><span>＋</span><div class="wa-fake">…</div><span>🎤</span></div>
+    </div>
+    <p class="wa-foot" data-i="wa_foot"></p>
+  </section>
+</main>
+
+<footer id="micBar" class="micbar">
+  <div id="micState" class="micstate" aria-live="polite"></div>
+  <div class="composer">
+    <button id="micBtn" class="mic" aria-label="Microphone"><span id="micIcon" aria-hidden="true">🎤</span></button>
+    <form id="typeForm" class="typeform">
+      <input id="typeInput" type="text" autocomplete="off" enterkeyhint="send" data-ph="placeholder" aria-label="Message">
+      <button class="btn primary sendbtn" type="submit" aria-label="Send">➤</button>
+    </form>
+  </div>
+</footer>
+<datalist id="placeList"></datalist>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="/static/wispr.js"></script>
+<script src="/static/stt.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,436 @@
+{
+ "version": 1,
+ "about": "Regional Malayalam phrasebook. Only status=verified entries change what the app understands. 'built-in' entries are already understood by the rules and are kept here as documentation and tests. See REVIEW_GUIDE.md.",
+ "phrases": [
+  {
+   "intent": "yes",
+   "region": "standard",
+   "ml": "അതെ",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "yes",
+   "region": "standard",
+   "ml": "ശരി",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "yes",
+   "region": "standard",
+   "ml": "ഉവ്വ്",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "yes",
+   "region": "standard",
+   "ml": "ഒക്കെ",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "yes",
+   "region": "standard",
+   "ml": "ആകട്ടെ",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "yes",
+   "region": "standard",
+   "ml": "ആയിക്കോട്ടെ",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "yes",
+   "region": "standard",
+   "ml": "",
+   "roman": "ayyicho",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "yes",
+   "region": "standard",
+   "ml": "",
+   "roman": "athe",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "yes",
+   "region": "standard",
+   "ml": "",
+   "roman": "sheri",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "no",
+   "region": "standard",
+   "ml": "ഇല്ല",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "no",
+   "region": "standard",
+   "ml": "അല്ല",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "no",
+   "region": "standard",
+   "ml": "വേണ്ട",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "no",
+   "region": "standard",
+   "ml": "ശരിയല്ല",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "no",
+   "region": "standard",
+   "ml": "",
+   "roman": "illa",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "no",
+   "region": "standard",
+   "ml": "",
+   "roman": "venda",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "change",
+   "region": "standard",
+   "ml": "മാറ്റണം",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "change",
+   "region": "standard",
+   "ml": "തിരുത്തണം",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "keep",
+   "region": "standard",
+   "ml": "മാറ്റം വേണ്ട",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "back",
+   "region": "standard",
+   "ml": "തിരികെ പോകൂ",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "back",
+   "region": "standard",
+   "ml": "പിന്നോട്ട്",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "pension_stopped",
+   "region": "standard",
+   "ml": "പെൻഷൻ കിട്ടുന്നില്ല",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "pension_stopped",
+   "region": "standard",
+   "ml": "പെൻഷൻ നിന്നുപോയി",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "pension_stopped",
+   "region": "standard",
+   "ml": "പെൻഷൻ മുടങ്ങി",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "pension_stopped",
+   "region": "standard",
+   "ml": "രണ്ട് മാസമായി പെൻഷൻ വന്നിട്ടില്ല",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "pension_stopped",
+   "region": "standard",
+   "ml": "",
+   "roman": "pension kittunnilla",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "pension_stopped",
+   "region": "standard",
+   "ml": "",
+   "roman": "pension mudangi",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "mustering_due",
+   "region": "standard",
+   "ml": "മസ്റ്ററിംഗ് ചെയ്യണം",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "mustering_due",
+   "region": "standard",
+   "ml": "",
+   "roman": "mustering cheyyanam",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "doorstep_ended",
+   "region": "standard",
+   "ml": "വീട്ടിൽ വന്ന് പെൻഷൻ തരുന്നത് നിർത്തി",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "doorstep_ended",
+   "region": "standard",
+   "ml": "",
+   "roman": "doorstep delivery stopped",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "document_due",
+   "region": "standard",
+   "ml": "വരുമാന സർട്ടിഫിക്കറ്റ് കൊടുക്കണം",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "document_due",
+   "region": "standard",
+   "ml": "",
+   "roman": "certificate submit cheyyanam",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "pension_check",
+   "region": "standard",
+   "ml": "പെൻഷൻ വന്നോ",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "pension_check",
+   "region": "standard",
+   "ml": "ഈ മാസത്തെ പെൻഷൻ കിട്ടിയോ",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "pension_check",
+   "region": "standard",
+   "ml": "",
+   "roman": "pension vannoo",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "complaint",
+   "region": "standard",
+   "ml": "പഞ്ചായത്ത് ഓഫീസിനെതിരെ പരാതി",
+   "roman": "",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "complaint",
+   "region": "standard",
+   "ml": "",
+   "roman": "panchayat office il parathi",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "yes",
+   "region": "other",
+   "ml": "ചെയ്തോ",
+   "roman": "cheytho",
+   "example": "കത്ത് അയക്കട്ടെ? - ചെയ്തോ",
+   "status": "verified",
+   "source": "native speaker review",
+   "note": "reported by the product owner as a common way to say 'go ahead'; also typed cheythoo / cheyto"
+  },
+  {
+   "intent": "yes",
+   "region": "other",
+   "ml": "",
+   "roman": "cheythoo",
+   "example": "",
+   "status": "verified",
+   "source": "native speaker review",
+   "note": ""
+  },
+  {
+   "intent": "yes",
+   "region": "other",
+   "ml": "",
+   "roman": "cheyto",
+   "example": "",
+   "status": "verified",
+   "source": "native speaker review",
+   "note": ""
+  },
+  {
+   "intent": "change",
+   "region": "standard",
+   "ml": "",
+   "roman": "maattanam",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "change",
+   "region": "standard",
+   "ml": "",
+   "roman": "maatanam",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  },
+  {
+   "intent": "change",
+   "region": "standard",
+   "ml": "",
+   "roman": "thiruthanam",
+   "example": "",
+   "status": "verified",
+   "source": "built-in",
+   "note": "already understood by the built-in rules"
+  }
+ ]
+}
