@@ -433,7 +433,7 @@ def delete_data(sid: str, request: Request):
 def mock_ksmart_submit(body: dict = Body(default={})):
     from datetime import date
     with db.conn() as c:
-        return {"simulated": True, "reference": db.next_reference(c, flow.base_today().year)}
+        return {"simulated": True, "case_id": db.next_reference(c), "official_reference": None}
 
 
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")

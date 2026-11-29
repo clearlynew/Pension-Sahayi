@@ -117,9 +117,10 @@ def test_fisheries_example_end_to_end():
     assert [f["kind"] for f in r["feed"]] == ["draft", "family_ack"]
     assert c.view["stage"] == "letter_review"
     c.say("ശരി")
-    assert c.stage == "idle" and "KSMART" not in c.ml        # reference is read digit by digit
+    assert c.stage == "idle" and "APP-LOCAL" not in c.ml     # the app's own case ID is shown on screen, not read out
+    assert "not a government reference" in c.view["reply"]["en"]
     ref = c.view["reference"]
-    assert ref.startswith("KSMART-2026-")
+    assert ref.startswith("APP-LOCAL-")
     cases = c.snap["cases"]
     assert cases[0]["status"] == "Waiting" and [e["status"] for e in cases[0]["events"]][-2:] == ["Submitted", "Waiting"]
     assert "15" not in c.ml  # dates in words

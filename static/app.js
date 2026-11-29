@@ -37,6 +37,8 @@ const I = {
   sit_h: ["അല്ലെങ്കിൽ എന്താണ് സംഭവിച്ചതെന്ന് തൊട്ട് കാണിക്കൂ:", "Or just tap what happened:"],
   appeal_hint: ["അപ്പീൽ കൂടുതൽ ശക്തമായ നടപടിയാണ്. സാധാരണ ആദ്യം ഓഫീസിനെ ഓർമ്മിപ്പിച്ച് നോക്കാം.", "An appeal is the stronger step. Usually try a reminder to the office first."],
   check_h: ["ഓരോന്നും തയ്യാറാക്കുമ്പോൾ ടിക്ക് ചെയ്യൂ. ഇത് നിങ്ങളുടെ ഓർമ്മയ്ക്ക് മാത്രമാണ്; ഒന്നും അയയ്ക്കില്ല.", "Tick each one as you get it ready. This is only a reminder for you; nothing is sent."],
+  case_id: ["കേസ് ഐഡി (ഈ ആപ്പിൽ മാത്രം, സർക്കാർ റഫറൻസ് അല്ല)", "Case ID (this app only, not a government reference)"],
+  not_connected: ["ഈ ആപ്പ് കേരള സർക്കാരിന്റെ ഒരു സംവിധാനവുമായും ബന്ധിപ്പിച്ചിട്ടില്ല.", "This app is not connected to any Kerala Government system."],
   or_demo: ["അല്ലെങ്കിൽ ഒരു ഡെമോ പരീക്ഷിക്കൂ (ലോഗിൻ വേണ്ട)", "Or try a demo (no sign-in)"], back_home: ["ആദ്യ പേജിലേക്ക്", "Home"],
   ok: ["ശരി", "OK"], cancel_btn: ["വേണ്ട", "Cancel"], sure_h: ["ഉറപ്പാണോ?", "Are you sure?"], flag_h: ["തെറ്റ് ചൂണ്ടിക്കാട്ടുക", "Flag a mistake"],
   flag_send: ["അയയ്ക്കൂ", "Send"], today_lbl: ["ഇന്ന്", "Today"],
@@ -460,7 +462,7 @@ function renderUI() {
   })));
   if (u.kind !== "letter" && ["ask", "confirm", "letter_offer", "same_person", "letter_review", "letter_change", "classify_confirm", "cards",
        "case_pick", "case_confirm", "check_steps"].includes(view.stage)) box.append(backBtn());
-  if (view.reference) box.append(el("div", { class: "card" }, el("span", { class: "tag" }, t("sim")), " ", t("ref") + ": ", el("b", {}, view.reference)));
+  if (view.reference) box.append(refCard(view.reference));
 }
 /* A pick-list: five at a time. "None of these" shows the next five; the last page ends with "Other". For the local body it first
    asks the district, then lists the places in it. */
@@ -474,6 +476,10 @@ function optionList(u) {
   if (o.other) wrap.append(el("button", { class: "opt other", onclick: say(t("other_opt"), { action: "pick", value: "__other" }) }, t("other_opt")));
   return wrap;
 }
+/* The app's own case ID (APP-LOCAL-...) is not a government reference and is labelled so; a real acknowledgement entered by the person is a "Reference". */
+const isInternalRef = (r) => /^APP-LOCAL-/.test(r || "");
+const refLabel = (r) => t(isInternalRef(r) ? "case_id" : "ref");
+const refCard = (r) => el("div", { class: "card" }, isInternalRef(r) ? el("span", { class: "tag" }, t("sim")) : "", isInternalRef(r) ? " " : "", refLabel(r) + ": ", el("b", {}, r));
 function openEdit(c, onsave) {
   const box = $("#editBox"); box.hidden = false;
   let inp;
@@ -520,7 +526,7 @@ function renderCases() {
         el("span", { class: "status st-" + c.status }, ICON[c.status] + " " + STATUS[c.status][lang === "ml" ? 0 : 1])),
       progress(c),
       c.next ? el("div", { class: "next" + (c.next.needs_you ? " needs" : "") }, (c.next.needs_you ? "🔔 " : "➡ ") + (lang === "ml" ? c.next.ml : c.next.en)) : "",
-      c.reference ? el("div", { class: "note" }, el("span", { class: "tag" }, t("sim")), " " + t("ref") + ": " + c.reference) : "",
+      c.reference ? el("div", { class: "note" }, el("span", { class: "tag" }, t("sim")), " " + refLabel(c.reference) + ": " + c.reference) : "",
       el("ul", { class: "timeline" }, c.events.map(e => el("li", {}, `${shortDate(e.date)}: ${lang === "ml" ? e.note_ml : e.note_en}`))),
       el("div", { class: "case-acts" }, acts),
       (c.actions || []).some(a => a.key === "appeal") ? el("div", { class: "note" }, t("appeal_hint")) : ""));

@@ -51,7 +51,7 @@ Mary, a fisheries-pension holder in Kodungallur, has stopped receiving her pensi
 3. **Notice:** the name check finds that one record uses an initial and the other the full name, explains this in plain words, and offers to
    write to the Fisheries Board.
 4. Say **yes**. It reads the Malayalam letter aloud, line by line, and asks "ഇത് അയയ്ക്കട്ടെ?". Say **ശരി** (or **yes**, **ayyicho**).
-5. The letter is "sent" (simulated) and the reference number is read out character by character.
+5. The letter is "sent" (simulated). The app gives the case its own **case ID** (`APP-LOCAL-…`), shown on screen and labelled as not a government reference. In *Guided* mode you submit on the real portal yourself and enter the acknowledgement number it gives; that is stored exactly as entered and quoted in later letters.
 
 ### 2. Weeks later: the case is chased, not forgotten (card: **Mary**)
 
@@ -114,11 +114,18 @@ a real one-time code). A new 10-digit number starts a new, empty account; the sa
 numbers **9000000001**, **9000000002** and **9000000003** open persistent versions of Mary, Rahul and Lakshmi. **Delete my data** (say it or
 tap it, in ⚙ Settings) erases an account permanently. Logging out wipes the chat and details from the browser, so the next person never sees them.
 
+## Where the rules come from
+
+The government rules the app relies on (who handles a pension, appeal steps and time limits, mustering, grievance and RTI routes, the pension amount) live in one file,
+`backend/policy.json`, not in the code. Each rule records its source, the date of that source and a status (*sourced* or *to be verified*). They were assembled from public
+sources (Government notifications, the Kerala Right to Public Service Act 2025, local-body notices and news reports) and **need official verification before a real launch**; when an
+order changes, the rule is edited in that one file. The app is not connected to any Kerala Government system.
+
 ## What is real, and what is simulated
 
 | Real | Simulated (and labelled in the app) |
 |---|---|
-| Speech in and out, the name check, letters (Malayalam and English), the case timeline, reminders, day-15 follow-up and day-30 appeal logic, the database, privacy controls, printing and WhatsApp sharing | Submission to K-SMART (a made-up reference number, `KSMART-2026-…`) |
+| Speech in and out, the name check, letters (Malayalam and English), the case timeline, reminders, day-15 follow-up and day-30 appeal logic, the database, privacy controls, printing and WhatsApp sharing | Submission to K-SMART (the app never invents a government-looking number; it uses its own `APP-LOCAL-…` case ID) |
 | The Kerala place list (941 grama panchayats, 87 municipalities, 6 corporations) | The family's WhatsApp feed (drawn as a phone) |
 | | The passing of time (the **Move time forward** buttons) |
 | | The SMS sign-in code (any 6 digits) |

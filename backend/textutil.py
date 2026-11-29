@@ -109,7 +109,7 @@ def to_ascii_digits(s: str) -> str:
 
 
 def spoken_ref(ref: str, lang: str = "ml") -> str:
-    """Reference number read character by character, e.g. KSMART-2026-004812."""
+    """A reference number read character by character, e.g. PGRG-00002312-2023."""
     out = []
     for ch in ref:
         if ch.isdigit():
@@ -124,6 +124,7 @@ def spoken_ref(ref: str, lang: str = "ml") -> str:
 # ---------------------------------------------------------------- privacy
 _OTP = re.compile(r"(\botp\b|ഒടിപി|ഒ\.?ടി\.?പി|password|pass\s?word|പാസ്‌?വേഡ്|പാസ്‌?വേർഡ്|\bpin\b|പിൻ നമ്പർ|\bcvv\b)", re.I)
 _LONG_DIGITS = re.compile(r"(?<!\d)(?:\d[\s-]?){11}\d(?!\d)")
+_OFFICIAL_REF = re.compile(r"\b[A-Za-z]{3,6}-\d{4,}(?:-\d{2,6})?\b")
 
 
 def sanitize(text: str) -> tuple[str, list[str]]:
@@ -140,7 +141,10 @@ def sanitize(text: str) -> tuple[str, list[str]]:
         warnings.append("aadhaar")
         return "XXXX XXXX " + digits[-4:]
 
+    kept: list[str] = []                       # an official reference such as PGRG-00002312-2023 has 12 digits too: it is not an Aadhaar number
+    t = _OFFICIAL_REF.sub(lambda m: (kept.append(m.group(0)), f"\x00{len(kept) - 1}\x00")[1], t)
     t = _LONG_DIGITS.sub(mask, t)
+    t = re.sub(r"\x00(\d+)\x00", lambda m: kept[int(m.group(1))], t)
     return t.strip(), warnings
 
 

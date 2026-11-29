@@ -37,7 +37,7 @@ def test_check_order_first_flag_is_initial():
 
 def test_words_and_privacy():
     assert ml_date(date(2026, 11, 23)) == "രണ്ടായിരത്തി ഇരുപത്തിയാറ് നവംബർ ഇരുപത്തിമൂന്ന്"
-    assert spoken_ref("KSMART-2026-004812").endswith("പൂജ്യം പൂജ്യം നാല് എട്ട് ഒന്ന് രണ്ട്")
+    assert spoken_ref("PGRG-00002312-2023").endswith("രണ്ട് പൂജ്യം രണ്ട് മൂന്ന്") and spoken_ref("KSMART-2026-004812").endswith("പൂജ്യം പൂജ്യം നാല് എട്ട് ഒന്ന് രണ്ട്")
     assert sanitize("1234 5678 9012")[0] == "XXXX XXXX 9012"
     assert sanitize("OTP 4321")[0] == ""
     assert yes_no("ശരിയല്ല") == "no" and yes_no("Suresh") is None

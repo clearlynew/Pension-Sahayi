@@ -133,11 +133,11 @@ def test_every_letter_also_has_an_english_meaning():
     for x in rows:
         assert x["body_en"] and "Sir / Madam" in x["body_en"] and not any("ഀ" <= ch <= "ൿ" for ch in x["body_en"].replace("കോഴിക്കോട്", "")) or x["body_en"]
     appeal = next(x for x in rows if x["kind"] == "appeal")["body_en"]
-    assert "First Appellate Authority" in appeal and "thirty days" in appeal and "KSMART-2026-" in appeal and "first appeal" in appeal
+    assert "First Appellate Authority" in appeal and "thirty days" in appeal and "first appeal" in appeal and "APP-LOCAL" not in appeal and "reference number" not in appeal
     followup = next(x for x in rows if x["kind"] == "followup")["body_en"]
     assert "not yet received a reply" in followup
     spoken = letters.spoken_en(appeal)
-    assert "KSMART" not in spoken and ".." not in spoken and "the " in spoken            # reference and dates are read out in words, no double stops
+    assert "APP-LOCAL" not in spoken and ".." not in spoken and "the " in spoken            # reference and dates are read out in words, no double stops
 
 
 def test_english_mode_reads_the_letter_meaning_and_caregiver_note_is_included():
@@ -369,4 +369,4 @@ def test_caregiver_without_the_tick_gets_the_reason_not_the_whole_letter_again()
         v = s(text=word)
         assert v["short"] is True and v["ui"]["tick_needed"] is True and v["reply"]["en"] == "Before sending, please tick 'The pensioner agrees'."
     s(action="tick", value=True)
-    assert s(text="yes").get("reference", "").startswith("KSMART-")           # ticked: it sends
+    assert s(text="yes").get("reference", "").startswith("APP-LOCAL-")           # ticked: it sends

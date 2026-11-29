@@ -18,7 +18,7 @@ import uuid
 from dataclasses import asdict
 from datetime import date, timedelta
 
-from . import db, edits, letters, llm, mismatch, phrasebook, places
+from . import db, edits, letters, llm, mismatch, phrasebook, places, policy
 from . import textutil as tu
 
 # ------------------------------------------------------------------ constants
@@ -333,8 +333,8 @@ def parse_field(S, f: Field, text: str, spelled: bool = False):
         dmap = {w: str(i) for i, w in enumerate(tu.DIGITS_ML)}
         dmap.update({w: str(i) for i, w in enumerate(tu.DIGITS_EN)})
         joined = "".join(dmap.get(w.lower(), w) for w in words)
-        joined = re.sub(r"[^A-Za-z0-9-]", "", joined).upper()
-        if len(joined) >= 5 and sum(ch.isdigit() for ch in joined) >= 4:
+        joined = re.sub(r"[^A-Za-z0-9/\-]", "", joined).upper()          # kept as the portal gave it: letters, digits, dashes and slashes
+        if len(joined) >= 5 and sum(ch.isdigit() for ch in joined) >= 4 and not policy.is_internal_reference(joined):
             return _val(joined, tu.spoken_ref(joined), tu.spoken_ref(joined, "en"))
         return None
     return None
@@ -1569,7 +1569,7 @@ def approve_letter(S: Sess) -> dict:
                   "Okay. Please submit this letter on the K-SMART portal yourself, then tell me the reference number you get.",
                   "ask", {"kind": "ask", "field": "reference", "input": "text", "optional": False,
                           "buttons": [{"value": "later", "ml": "പിന്നീട് പറയാം", "en": "I'll tell you later"}]})
-    ref = db.next_reference(S.c, S.today().year)  # == POST /mock/ksmart/submit
+    ref = db.next_reference(S.c)        # the app's own case ID: this simulated send produces no government reference
     return finalize(S, ref)
 
 
@@ -1581,18 +1581,21 @@ def finalize(S: Sess, ref: str) -> dict:
     db.update(S.c, "letters", lid, status="sent", reference=ref, sent_day=S.off)
     case = db.row(S.c, "SELECT * FROM cases WHERE id=?", cid)
     kind = L["kind"]
+    official = not policy.is_internal_reference(ref)
     spoken = (tu.spoken_ref(ref), tu.spoken_ref(ref, "en"))
+    shown = ref if official else ("സിമുലേറ്റഡ്", "simulated")                  # what goes in the timeline: a real reference, or just "simulated"
+    shown_ml, shown_en = (shown, shown) if official else shown
     sub_day = case["submitted_day"] if case["submitted_day"] is not None else S.off
     if kind == "initial":
         db.update(S.c, "cases", cid, reference=ref, submitted_day=S.off)
-        _set_status(S, cid, "Submitted", f"കത്ത് സമർപ്പിച്ചു ({ref})", f"Letter submitted ({ref})")
+        _set_status(S, cid, "Submitted", f"കത്ത് സമർപ്പിച്ചു ({shown_ml})", f"Letter submitted ({shown_en})")
         _set_status(S, cid, "Waiting", "മറുപടിക്കായി കാത്തിരിക്കുന്നു", "Waiting for a reply")
         nxt = S.today() + timedelta(days=15)
         nml, nen = _w(S, nxt)
         tail = (f"{nml}-ന് ഞാൻ വീണ്ടും നോക്കും. അതിനിടയിൽ മറുപടി വന്നാൽ 'മറുപടി വന്നു' എന്ന് പറയൂ.",
                 f"I will check back on {nen}. If a reply comes before that, say 'they replied'.")
     elif kind == "followup":
-        _event(S, cid, "Waiting", f"ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു ({ref})", f"Follow-up sent ({ref})")
+        _event(S, cid, "Waiting", f"ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു ({shown_ml})", f"Follow-up sent ({shown_en})")
         nxt = S.day_date(sub_day + 30)
         nml, nen = _w(S, nxt)
         tail = (f"{nml}-ന് മറുപടി ഇല്ലെങ്കിൽ ഞാൻ അപ്പീൽ കത്ത് നിർദ്ദേശിക്കും.",
@@ -1600,14 +1603,19 @@ def finalize(S: Sess, ref: str) -> dict:
     else:
         lvl = max(L["level"] or 1, 1)
         db.update(S.c, "cases", cid, level=lvl, level_day=S.off, level_proposed=0, replied=0)
-        _set_status(S, cid, "Escalated", f"{letters.ord_ml(lvl)} അപ്പീൽ അയച്ചു ({ref})", f"{letters.ord_en(lvl).capitalize()} appeal sent ({ref})")
+        _set_status(S, cid, "Escalated", f"{letters.ord_ml(lvl)} അപ്പീൽ അയച്ചു ({shown_ml})", f"{letters.ord_en(lvl).capitalize()} appeal sent ({shown_en})")
         tail = ("ആവശ്യം 'അപ്പീൽ നൽകി' എന്ന നിലയിലാണ്. മറുപടി വന്നാൽ 'മറുപടി വന്നു' എന്ന് പറയൂ. മറുപടി ഇല്ലെങ്കിൽ ഇനിയും ഉയർന്ന തലത്തിലേക്ക് അപ്പീൽ നൽകാം.",
                 "The case now shows 'Escalated'. If a reply comes, say 'they replied'. If nothing comes, you can escalate again to the next level.")
     fam = ("മകനെ/മകളെ അറിയിച്ചിട്ടുണ്ട്." if S.family else "", "Your family has been told." if S.family else "")
-    _feed(S, "submitted", f"{S.prof('name')}-ന്റെ കത്ത് അയച്ചു (സിമുലേറ്റഡ്). റഫറൻസ്: {ref}",
-          f"{S.prof('name')}'s letter was sent (simulated). Reference: {ref}", lid)
-    ml = f"കത്ത് അയച്ചു. ഇത് സിമുലേറ്റഡ് ആണ്. റഫറൻസ് നമ്പർ: {spoken[0]}. {tail[0]} {fam[0]}".strip()
-    en = f"The letter is sent. This is simulated. Reference number: {spoken[1]}. {tail[1]} {fam[1]}".strip()
+    if official:
+        _feed(S, "submitted", f"{S.prof('name')}-ന്റെ കത്ത് അയച്ചു. റഫറൻസ്: {ref}", f"{S.prof('name')}'s letter was sent. Reference: {ref}", lid)
+        ml = f"കത്ത് അയച്ചു. റഫറൻസ് നമ്പർ: {spoken[0]}. {tail[0]} {fam[0]}".strip()
+        en = f"The letter is sent. Reference number: {spoken[1]}. {tail[1]} {fam[1]}".strip()
+    else:                                  # simulated send: the app's own case ID, shown on screen, not read out, and not a government reference
+        _feed(S, "submitted", f"{S.prof('name')}-ന്റെ കത്ത് അയച്ചു (സിമുലേറ്റഡ്). കേസ് ഐഡി: {ref}",
+              f"{S.prof('name')}'s letter was sent (simulated). Case ID: {ref}", lid)
+        ml = f"കത്ത് അയച്ചു. ഇത് സിമുലേറ്റഡ് ആണ്; കേസ് ഐഡി സ്ക്രീനിൽ കാണാം, ഇത് സർക്കാർ റഫറൻസ് അല്ല. {tail[0]} {fam[0]}".strip()
+        en = f"The letter is sent. This is simulated; the case ID is on the screen and is not a government reference. {tail[1]} {fam[1]}".strip()
     v = finish(S, (ml, en))
     v["reference"] = ref
     S.ctx["last_view"]["reference"] = ref

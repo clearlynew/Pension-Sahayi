@@ -127,10 +127,13 @@ def update(c, table: str, id_: int | str, **vals) -> None:
               [json.dumps(v) if isinstance(v, (dict, list)) else v for v in vals.values()] + [id_])
 
 
-def next_reference(c, year: int) -> str:
+def next_reference(c, year: int | None = None) -> str:
+    """A new case ID for this app (APP-LOCAL-000123). It is the app's own number, never a Kerala Government reference: a real K-SMART
+    acknowledgement exists only after the person submits on the portal, and is stored exactly as the portal gave it."""
+    from . import policy
     c.execute("UPDATE ref_counter SET n = n + 1")
     n = c.execute("SELECT n FROM ref_counter").fetchone()[0]
-    return f"KSMART-{year}-{n:06d}"
+    return f"{policy.INTERNAL_PREFIX}{n:06d}"
 
 
 def erase_session(c, sid: str, keep_account: bool = False) -> None:

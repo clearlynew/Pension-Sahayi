@@ -96,10 +96,10 @@ def _body(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, 
         p.append(f"ഇത് {val(slots, 'since_when')} മുതൽ തുടരുന്നു.")
         ask = f"ആവശ്യം: {val(slots, 'desired_action')}."
     if kind == "followup" and original:
-        p.insert(0, f"{original['date']} ന് (റഫറൻസ് നമ്പർ {original['reference']}) ഞാൻ നൽകിയ കത്തിന് ഇതുവരെ മറുപടി ലഭിച്ചിട്ടില്ല.")
+        p.insert(0, f"{original['date']} ന്{_ref_ml(original)} ഞാൻ നൽകിയ കത്തിന് ഇതുവരെ മറുപടി ലഭിച്ചിട്ടില്ല.")
     if kind == "appeal" and original:
         what = "അപേക്ഷയിൽ" if level <= 1 else f"{ord_ml(level - 1)} അപ്പീലിൽ"
-        p.insert(0, f"{original['date']} ന് (റഫറൻസ് നമ്പർ {original['reference']}) നൽകിയ {what} മുപ്പത് ദിവസമായിട്ടും "
+        p.insert(0, f"{original['date']} ന്{_ref_ml(original)} നൽകിയ {what} മുപ്പത് ദിവസമായിട്ടും "
                     f"നടപടി ഉണ്ടായിട്ടില്ല. അതിനാൽ ഈ {ord_ml(level)} അപ്പീൽ സമർപ്പിക്കുന്നു.")
         ask = "ദയവായി വിഷയം പുനഃപരിശോധിച്ച് ഉടൻ നടപടി എടുക്കണമെന്ന് അപേക്ഷിക്കുന്നു."
     p.append(ask)
@@ -108,8 +108,26 @@ def _body(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, 
     return "\n".join(p)
 
 
+def _official(original: dict | None) -> str:
+    """The official reference of the earlier letter, only if there is one. The app's own case ID (APP-LOCAL-...) is not a government
+    reference and is never written into a letter."""
+    from . import policy
+    ref = (original or {}).get("reference")
+    return "" if not ref or policy.is_internal_reference(ref) else str(ref)
+
+
+def _ref_ml(original: dict | None) -> str:
+    r = _official(original)
+    return f" (റഫറൻസ് നമ്പർ {r})" if r else ""
+
+
+def _ref_en(original: dict | None) -> str:
+    r = _official(original)
+    return f" (reference number {r})" if r else ""
+
+
 _NUM_DATE = re.compile(r"(\d{1,2}) (" + "|".join(MONTHS_ML) + r") (\d{4})")
-_REF = re.compile(r"KSMART-\d{4}-\d{6}")
+_REF = re.compile(r"\b[A-Z]{3,6}-\d{4,}(?:-\d{2,6})?\b")                    # an official reference such as PGRG-00002312-2023
 
 
 def spoken(body: str) -> str:
@@ -192,10 +210,10 @@ def _body_en(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dic
         p.append(f"This has been going on since {_val_en(slots, 'since_when')}.")
         ask = f"Request: {_val_en(slots, 'desired_action')}."
     if kind == "followup" and original:
-        p.insert(0, f"I have not yet received a reply to the letter I submitted on {original['date']} (reference number {original['reference']}).")
+        p.insert(0, f"I have not yet received a reply to the letter I submitted on {original['date']}{_ref_en(original)}.")
     if kind == "appeal" and original:
         what = "application made" if level <= 1 else f"{ord_en(level - 1)} appeal submitted"
-        p.insert(0, f"No action has been taken in thirty days on the {what} on {original['date']} (reference number {original['reference']}). "
+        p.insert(0, f"No action has been taken in thirty days on the {what} on {original['date']}{_ref_en(original)}. "
                     f"I therefore submit this {ord_en(level)} appeal.")
         ask = "I request you to review the matter and take action at once."
     p.append(ask)

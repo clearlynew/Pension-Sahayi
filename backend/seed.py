@@ -32,7 +32,7 @@ def _case(S: Sess, ctype: str, slots: dict) -> None:
 
 def _send(S: Sess, kind: str, case_id: int | None = None) -> int:
     v = flow.create_letter(S, kind, case_id)
-    flow.finalize(S, db.next_reference(S.c, S.today().year))
+    flow.finalize(S, db.next_reference(S.c))
     return v["ui"]["letter"]["id"]
 
 

@@ -187,6 +187,7 @@ main{max-width:46rem;margin:0 auto;padding:.9rem .9rem 0}
 .logo{color:var(--brand);display:flex;justify-content:center}
 .welcome{background:radial-gradient(1200px 500px at 50% -10%,var(--brand-soft),transparent 70%),var(--bg)}
 .welcome-card{max-width:40rem}
+.fineprint{font-size:.72rem;opacity:.8;margin-top:.2rem}
 .or{display:flex;align-items:center;gap:.8rem;color:var(--muted);font-size:.85rem;margin:.2rem 0}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .persona-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
