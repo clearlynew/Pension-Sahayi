@@ -61,7 +61,7 @@ def _build(S: Sess, who: str) -> None:
         _profile(S, "caregiver", "Kunjamma", "Thrissur")
         _day(S, -6)
         _case(S, "mustering_due", {"akshaya_reach": _val("no", "ഇല്ല, എത്താൻ കഴിയില്ല", "No, I cannot")})
-        flow.act_mustering(S)
+        _send(S, "initial")                       # cannot reach the centre: the home-mustering request to the Secretary
         _day(S, -2)
         _case(S, "complaint", {"office": _val("Thrissur Corporation pension section", "തൃശ്ശൂർ കോർപ്പറേഷൻ പെൻഷൻ വിഭാഗം",
                                               "Thrissur Corporation pension section"),

@@ -1,0 +1,82 @@
+"""Step 4: mustering, doorstep delivery, the income certificate, the status check and the name-mismatch advice."""
+from tests.test_flow import Chat, client, onboard
+
+
+def test_a_stopped_pension_starts_with_the_funding_delay_and_the_portal_check():
+    c = Chat(); onboard(c)
+    c.say("my pension stopped")
+    en = c.view["reply"]["en"]
+    assert "funding delays" in en and "portal" in en and "Welfare Fund Board" in en
+    c.say(None, action="pick", value="old_age") if c.view["ui"].get("options") else None
+    assert "funding delays" not in c.view["reply"]["en"]                     # said once, not at every question
+
+
+def test_a_name_mismatch_comes_with_the_real_way_to_fix_it():
+    c = Chat(); onboard(c)
+    c.say("my pension stopped")
+    c.say(None, action="pick", value="old_age")
+    c.say("K. Mary Joseph"); c.say("yes"); c.say("Kunjumol Mary Joseph"); c.say("yes")
+    while c.stage in ("ask", "confirm"):
+        c.say("yes") if c.stage == "confirm" else c.say("skip" if c.view["ui"].get("optional") else "two months ago")
+    assert c.stage in ("letter_offer", "same_person")
+    if c.stage == "letter_offer":
+        assert "First correct the Aadhaar" in c.view["reply"]["en"]
+
+
+def test_fisheries_name_mismatch_says_to_go_to_the_fisheries_office():
+    c = Chat(); onboard(c)
+    c.say("my pension stopped")
+    c.say(None, action="pick", value="fisheries")
+    c.say("K. Mary"); c.say("yes"); c.say("Kunjumol Mary"); c.say("yes")
+    while c.stage in ("ask", "confirm"):
+        c.say("yes") if c.stage == "confirm" else c.say("skip" if c.view["ui"].get("optional") else "two months ago")
+    assert c.stage == "letter_offer" and "nearest Fisheries Department office in person" in c.view["reply"]["en"]
+
+
+def test_mustering_at_home_writes_to_the_secretary_and_names_the_fee_and_the_drive():
+    c = Chat(); onboard(c)
+    c.say("മസ്റ്ററിംഗ് വേണം"); c.say("ഇല്ല"); c.say("yes")
+    L = c.view["ui"]["letter"]
+    assert "Secretary" in L["body_en"] and "mustering to be done at my home through an Akshaya centre" in L["body_en"]
+    assert "Request for pension mustering at home" in L["body_en"] and L["body"].count("\n") > 5
+    c.say("yes")
+    assert "₹50" in c.view["reply"]["en"] and "Akshaya" in c.view["reply"]["en"]
+    assert any("home mustering" in r["text_en"] for r in c.snap["reminders"])
+
+
+def test_mustering_at_the_centre_gives_the_usual_fee_and_the_2026_drive():
+    c = Chat(); onboard(c)
+    c.say("മസ്റ്ററിംഗ് വേണം"); c.say("അതെ"); c.say("yes")
+    en = c.view["reply"]["en"]
+    assert "₹30" in en and "fingerprint" in en and "thirty-first of October" in en and "ended" in en      # the test clock is after the drive
+
+
+def test_doorstep_delivery_explains_the_order_and_the_bedridden_exemption():
+    c = Chat(); onboard(c)
+    c.say("doorstep delivery ended")
+    c.say("അതെ"); c.say("yes")                                         # linked to Aadhaar
+    c.say("yes"); c.say("yes")                                         # completely bedridden
+    en = c.view["reply"]["en"]
+    assert "twenty-seventh of July" in en and "completely bedridden" in en and "pension section" in en
+    acts = [a["en"] for a in c.snap["cases"][0]["actions"]]
+    assert "Pension reaching my bank account" in acts and "Bedridden exemption arranged" in acts and "Doorstep delivery restarted" not in acts
+
+
+def test_the_income_certificate_comes_with_the_steps_to_do_it():
+    c = Chat(); onboard(c)
+    c.say("I need an income certificate deadline")
+    c.say(None, action="pick", value="income") if c.view["ui"].get("options") else c.say("income certificate")
+    if c.stage == "confirm":
+        c.say("yes")
+    c.say("15 December 2026"); c.say("yes")
+    en = c.view["reply"]["en"]
+    assert "Village Office" in en and "Akshaya" in en and "Pension Thirachil" in en and "31 December 2019" in en and "arrears" in en
+    assert len(c.view["ui"]["checklist"]) == 3
+
+
+def test_the_status_check_has_the_five_portal_steps():
+    from backend import flow
+    assert len(flow.CHECK_STEPS) == 5
+    joined = " ".join(en for _, en in flow.CHECK_STEPS)
+    assert "Pension Thirachil" in joined and "Aadhaar number" in joined and "code" in joined and "Search" in joined
+    assert "type it on the portal only" in joined

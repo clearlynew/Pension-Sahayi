@@ -35,7 +35,8 @@ DONE_HOW = {
     "pension_stopped": [("received", "പെൻഷൻ കിട്ടി", "Pension received")],
     "pension_check": [("received", "പെൻഷൻ കിട്ടി", "Pension received")],
     "mustering_due": [("mustered", "മസ്റ്ററിംഗ് കഴിഞ്ഞു", "Mustering done")],
-    "doorstep_ended": [("restarted", "വീട്ടിൽ വിതരണം വീണ്ടും തുടങ്ങി", "Doorstep delivery restarted")],
+    "doorstep_ended": [("received", "പെൻഷൻ ബാങ്ക് അക്കൗണ്ടിൽ കിട്ടി", "Pension reaching my bank account"),
+                       ("bedridden", "കിടപ്പിലായവർക്കുള്ള ഇളവ് ശരിയായി", "Bedridden exemption arranged")],
     "document_due": [("submitted", "രേഖ സമർപ്പിച്ചു", "Document submitted")],
     "complaint": [("fixed", "പ്രശ്നം പരിഹരിച്ചു", "Problem fixed")],
 }
@@ -66,7 +67,7 @@ PLANS = {
     "pension_stopped": ["pension_type", "aadhaar_name", "passbook_name", "month_stopped", "dob_aadhaar", "dob_passbook",
                         "@mismatch"],
     "mustering_due": ["akshaya_reach", "@mustering"],
-    "doorstep_ended": ["aadhaar_linked", "@doorstep"],
+    "doorstep_ended": ["aadhaar_linked", "bedridden", "@doorstep"],
     "document_due": ["document", "deadline", "@document"],
     "pension_check": ["@check"],
     "complaint": ["office", "issue", "since_when", "desired_action", "@complaint_letter"],
@@ -144,6 +145,9 @@ FIELDS: dict[str, Field] = {f.id: f for f in [
            "Does your pension reach a bank account linked to Aadhaar?"),
           [_c("unsure", "അറിയില്ല", "Not sure", [r"അറിയില്ല", r"not sure", r"don'?t know", r"ഉറപ്പില്ല", r"arriyilla"]),
            _c("yes", "അതെ, എത്തുന്നുണ്ട്", "Yes, it reaches", "@yes"), _c("no", "ഇല്ല, എത്തുന്നില്ല", "No, it does not", "@no")]),
+    Field("bedridden", "case", "choice", ("പൂർണ്ണമായും കിടപ്പിലാണ്", "Completely bedridden"),
+          ("പെൻഷൻ വാങ്ങുന്ന ആൾ പൂർണ്ണമായും കിടപ്പിലാണോ?", "Is the pensioner completely bedridden?"),
+          [_c("yes", "അതെ, കിടപ്പിലാണ്", "Yes, bedridden", "@yes"), _c("no", "അല്ല", "No", "@no")]),
     Field("document", "case", "text", ("രേഖ", "Document"),
           ("ഏത് രേഖയാണ് സമർപ്പിക്കേണ്ടത്? ഉദാഹരണം: വരുമാന സർട്ടിഫിക്കറ്റ്.",
            "Which document is due? For example an income certificate.")),
@@ -184,6 +188,8 @@ HINTS = {
     "dob_passbook": ("ജനനത്തീയതി രണ്ട് രേഖയിലും ഒന്നാണോ എന്ന് നോക്കാനാണ്. അറിയില്ലെങ്കിൽ 'അറിയില്ല' എന്ന് പറഞ്ഞാൽ മതി.", "It helps me check that the birth date matches on both records. Say 'don't know' to skip."),
     "akshaya_reach": ("അക്ഷയ കേന്ദ്രത്തിൽ നേരിട്ട് പോകാൻ കഴിയുമോ എന്നാണ് ചോദ്യം. കഴിയില്ലെങ്കിൽ വീട്ടിൽ വന്ന് ചെയ്യാൻ ഞാൻ അപേക്ഷിക്കാം.", "I am asking whether you can go to the Akshaya centre. If not, I can request a home visit."),
     "aadhaar_linked": ("പെൻഷൻ പണം ആധാറുമായി ബന്ധിപ്പിച്ച ബാങ്ക് അക്കൗണ്ടിലേക്കാണോ വരുന്നത് എന്നാണ് ചോദ്യം. അറിയില്ലെങ്കിൽ അങ്ങനെ പറയാം.", "I am asking whether the pension money goes to a bank account linked to Aadhaar. You can say you are not sure."),
+    "bedridden": ("ഒട്ടും എഴുന്നേറ്റ് നടക്കാൻ കഴിയാത്ത, പൂർണ്ണമായും കിടപ്പിലായ ആളാണോ എന്നാണ് ചോദ്യം. അങ്ങനെയുള്ളവർക്ക് മാത്രമാണ് വീട്ടിലെത്തിച്ചുള്ള പെൻഷൻ തുടരുന്നത്.",
+                  "I am asking whether the person is completely bedridden. Only such people still get the pension delivered at home."),
     "document": ("സമർപ്പിക്കാനുള്ള രേഖയുടെ പേര് പറയൂ, ഉദാഹരണത്തിന് വരുമാന സർട്ടിഫിക്കറ്റ്.", "Tell me the name of the document, for example an income certificate."),
     "deadline": ("രേഖ സമർപ്പിക്കേണ്ട അവസാന തീയതി പറയൂ, ഉദാഹരണത്തിന് '15 ഡിസംബർ'.", "Tell me the last date to submit it, for example '15 December'."),
     "office": ("ഏത് ഓഫീസിനെക്കുറിച്ചാണ് പരാതി എന്ന് പറയൂ, ഉദാഹരണത്തിന് പഞ്ചായത്ത് ഓഫീസ്.", "Tell me which office the complaint is about, for example the panchayat office."),
@@ -893,6 +899,12 @@ def end_detour(S: Sess) -> dict:
     return _v(S, "ശരി, മാറ്റി. " + lv["reply"]["ml"], "Changed. " + lv["reply"]["en"], stage, lv["ui"])
 
 
+STOPPED_INTRO = ("പെൻഷൻ മുടങ്ങുന്നത് പലപ്പോഴും സംസ്ഥാനത്താകെയുള്ള ഫണ്ട് താമസം കൊണ്ടാകാം, അതിനാൽ ആദ്യം പോർട്ടലിൽ നോക്കുന്നത് നല്ലതാണ് ('പെൻഷൻ വന്നോ?' എന്ന് പറഞ്ഞാൽ ഞാൻ കാണിച്ചുതരാം). "
+                 "ഫിഷറീസ് പോലുള്ള ക്ഷേമനിധി ബോർഡ് പെൻഷനുകൾക്ക് സ്വന്തം നിയമങ്ങളാണ്, അതിനാൽ ഏത് പെൻഷനാണെന്ന് ചോദിക്കുന്നു.",
+                 "Pensions often stop because of statewide funding delays, so it helps to check the portal first (say 'Has my pension come?' and I will show you how). "
+                 "Welfare Fund Board pensions such as fisheries have their own rules, so I will ask which pension it is.")
+
+
 def advance(S: Sess) -> dict:
     plan = S.ctx["plan"]
     while plan:
@@ -906,6 +918,9 @@ def advance(S: Sess) -> dict:
             continue
         if f.scope == "case" and S.ctx["case"]["slots"].get(sid):
             continue
+        if sid == "pension_type" and S.ctx["case"].get("type") == "pension_stopped" and not S.ctx["case"].get("intro"):
+            S.ctx["case"]["intro"] = True                  # said once, before the first question of a stopped-pension case
+            return ask_field(S, sid, STOPPED_INTRO)
         return ask_field(S, sid)
     return finish(S, ("", ""))
 
@@ -1248,6 +1263,15 @@ def _office_short(S: Sess) -> tuple[str, str]:
     return f"{lb} സെക്രട്ടറിക്ക്", f"the Secretary of {lb}"
 
 
+def _fix_steps(S: Sess) -> tuple[str, str]:
+    """How a name that differs between Aadhaar and the records is really put right: Aadhaar first, then the bank; for fisheries, in person at the Fisheries office."""
+    if (S.ctx["case"]["slots"].get("pension_type") or {}).get("v") == "fisheries":
+        return ("തിരുത്തിയ ആധാർ കാർഡും പെൻഷൻ പാസ്ബുക്കുമായി അടുത്തുള്ള ഫിഷറീസ് ഡിപ്പാർട്ട്മെന്റ് ഓഫീസിൽ നേരിട്ട് പോകൂ.",
+                "Take the corrected Aadhaar card and the pension passbook to the nearest Fisheries Department office in person.")
+    return ("ആദ്യം ആധാർ എൻറോൾമെന്റ്/അപ്ഡേറ്റ് കേന്ദ്രത്തിൽ ആധാർ തിരുത്തണം, അതിനുശേഷം ബാങ്ക് രേഖയും.",
+            "First correct the Aadhaar at an enrolment or update centre, then the bank record.")
+
+
 def mismatch_view(S: Sess, prefix: tuple | None = None) -> dict:
     flags = S.ctx["case"]["flags"]
     o = _office_short(S)
@@ -1257,8 +1281,9 @@ def mismatch_view(S: Sess, prefix: tuple | None = None) -> dict:
         stage = "same_person"
     elif flags:
         f = flags[0]
-        ml = f"{f['ml']} {f['fix_ml']} {o[0]} കത്തെഴുതട്ടെ?"
-        en = f"{f['en']} {f['fix_en']} Shall I write to {o[1]}?"
+        how = _fix_steps(S)
+        ml = f"{f['ml']} {f['fix_ml']} {how[0]} {o[0]} കത്തെഴുതട്ടെ?"
+        en = f"{f['en']} {f['fix_en']} {how[1]} Shall I write to {o[1]}?"
         stage = "letter_offer"
     else:
         ml = f"രണ്ട് രേഖയിലെയും പേരുകൾ ഒത്തുപോകുന്നു, അതിനാൽ വേറെ കാരണമുണ്ടാകാം. {o[0]} കത്തെഴുതി കാരണം ചോദിക്കട്ടെ?"
@@ -1564,7 +1589,8 @@ def commit_letter_field(S: Sess, fid: str, val: dict) -> dict:
 def approve_letter(S: Sess) -> dict:
     lid = S.ctx["letter_id"]
     db.update(S.c, "letters", lid, status="approved")
-    if S.mode == "guided":
+    ctype = S.ctx["case"]["type"] if S.ctx.get("case") else ""
+    if S.mode == "guided" and ctype in ("pension_stopped", "complaint"):
         S.ctx.update(cur="reference", cand=None, fails=0)
         return _v(S, "ശരി. ഈ കത്ത് K-SMART പോർട്ടലിൽ നിങ്ങൾ സമർപ്പിക്കൂ. അവിടെ നിന്ന് കിട്ടിയ റഫറൻസ് നമ്പർ പറയൂ.",
                   "Okay. Please submit this letter on the K-SMART portal yourself, then tell me the reference number you get.",
@@ -1587,7 +1613,17 @@ def finalize(S: Sess, ref: str) -> dict:
     shown = ref if official else ("സിമുലേറ്റഡ്", "simulated")                  # what goes in the timeline: a real reference, or just "simulated"
     shown_ml, shown_en = (shown, shown) if official else shown
     sub_day = case["submitted_day"] if case["submitted_day"] is not None else S.off
-    if kind == "initial":
+    if kind == "initial" and case["type"] == "mustering_due":       # a request to arrange mustering at home: not chased with appeals
+        db.update(S.c, "cases", cid, reference=ref, submitted_day=S.off)
+        _set_status(S, cid, "Submitted", f"അപേക്ഷ സമർപ്പിച്ചു ({shown_ml})", f"Request submitted ({shown_en})")
+        _set_status(S, cid, "Waiting", "സെക്രട്ടറിയുടെ സ്ഥിരീകരണത്തിനായി കാത്തിരിക്കുന്നു", "Waiting for the Secretary to verify")
+        due = S.off + 7
+        _reminder(S, cid, due, "വീട്ടിലെ മസ്റ്ററിംഗ് ക്രമീകരിച്ചോ എന്ന് ചോദിക്കാൻ സമയമായി.", "Time to ask whether home mustering has been arranged.")
+        nml, nen = _w(S, S.day_date(due))
+        fee = policy.value("home_mustering", "home_fee_inr")
+        tail = (f"ഇനി അക്ഷയ കേന്ദ്രത്തിൽ ചെന്ന് വീട്ടിലെ മസ്റ്ററിംഗിന് ബുക്ക് ചെയ്യൂ. വീട്ടിലെ മസ്റ്ററിംഗിന് ₹{tu.ml_number(fee)} ആണ് ഫീസ്. {nml}-ന് ഞാൻ വീണ്ടും ചോദിക്കും.",
+                f"Next, go to an Akshaya centre and book the home mustering. The fee for home mustering is ₹{fee}. I will check back on {nen}.")
+    elif kind == "initial":
         db.update(S.c, "cases", cid, reference=ref, submitted_day=S.off)
         _set_status(S, cid, "Submitted", f"കത്ത് സമർപ്പിച്ചു ({shown_ml})", f"Letter submitted ({shown_en})")
         _set_status(S, cid, "Waiting", "മറുപടിക്കായി കാത്തിരിക്കുന്നു", "Waiting for a reply")
@@ -1643,26 +1679,52 @@ def _save_request(S: Sess, status="Submitted") -> int:
     return cid
 
 
+def _mustering_drive(S: Sess) -> tuple[str, str]:
+    """What to say about the 2026 mustering drive, from today's date."""
+    end = date.fromisoformat(policy.value("mustering_2026", "end"))
+    nml, nen = _w(S, end)
+    if S.today() <= end:
+        return f"ഈ വർഷത്തെ മസ്റ്ററിംഗ് {nml} വരെയാണ്.", f"This year's mustering runs until {nen}."
+    return (f"ഈ വർഷത്തെ മസ്റ്ററിംഗ് {nml}-ന് അവസാനിച്ചു. കഴിഞ്ഞിട്ടില്ലെങ്കിൽ ഇനി എന്ത് ചെയ്യണമെന്ന് നിങ്ങളുടെ പെൻഷൻ വിഭാഗത്തോടോ അക്ഷയ കേന്ദ്രത്തോടോ ചോദിക്കൂ.",
+            f"This year's mustering ended on {nen}. If yours is not done, ask your pension section or Akshaya centre what to do now.")
+
+
 def act_mustering(S: Sess) -> dict:
     yes = S.ctx["case"]["slots"]["akshaya_reach"]["v"] == "yes"
+    if not yes:                      # cannot reach the centre: a request to the Secretary to verify eligibility and arrange mustering at home
+        return create_letter(S, "initial")
     cid = _save_request(S)
     due = S.off + 7
     d = S.day_date(due)
     _reminder(S, cid, due, "മസ്റ്ററിംഗ് കഴിഞ്ഞോ എന്ന് ചോദിക്കാൻ സമയമായി.", "Time to ask whether mustering is done.")
-    what = ("അക്ഷയ കേന്ദ്രത്തിലെ മസ്റ്ററിംഗ് സ്ലോട്ടിനുള്ള അപേക്ഷ", "the Akshaya centre mustering slot request") if yes else (
-        "വീട്ടിൽ വന്നുള്ള മസ്റ്ററിംഗിനുള്ള അപേക്ഷ", "the home-visit mustering request")
-    _feed(S, "submitted", f"{S.prof('name')}-ന്റെ {what[0]} സമർപ്പിച്ചു (സിമുലേറ്റഡ്).",
-          f"{S.prof('name')}'s {what[1]} was submitted (simulated).")
+    fee = policy.value("home_mustering", "normal_fee_inr")
+    _feed(S, "submitted", f"{S.prof('name')}-ന്റെ അക്ഷയ കേന്ദ്രത്തിലെ മസ്റ്ററിംഗ് സ്ലോട്ടിനുള്ള അപേക്ഷ സമർപ്പിച്ചു (സിമുലേറ്റഡ്).",
+          f"{S.prof('name')}'s Akshaya centre mustering slot request was submitted (simulated).")
     nml, nen = _w(S, d)
-    return finish(S, (f"{what[0]} സേവ് ചെയ്തു. ഇത് സിമുലേറ്റഡ് ആണ്. ഏഴ് ദിവസം കഴിഞ്ഞ് {nml}-ന് ഞാൻ വീണ്ടും ചോദിക്കും.",
-                      f"I saved {what[1]}. This is simulated. I will check back with you on {nen}."))
+    dr = _mustering_drive(S)
+    return finish(S, (f"അക്ഷയ കേന്ദ്രത്തിൽ ആധാറും ഫോണുമായി പോയാൽ വിരലടയാളം കൊണ്ട് മസ്റ്ററിംഗ് ചെയ്യാം. സാധാരണ ഫീസ് ₹{tu.ml_number(fee)} ആണ്. {dr[0]} "
+                      f"ഏഴ് ദിവസം കഴിഞ്ഞ് {nml}-ന് ഞാൻ വീണ്ടും ചോദിക്കും.",
+                      f"Take your Aadhaar and phone to an Akshaya centre; mustering is done with your fingerprint. The usual fee is ₹{fee}. {dr[1]} "
+                      f"I will check back with you on {nen}."))
 
 
 def act_doorstep(S: Sess) -> dict:
-    ans = S.ctx["case"]["slots"]["aadhaar_linked"]["v"]
-    if ans == "yes":
-        return finish(S, ("നന്നായി, ഇപ്പോൾ ഒന്നും ചെയ്യേണ്ടതില്ല. പെൻഷൻ എത്താതായാൽ എപ്പോൾ വേണമെങ്കിലും എന്നോട് പറയൂ.",
-                          "Good, nothing to do right now. If the pension stops arriving, tell me at any time."))
+    sl = S.ctx["case"]["slots"]
+    linked, bed = sl["aadhaar_linked"]["v"], sl["bedridden"]["v"] == "yes"
+    end = date.fromisoformat(policy.value("doorstep_delivery", "ended"))
+    eml, een = _w(S, end)
+    why = (f"{eml}-ലെ ഉത്തരവ് പ്രകാരം വീട്ടിലെത്തിച്ചുള്ള പെൻഷൻ വിതരണം നിർത്തി; ഇപ്പോൾ പെൻഷൻ ആധാറുമായി ബന്ധിപ്പിച്ച ബാങ്ക് അക്കൗണ്ടിലേക്കാണ് വരുന്നത്. പൂർണ്ണമായും കിടപ്പിലായവർക്ക് മാത്രമാണ് ഇളവ്.",
+           f"By the order of {een}, doorstep delivery of the pension has ended; the pension now goes to the Aadhaar-linked bank account. Only people who are completely bedridden are exempt.")
+    if bed:                          # the exemption: the pension section decides and says what it needs
+        cid = _save_request(S)
+        due = S.off + 7
+        _reminder(S, cid, due, "ഇളവിനെക്കുറിച്ച് പെൻഷൻ വിഭാഗത്തിൽ ചോദിക്കാൻ സമയമായി.", "Time to ask the pension section about the exemption.")
+        nml, nen = _w(S, S.day_date(due))
+        return finish(S, (f"{why[0]} കിടപ്പിലായ ആൾക്കുള്ള ഇളവ് കിട്ടുമോ എന്നും എന്ത് രേഖ വേണമെന്നും നിങ്ങളുടെ പഞ്ചായത്ത്/നഗരസഭ/കോർപ്പറേഷനിലെ പെൻഷൻ വിഭാഗത്തോട് ചോദിക്കൂ. {nml}-ന് ഞാൻ വീണ്ടും ചോദിക്കും.",
+                          f"{why[1]} Ask the pension section of your Panchayat, Municipality or Corporation whether you qualify for the bedridden exemption and what document they need. I will check back on {nen}."))
+    if linked == "yes":
+        return finish(S, (f"{why[0]} നിങ്ങളുടെ അക്കൗണ്ട് ആധാറുമായി ബന്ധിപ്പിച്ചതിനാൽ പെൻഷൻ ബാങ്കിൽ വരും. വന്നില്ലെങ്കിൽ 'പെൻഷൻ വന്നോ?' എന്ന് ചോദിക്കൂ.",
+                          f"{why[1]} Your account is linked to Aadhaar, so the pension will reach your bank. If it does not, ask 'Has my pension come?'."))
     cid = _save_request(S)
     due = S.off + 7
     _reminder(S, cid, due, "ബാങ്ക് ശാഖയിൽ പോകാൻ സമയമായി: ആധാറും പാസ്ബുക്കും ഫോണും കൊണ്ടുപോകൂ.",
@@ -1674,9 +1736,9 @@ def act_doorstep(S: Sess) -> dict:
              {"ml": "ബാങ്ക് ശാഖയിൽ പോകൽ", "en": "Visit the bank branch"}]
     _feed(S, "submitted", f"{S.prof('name')}-ന് ബാങ്ക് സന്ദർശന ഓർമ്മപ്പെടുത്തൽ സെറ്റ് ചെയ്തു ({nml}).",
           f"A bank visit reminder was set for {S.prof('name')} ({nen}).")
-    ml = ("ഇതിന് ഈ നാല് കാര്യങ്ങൾ വേണം: ആധാർ കാർഡ്, ബാങ്ക് പാസ്ബുക്ക്, ബാങ്കുമായി ബന്ധിപ്പിച്ച മൊബൈൽ ഫോൺ, പിന്നെ ബാങ്ക് ശാഖയിലേക്കുള്ള യാത്ര. "
+    ml = (f"{why[0]} അതിനാൽ അക്കൗണ്ട് ആധാറുമായി ബന്ധിപ്പിക്കണം. ഇതിന് ഈ നാല് കാര്യങ്ങൾ വേണം: ആധാർ കാർഡ്, ബാങ്ക് പാസ്ബുക്ക്, ബാങ്കുമായി ബന്ധിപ്പിച്ച മൊബൈൽ ഫോൺ, പിന്നെ ബാങ്ക് ശാഖയിലേക്കുള്ള യാത്ര. "
           f"ഏഴ് ദിവസം കഴിഞ്ഞ് {nml}-ന് ഞാൻ ബാങ്കിൽ പോകാൻ ഓർമ്മിപ്പിക്കും.")
-    en = (f"You need four things: Aadhaar card, bank passbook, the bank-linked mobile phone, and a visit to the bank branch. "
+    en = (f"{why[1]} So the account must be linked to Aadhaar. You need four things: Aadhaar card, bank passbook, the bank-linked mobile phone, and a visit to the bank branch. "
           f"I will remind you to go on {nen}.")
     v = finish(S, (ml, en))
     v["ui"] = {"kind": "idle", "checklist": items}
@@ -1699,6 +1761,23 @@ def act_document(S: Sess) -> dict:
             made.append((n, d))
     _feed(S, "submitted", f"{S.prof('name')}-ന് {doc} സമർപ്പിക്കാനുള്ള ഓർമ്മപ്പെടുത്തൽ സെറ്റ് ചെയ്തു.",
           f"Reminders set for {S.prof('name')} to submit {sl['document']['en']}.")
+    if (sl["document"].get("v") == "income"):         # the income certificate pensioners were asked for: how it is really done
+        steps_ml = ("ആദ്യം വില്ലേജ് ഓഫീസിൽ നിന്ന് വരുമാന സർട്ടിഫിക്കറ്റ് വാങ്ങൂ. എന്നിട്ട് അക്ഷയ കേന്ദ്രം വഴി സമർപ്പിക്കൂ. "
+                    "പിന്നെ welfarepension.lsgkerala.gov.in-ൽ 'Pension Thirachil' നോക്കി സമർപ്പിച്ചത് കാണുന്നുണ്ടോ എന്ന് ഉറപ്പാക്കൂ. ")
+        steps_en = ("First get the income certificate from the Village Office. Then submit it through an Akshaya centre. "
+                    "Then check on welfarepension.lsgkerala.gov.in, under 'Pension Thirachil', that it shows as submitted. ")
+        who_ml = "2019 ഡിസംബർ 31-നോ അതിനു മുമ്പോ പെൻഷൻ പട്ടികയിൽ ഉണ്ടായിരുന്ന, വരുമാന സർട്ടിഫിക്കറ്റ് ഇല്ലാത്തവരോടാണ് ഇത് ചോദിച്ചത്. "
+        who_en = "This was asked from pensioners who were on the list by 31 December 2019 and had no income certificate on record. "
+        late_ml = "പെൻഷൻ ഇതിനകം മുടങ്ങിയെങ്കിൽ 'പെൻഷൻ മുടങ്ങി' എന്ന് പറയൂ; പുനഃസ്ഥാപിക്കാനും അർഹമായ കുടിശ്ശിക പരിഗണിക്കാനും ഞാൻ സെക്രട്ടറിക്ക് കത്തെഴുതാം."
+        late_en = "If the pension has already stopped, say 'my pension stopped' and I will write to the Secretary to restore it and consider any arrears due."
+        rem_ml = (" " + " ".join(f"{tu.ml_number(n)} ദിവസം മുമ്പ്, {tu.ml_date(d)}-ന് ഞാൻ ഓർമ്മിപ്പിക്കും." for n, d in made)) if made else ""
+        rem_en = (" " + " ".join(f"I will remind you {n} days before, on {tu.en_date(d)}." for n, d in made)) if made else ""
+        v = finish(S, (who_ml + steps_ml + late_ml + rem_ml, who_en + steps_en + late_en + rem_en))
+        v["ui"] = {"kind": "idle", "checklist": [{"ml": "വില്ലേജ് ഓഫീസിൽ നിന്ന് വരുമാന സർട്ടിഫിക്കറ്റ്", "en": "Income certificate from the Village Office"},
+                                                  {"ml": "അക്ഷയ കേന്ദ്രം വഴി സമർപ്പിക്കൽ", "en": "Submit it through an Akshaya centre"},
+                                                  {"ml": "പോർട്ടലിൽ (Pension Thirachil) സമർപ്പിച്ചത് ഉറപ്പാക്കൽ", "en": "Check on the portal (Pension Thirachil) that it shows"}]}
+        S.ctx["last_view"] = copy.deepcopy(v)
+        return v
     if made:
         parts_ml = " ".join(f"{tu.ml_number(n)} ദിവസം മുമ്പ്, {tu.ml_date(d)}-ന്." for n, d in made)
         parts_en = " ".join(f"{n} days before, on {tu.en_date(d)}." for n, d in made)
@@ -1711,12 +1790,14 @@ def act_document(S: Sess) -> dict:
 CHECK_STEPS = [
     ("ഫോണിലെ ബ്രൗസർ തുറന്ന് welfarepension.lsgkerala.gov.in എന്ന സൈറ്റിൽ പോകൂ. കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
      "Open the browser on your phone and go to welfarepension.lsgkerala.gov.in. Say 'done' when you are there."),
-    ("അതിൽ 'Pension Thirachil' എന്ന ഭാഗം തൊടൂ. കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
-     "Tap the 'Pension Thirachil' section. Say 'done' when it opens."),
-    ("ജില്ലയും തദ്ദേശ സ്ഥാപനവും തിരഞ്ഞെടുത്ത്, നിങ്ങളുടെ പേരോ പെൻഷൻ ഐഡിയോ ആ ബോക്സിൽ ടൈപ്പ് ചെയ്യൂ. ആധാർ നമ്പർ എന്നോട് പറയരുത്. "
-     "കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
-     "Choose your district and local body, then type your name or pension ID in the box. Do not tell me your Aadhaar number. "
-     "Say 'done' when finished."),
+    ("അതിൽ 'Pension Thirachil' എന്ന ടാബ് തൊടൂ. കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
+     "Tap the 'Pension Thirachil' tab. Say 'done' when it opens."),
+    ("'ആധാർ നമ്പർ' എന്ന ബോക്സിൽ ടിക്ക് ചെയ്യൂ. കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
+     "Tick the box next to 'Aadhaar number'. Say 'done' when finished."),
+    ("ആധാർ നമ്പറും സ്ക്രീനിലെ കോഡും ടൈപ്പ് ചെയ്ത് 'സെർച്ച്' തൊടൂ. ആധാർ നമ്പർ എന്നോട് പറയരുത്, പോർട്ടലിൽ മാത്രം ടൈപ്പ് ചെയ്യൂ. കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
+     "Type the Aadhaar number and the code shown on the screen, then tap 'Search'. Do not tell me the Aadhaar number; type it on the portal only. Say 'done' when finished."),
+    ("നിങ്ങളുടെ പെൻഷൻ വിവരങ്ങളും സമർപ്പിച്ച രേഖകളും ഇപ്പോൾ സ്ക്രീനിൽ കാണാം. കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ.",
+     "Your pension details, including the documents submitted, now appear on the screen. Say 'done' when you can see them."),
 ]
 
 
@@ -1740,8 +1821,8 @@ def on_check_steps(S: Sess, inp: dict) -> dict:
         S.ctx["check_i"] += 1
         if S.ctx["check_i"] < len(CHECK_STEPS):
             return check_step_view(S)
-        return _v(S, "ഇനി സ്ക്രീനിൽ നോക്കൂ. ഈ മാസത്തെ പെൻഷൻ 'വിതരണം ചെയ്തു' എന്ന് കാണുന്നുണ്ടോ?",
-                  "Now look at the screen. Does it show this month's pension as paid?", "check_result", {"kind": "yesno"})
+        return _v(S, "ഇനി വിവരങ്ങൾ നോക്കൂ. ഈ മാസത്തെ പെൻഷൻ 'വിതരണം ചെയ്തു' എന്ന് കാണുന്നുണ്ടോ?",
+                  "Now look at the details. Does it show this month's pension as paid?", "check_result", {"kind": "yesno"})
     if yn in ("no", "change"):
         return finish(S, ("സാരമില്ല. ഒരു കുടുംബാംഗത്തിന്റെ സഹായത്തോടെയോ അക്ഷയ കേന്ദ്രത്തിൽ പോയോ ഇത് നോക്കാം. "
                           "ഏത് സമയത്തും എന്നോട് വീണ്ടും ചോദിക്കൂ.",

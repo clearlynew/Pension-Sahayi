@@ -228,7 +228,7 @@ def test_demo_cards_give_each_visitor_a_private_copy():
     fresh = anon.post("/api/auth/demo", json={"who": "fresh"}).json()
     assert fresh["ok"] and fresh["cases"] == [] and fresh["view"]["stage"] == "idle" and fresh["view"]["first_name"] == "Mary"
     got = {}
-    for who, statuses in (("mary", {"Waiting", "Submitted"}), ("rahul", {"Drafted", "Submitted"}), ("lakshmi", {"Escalated", "Resolved"})):
+    for who, statuses in (("mary", {"Waiting", "Submitted"}), ("rahul", {"Drafted", "Waiting"}), ("lakshmi", {"Escalated", "Resolved"})):
         r = anon.post("/api/auth/demo", json={"who": who}).json()
         assert r["ok"] and {c["status"] for c in r["cases"]} == statuses, who
         got[who] = r

@@ -82,8 +82,12 @@ the full history and the three letters, and try **⚙ Settings → Demo tools �
 
 ### 5. The other situations
 
-From **Start fresh** tap the cards (or speak): **Mustering is due** (Akshaya centre or a home visit, with a reminder), **A document is due**
-(reminders 14 and 3 days before the deadline), **Home delivery ended**, **Has my pension come?** (step-by-step checks).
+From **Start fresh** tap the cards (or speak):
+- **Mustering is due.** If you can reach an Akshaya centre, it explains the fingerprint mustering, the usual fee and the 2026 drive dates. If you cannot (health problems), it writes a request to the Secretary to verify eligibility and arrange mustering at home through Akshaya, then tells you to book it.
+- **Home delivery ended.** It explains the 27 July 2026 order (pension now goes to the Aadhaar-linked bank account; only completely bedridden people are exempt) and asks whether the account is linked and whether the person is bedridden. Bedridden: ask the pension section. Not linked: the bank-visit checklist and a reminder.
+- **A document is due.** Reminders 14 and 3 days before the deadline. For the income certificate it gives the real steps (Village Office, Akshaya centre, then check on the portal) and says what to do if the pension has already stopped.
+- **Has my pension come?** The five portal steps (Pension Thirachil, Aadhaar number and code), then what to do if it is not paid.
+- **My pension stopped** starts by saying that stoppages are often statewide funding delays, and a name mismatch comes with how it is really fixed (Aadhaar first, then the bank; for fisheries, in person at the Fisheries office).
 
 ### 6. When things go wrong
 

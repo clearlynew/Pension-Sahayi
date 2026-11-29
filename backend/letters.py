@@ -65,8 +65,8 @@ def _district(profile: dict | None) -> dict | None:
 
 
 APPELLATE = appellate_ml(1)
-_SUBJECT_ML = {"pension_stopped": "പെൻഷൻ മുടങ്ങിയത് സംബന്ധിച്ച്", "complaint": "പരാതി"}
-_SUBJECT_EN = {"pension_stopped": "Regarding the stopped pension", "complaint": "Complaint"}
+_SUBJECT_ML = {"pension_stopped": "പെൻഷൻ മുടങ്ങിയത് സംബന്ധിച്ച്", "complaint": "പരാതി", "mustering_due": "വീട്ടിലെത്തി പെൻഷൻ മസ്റ്ററിംഗ് നടത്തുന്നതിനുള്ള അപേക്ഷ"}
+_SUBJECT_EN = {"pension_stopped": "Regarding the stopped pension", "complaint": "Complaint", "mustering_due": "Request for pension mustering at home"}
 _ACT_ML, _ACT_EN = "കേരള റൈറ്റ് ടു പബ്ലിക് സർവീസ് ആക്ട്, 2025", "Kerala Right to Public Service Act, 2025"
 
 
@@ -131,6 +131,10 @@ def _body(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, 
         if flags:
             p.append("പേരുകൾ തമ്മിലുള്ള വ്യത്യാസമാണ് കാരണമെന്ന് സംശയിക്കുന്നു: " + " ".join(f["ml"] for f in flags))
         ask = "ദയവായി രേഖകൾ പരിശോധിച്ച് പേര് ഒത്തുനോക്കി പെൻഷൻ ഉടൻ പുനരാരംഭിക്കണമെന്ന് അപേക്ഷിക്കുന്നു."
+    elif ctype == "mustering_due":
+        p.append("ഞാൻ സാമൂഹ്യസുരക്ഷാ പെൻഷൻ ഗുണഭോക്താവാണ്.")
+        p.append("ആരോഗ്യപ്രശ്നങ്ങൾ കാരണം അക്ഷയ കേന്ദ്രത്തിൽ നേരിട്ട് എത്താൻ എനിക്ക് കഴിയില്ല.")
+        ask = "അതിനാൽ എന്റെ യോഗ്യത സ്ഥിരീകരിച്ച്, അക്ഷയ കേന്ദ്രം വഴി വീട്ടിൽ വന്ന് മസ്റ്ററിംഗ് നടത്താൻ ക്രമീകരണം ചെയ്യണമെന്ന് അപേക്ഷിക്കുന്നു."
     else:
         p.append(f"വിഷയം: {val(slots, 'issue')}.")
         p.append(f"ഇത് {val(slots, 'since_when')} മുതൽ തുടരുന്നു.")
@@ -258,6 +262,10 @@ def _body_en(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dic
         if flags:
             p.append("I suspect the difference between the names is the cause: " + " ".join(f["en"] for f in flags))
         ask = "I request you to check the records, match the names and restart my pension at once."
+    elif ctype == "mustering_due":
+        p.append("I am a beneficiary of a social security pension.")
+        p.append("Because of health problems I am unable to reach an Akshaya centre in person.")
+        ask = "I therefore request you to verify my eligibility and arrange for mustering to be done at my home through an Akshaya centre."
     else:
         p.append(f"Subject: {_val_en(slots, 'issue')}.")
         p.append(f"This has been going on since {_val_en(slots, 'since_when')}.")

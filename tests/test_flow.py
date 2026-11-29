@@ -213,9 +213,12 @@ def test_mustering_doorstep_document_check():
     c = Chat(); onboard(c)
     c.say("മസ്റ്ററിംഗ് വേണം"); assert c.view["ui"]["field"] == "akshaya_reach"
     c.say("ഇല്ല"); c.say("yes")
-    assert "വീട്ടിൽ വന്നുള്ള" in c.ml and c.snap["cases"][0]["status"] == "Submitted"
+    assert c.stage == "letter_review" and "വീട്ടിലെത്തി പെൻഷൻ മസ്റ്ററിംഗ്" in c.ml        # cannot reach the centre: a request to the Secretary
+    c.say("ശരി")
+    assert c.snap["cases"][0]["status"] == "Waiting"
     c.say("doorstep delivery ended")
     c.say("അറിയില്ല"); c.say("yes")
+    c.say("അല്ല"); c.say("yes")                                       # not bedridden
     assert len(c.view["ui"]["checklist"]) == 4
     assert any(r["text_en"].startswith("Time for the bank visit") for r in c.snap["reminders"])
     c.say("I need an income certificate deadline")
@@ -225,7 +228,7 @@ def test_mustering_doorstep_document_check():
     assert len(rem) == 2
     c.say("has my pension come?")
     assert c.stage == "check_steps"
-    for _ in range(3):
+    for _ in range(5):
         c.say("done")
     assert c.stage == "check_result"
     c.say("no"); assert c.stage == "check_to_case"
