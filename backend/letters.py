@@ -65,8 +65,10 @@ def _district(profile: dict | None) -> dict | None:
 
 
 APPELLATE = appellate_ml(1)
-_SUBJECT_ML = {"pension_stopped": "പെൻഷൻ മുടങ്ങിയത് സംബന്ധിച്ച്", "complaint": "പരാതി", "mustering_due": "വീട്ടിലെത്തി പെൻഷൻ മസ്റ്ററിംഗ് നടത്തുന്നതിനുള്ള അപേക്ഷ"}
-_SUBJECT_EN = {"pension_stopped": "Regarding the stopped pension", "complaint": "Complaint", "mustering_due": "Request for pension mustering at home"}
+_SUBJECT_ML = {"pension_stopped": "പെൻഷൻ മുടങ്ങിയത് സംബന്ധിച്ച്", "complaint": "പരാതി", "mustering_due": "വീട്ടിലെത്തി പെൻഷൻ മസ്റ്ററിംഗ് നടത്തുന്നതിനുള്ള അപേക്ഷ",
+               "rti_request": "വിവരാവകാശ നിയമം, 2005 പ്രകാരമുള്ള അപേക്ഷ - സാമൂഹ്യസുരക്ഷാ പെൻഷൻ സംബന്ധിച്ച വിവരങ്ങൾ"}
+_SUBJECT_EN = {"pension_stopped": "Regarding the stopped pension", "complaint": "Complaint", "mustering_due": "Request for pension mustering at home",
+               "rti_request": "Application under the Right to Information Act, 2005: information about my social security pension"}
 _ACT_ML, _ACT_EN = "കേരള റൈറ്റ് ടു പബ്ലിക് സർവീസ് ആക്ട്, 2025", "Kerala Right to Public Service Act, 2025"
 
 
@@ -103,6 +105,8 @@ def val(slots: dict, key: str, lang: str = "ml") -> str:
 
 
 def base_office(ctype: str, slots: dict, profile: dict) -> str:
+    if ctype == "rti_request":
+        return f"സ്റ്റേറ്റ് പബ്ലിക് ഇൻഫർമേഷൻ ഓഫീസർ, {profile.get('local_body_ml') or profile.get('local_body') or 'തദ്ദേശ സ്ഥാപനം'}"
     if ctype == "complaint" and val(slots, "office"):
         return val(slots, "office")
     if ctype == "pension_stopped" and (slots.get("pension_type") or {}).get("v") == "fisheries":
@@ -131,6 +135,14 @@ def _body(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, 
         if flags:
             p.append("പേരുകൾ തമ്മിലുള്ള വ്യത്യാസമാണ് കാരണമെന്ന് സംശയിക്കുന്നു: " + " ".join(f["ml"] for f in flags))
         ask = "ദയവായി രേഖകൾ പരിശോധിച്ച് പേര് ഒത്തുനോക്കി പെൻഷൻ ഉടൻ പുനരാരംഭിക്കണമെന്ന് അപേക്ഷിക്കുന്നു."
+    elif ctype == "rti_request":
+        p.append("എന്റെ സാമൂഹ്യസുരക്ഷാ പെൻഷനുമായി ബന്ധപ്പെട്ട് താഴെപ്പറയുന്ന വിവരങ്ങൾ വിവരാവകാശ നിയമം, 2005 പ്രകാരം ആവശ്യപ്പെടുന്നു:")
+        p += ["1. എന്റെ പെൻഷന്റെ ഇപ്പോഴത്തെ അവസ്ഥ.",
+              "2. എന്റെ പെൻഷൻ തടഞ്ഞുവയ്ക്കുകയോ നിർത്തുകയോ നിരസിക്കുകയോ ചെയ്തതിന്റെ ഉത്തരവുകളുടെയോ രേഖപ്പെടുത്തിയ കാരണങ്ങളുടെയോ സാക്ഷ്യപ്പെടുത്തിയ പകർപ്പുകൾ.",
+              "3. എന്റെ പെൻഷനെതിരെ രേഖപ്പെടുത്തിയിട്ടുള്ള ബാക്കിയുള്ള രേഖകളെയോ പരിശോധനകളെയോ കുറിച്ചുള്ള വിവരങ്ങൾ.",
+              "4. എന്റെ പെൻഷൻ പുനഃസ്ഥാപിക്കുന്നതിന് ബാധകമായ സർക്കാർ ഉത്തരവുകളുടെ പകർപ്പുകൾ.",
+              "5. ഈ സേവനത്തിന്റെ ചുമതലയുള്ള നിയുക്ത ഉദ്യോഗസ്ഥരുടെയും അപ്പീൽ അധികാരികളുടെയും വിവരങ്ങൾ."]
+        ask = "നിശ്ചിത അപേക്ഷാ ഫീസ് ഇതോടൊപ്പം അടയ്ക്കുന്നു. വിവരങ്ങൾ നിയമപ്രകാരമുള്ള സമയത്തിനകം നൽകണമെന്ന് അപേക്ഷിക്കുന്നു."
     elif ctype == "mustering_due":
         p.append("ഞാൻ സാമൂഹ്യസുരക്ഷാ പെൻഷൻ ഗുണഭോക്താവാണ്.")
         p.append("ആരോഗ്യപ്രശ്നങ്ങൾ കാരണം അക്ഷയ കേന്ദ്രത്തിൽ നേരിട്ട് എത്താൻ എനിക്ക് കഴിയില്ല.")
@@ -241,6 +253,8 @@ def _original_en(original: dict | None) -> dict | None:
 def office_en(ctype: str, kind: str, slots: dict, profile: dict, level: int = 1, route: str = "delay") -> str:
     if kind == "appeal":
         return appellate_en(level, route, profile)
+    if ctype == "rti_request":
+        return f"The State Public Information Officer, {profile.get('local_body') or 'the local body'}"
     if ctype == "complaint" and _val_en(slots, "office"):
         base = _val_en(slots, "office")
     elif ctype == "pension_stopped" and (slots.get("pension_type") or {}).get("v") == "fisheries":
@@ -262,6 +276,14 @@ def _body_en(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dic
         if flags:
             p.append("I suspect the difference between the names is the cause: " + " ".join(f["en"] for f in flags))
         ask = "I request you to check the records, match the names and restart my pension at once."
+    elif ctype == "rti_request":
+        p.append("Under the Right to Information Act, 2005, I request the following information about my social security pension:")
+        p += ["1. The current status of my pension.",
+              "2. Certified copies of any orders or recorded reasons for withholding, suspending or rejecting my pension.",
+              "3. Details of any pending documents or verification requirements recorded against my pension.",
+              "4. Copies of the government orders that apply to the restoration of my pension.",
+              "5. Details of the designated officers and appellate authorities responsible for this service."]
+        ask = "The prescribed application fee is enclosed. I request that the information be provided within the time allowed by law."
     elif ctype == "mustering_due":
         p.append("I am a beneficiary of a social security pension.")
         p.append("Because of health problems I am unable to reach an Akshaya centre in person.")

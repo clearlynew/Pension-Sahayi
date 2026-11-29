@@ -464,7 +464,7 @@ function renderUI() {
     return el("label", {}, el("input", { type: "checkbox", checked: store.get(key) === "1", onchange: e => store.set(key, e.target.checked ? "1" : "0") }), L(i));
   })));
   if (u.kind !== "letter" && ["ask", "confirm", "letter_offer", "same_person", "letter_review", "letter_change", "classify_confirm", "cards",
-       "case_pick", "case_confirm", "check_steps"].includes(view.stage)) box.append(backBtn());
+       "case_pick", "case_confirm", "check_steps", "next_steps"].includes(view.stage)) box.append(backBtn());
   if (view.reference) box.append(refCard(view.reference));
 }
 /* A pick-list: five at a time. "None of these" shows the next five; the last page ends with "Other". For the local body it first
@@ -522,7 +522,7 @@ function renderCases() {
         if (a.confirm && !(await ask({ icon: "❔", title: t("sure_h"), body: label + "?", ok: t("ok"), cancel: t("cancel_btn") }))) return;
         showTab("talk"); turn(a.do, { label });
       };
-      return el("button", { class: "btn" + (a.primary || a.key === "review" ? " primary" : ""), onclick: go }, (({ review: "📝 ", appeal: "⚖ ", followup: "✉ ", replied: "📨 ", done: "✅ " })[a.key] || (a.key.startsWith("done_") ? "✅ " : "")) + label);
+      return el("button", { class: "btn" + (a.primary || a.key === "review" ? " primary" : ""), onclick: go }, (({ review: "📝 ", appeal: "⚖ ", followup: "✉ ", replied: "📨 ", done: "✅ ", next_steps: "🧭 " })[a.key] || (a.key.startsWith("done_") ? "✅ " : "")) + label);
     });
     list.append(el("div", { class: "card case" },
       el("div", { class: "case-head" }, el("b", {}, lang === "ml" ? c.title_ml : c.title_en),

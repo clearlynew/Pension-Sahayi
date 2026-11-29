@@ -76,7 +76,7 @@ def test_the_formal_appeal_chain_opens_when_its_time_has_come():
     c.say("yes")
     cid = c.snap["cases"][0]["id"]
     keys = lambda: [a["key"] for a in c.snap["cases"][0]["actions"]]
-    assert "appeal" not in keys() and "appeal_rejected" in keys()    # the notified service time (40 days) has not passed
+    assert "appeal" not in keys() and "next_steps" in keys()    # the notified service time (40 days) has not passed
     c.say(None, action="start_letter", case_id=cid, kind="appeal")   # a hand-made request is refused by the server too
     assert "formal appeal opens on" in c.view["reply"]["en"] and c.snap["cases"][0]["level"] == 0
     ff(c, 15); ff(c, 25)                                             # day 40
@@ -101,7 +101,7 @@ def test_the_formal_appeal_chain_opens_when_its_time_has_come():
     assert "Kerala State Right to Service Commission" in c.view["ui"]["letter"]["body_en"] and "revision petition" in c.view["ui"]["letter"]["body_en"]
     c.say("yes")
     keys_now = keys()
-    assert c.snap["cases"][0]["level"] == 3 and "appeal" not in keys_now and "ladder_end" in keys_now
+    assert c.snap["cases"][0]["level"] == 3 and "appeal" not in keys_now and "next_steps" in keys_now
 
 
 def test_an_appeal_against_a_rejected_application_goes_to_the_district_collector():
@@ -116,7 +116,8 @@ def test_an_appeal_against_a_rejected_application_goes_to_the_district_collector
     c.say("yes")
     case = c.snap["cases"][0]
     assert case["status"] == "Escalated" and case["level"] == 0                      # it is a separate route, not a step of the chain
-    assert "appeal_rejected" not in [a["key"] for a in case["actions"]]
+    c.say(None, action="next_steps", case_id=cid)
+    assert "rejection" not in [b["value"] for b in c.view["ui"]["buttons"]]      # already sent
 
 
 def test_case_buttons_say_what_actually_happened():
@@ -194,7 +195,7 @@ def test_after_the_last_step_no_further_appeal_is_proposed_or_accepted():
     r = ff(c, 60)
     assert r["view"] is None
     c.say(None, action="start_letter", case_id=cid, kind="appeal")
-    assert "Ombudsman" in c.view["reply"]["en"] and c.snap["cases"][0]["level"] == flow.MAX_APPEAL_LEVEL
+    assert "Every step of the formal appeal chain has been used" in c.view["reply"]["en"] and c.snap["cases"][0]["level"] == flow.MAX_APPEAL_LEVEL
 
 
 def test_dates_are_understood_in_any_order_or_style():

@@ -39,14 +39,12 @@ DONE_HOW = {
                        ("bedridden", "കിടപ്പിലായവർക്കുള്ള ഇളവ് ശരിയായി", "Bedridden exemption arranged")],
     "document_due": [("submitted", "രേഖ സമർപ്പിച്ചു", "Document submitted")],
     "complaint": [("fixed", "പ്രശ്നം പരിഹരിച്ചു", "Problem fixed")],
+    "rti_request": [("received", "വിവരങ്ങൾ ലഭിച്ചു", "Information received")],
 }
-# The appeal ladder is finite. After MAX_APPEAL_LEVEL appeals the app stops offering "Escalate again" and shows what is left outside the
+# The formal chain is finite (first appeal, second appeal, revision petition). After it, "Next steps" lists what is left outside the
 # app instead. The authority at each level and these "what next" options are PLACEHOLDERS for a domain expert to confirm (see the review pack).
 MAX_APPEAL_LEVEL = max(1, int(os.environ.get("APPEAL_MAX_LEVEL") or 3))
-LADDER_END = ("ഈ ആപ്പിലെ എല്ലാ അപ്പീൽ തലങ്ങളും കഴിഞ്ഞു. ഇനി ലോക്കൽ ഗവൺമെന്റ് ഓംബുഡ്സ്മാൻ, വിവരാവകാശ അപേക്ഷ (RTI), അല്ലെങ്കിൽ ജില്ലാ നിയമസേവന അതോറിറ്റിയിൽ നിന്നുള്ള സൗജന്യ നിയമസഹായം എന്നിവ പരിഗണിക്കാം. "
-              "ഇതിൽ ഏതാണ് നിങ്ങളുടെ കേസിന് ചേരുക എന്ന് ഒരു വിദഗ്ധനോട് ചോദിച്ച് ഉറപ്പാക്കൂ.",
-              "You have used every appeal level this app can write. Next you could consider the Local Government Ombudsman, a Right to Information (RTI) "
-              "request, or free legal aid from the District Legal Services Authority. Please check with an expert which of these fits your case.")
+EXTRA_META = {"rti_request": ("വിവരാവകാശ അപേക്ഷ", "Information request (RTI)")}       # cases the person starts from "Next steps", not from the six situations
 STATUS_ML = {"Drafted": "ഡ്രാഫ്റ്റ്", "Submitted": "സമർപ്പിച്ചു", "Waiting": "കാത്തിരിക്കുന്നു",
              "Escalated": "അപ്പീൽ നൽകി", "Resolved": "പരിഹരിച്ചു"}
 GREETING = "നമസ്കാരം. പെൻഷനുമായി ബന്ധപ്പെട്ട് എന്താണ് പ്രശ്നം?"
@@ -71,6 +69,7 @@ PLANS = {
     "document_due": ["document", "deadline", "@document"],
     "pension_check": ["@check"],
     "complaint": ["office", "issue", "since_when", "desired_action", "@complaint_letter"],
+    "rti_request": ["@rti_letter"],               # started from Next steps (start_rti), never by a question plan
 }
 ONBOARD = ["role", "name", "local_body", "family_ok", "@greet"]
 PROFILE_FIELDS = ["role", "name", "local_body", "family_ok"]
@@ -926,7 +925,7 @@ def advance(S: Sess) -> dict:
 
 
 def _case_title(S: Sess, ctype: str, slots: dict) -> tuple[str, str]:
-    ml, en = CASE_META[ctype]
+    ml, en = CASE_META.get(ctype) or EXTRA_META[ctype]
     pt = slots.get("pension_type")
     if ctype == "pension_stopped" and pt:
         return f"{pt['ml']} മുടങ്ങി", f"{pt['en']} stopped"
@@ -1623,6 +1622,19 @@ def finalize(S: Sess, ref: str) -> dict:
         fee = policy.value("home_mustering", "home_fee_inr")
         tail = (f"ഇനി അക്ഷയ കേന്ദ്രത്തിൽ ചെന്ന് വീട്ടിലെ മസ്റ്ററിംഗിന് ബുക്ക് ചെയ്യൂ. വീട്ടിലെ മസ്റ്ററിംഗിന് ₹{tu.ml_number(fee)} ആണ് ഫീസ്. {nml}-ന് ഞാൻ വീണ്ടും ചോദിക്കും.",
                 f"Next, go to an Akshaya centre and book the home mustering. The fee for home mustering is ₹{fee}. I will check back on {nen}.")
+    elif kind == "initial" and case["type"] == "rti_request":
+        r = policy.value("rti")
+        db.update(S.c, "cases", cid, reference=ref, submitted_day=S.off)
+        _set_status(S, cid, "Submitted", f"അപേക്ഷ സമർപ്പിച്ചു ({shown_ml})", f"Application submitted ({shown_en})")
+        _set_status(S, cid, "Waiting", "വിവരങ്ങൾക്കായി കാത്തിരിക്കുന്നു", "Waiting for the information")
+        due = S.off + r["reply_within_days"]
+        _reminder(S, cid, due, "വിവരാവകാശ അപേക്ഷയുടെ മറുപടി കിട്ടേണ്ട സമയമായി.", "The reply to the RTI application is now due.")
+        nml, nen = _w(S, S.day_date(due))
+        tail = (f"ഫീസ് ₹{tu.ml_number(r['fee_inr'])} ആണ് (ബിപിഎൽ വിഭാഗക്കാർക്ക് തെളിവ് സഹിതം ഒഴിവ്). {tu.ml_number(r['reply_within_days'])} ദിവസത്തിനകം മറുപടി കിട്ടണം. കിട്ടിയില്ലെങ്കിൽ "
+                f"{tu.ml_number(r['first_appeal_days'])} ദിവസത്തിനകം സൗജന്യമായി ഒന്നാം അപ്പീൽ നൽകാം; രണ്ടാം അപ്പീൽ {tu.ml_number(r['second_appeal_days'])} ദിവസത്തിനകം കേരള സ്റ്റേറ്റ് ഇൻഫർമേഷൻ കമ്മീഷനിൽ. "
+                f"തദ്ദേശ സ്ഥാപനത്തിനുള്ള വിവരാവകാശ അപേക്ഷകൾ കെ-സ്മാർട്ട് വഴിയാണ്. {nml}-ന് ഞാൻ വീണ്ടും ചോദിക്കും.",
+                f"The fee is ₹{r['fee_inr']} (free for BPL applicants with proof). The reply is due within {r['reply_within_days']} days. If it does not come, you can file a free first appeal within "
+                f"{r['first_appeal_days']} days, and a second appeal within {r['second_appeal_days']} days to the Kerala State Information Commission. RTI applications to a local body go through K-SMART. I will check back on {nen}.")
     elif kind == "initial":
         db.update(S.c, "cases", cid, reference=ref, submitted_day=S.off)
         _set_status(S, cid, "Submitted", f"കത്ത് സമർപ്പിച്ചു ({shown_ml})", f"Letter submitted ({shown_en})")
@@ -2199,8 +2211,8 @@ def turn(c, sid: str, inp: dict) -> dict:
         v = open_letter(S, int(inp["letter_id"]))
         S.save()
         return decorate(S, v)
-    elif action == "ladder_info":
-        v = finish(S, LADDER_END)
+    elif action in ("next_steps", "ladder_info"):
+        v = next_steps_view(S, int(inp["case_id"]))
         S.save()
         return decorate(S, v)
     elif action == "start_letter":
@@ -2208,7 +2220,7 @@ def turn(c, sid: str, inp: dict) -> dict:
         route = inp.get("route") if inp.get("route") in ("delay", "rejection") else "delay"
         if inp.get("kind") == "appeal" and c0 and route == "delay":       # enforced here too, not only by what the buttons show
             if (c0["level"] or 0) >= MAX_APPEAL_LEVEL:
-                v = finish(S, LADDER_END)
+                v = next_steps_view(S, c0["id"])
                 S.save()
                 return decorate(S, v)
             ok, day = appeal_window(S, c0)
@@ -2358,7 +2370,7 @@ def next_step(S: Sess, cs: dict, rem: list[dict]) -> dict:
             return out(f"{letters.appeal_name_ml(n)} അയച്ചു. {d}-നകം ഫലമില്ലെങ്കിൽ {letters.appeal_name_ml(n + 1)} നൽകാം.",
                        f"{letters.appeal_name_en(n).capitalize()} sent. If there is no result by {d}, the {letters.appeal_name_en(n + 1)} is next.")
         return out("റിവിഷൻ ഹർജി അയച്ചു. കമ്മീഷന്റെ തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു; ഇനിയുള്ള വഴികൾക്ക് 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
-                   "Revision petition sent. Waiting for the Commission's decision; tap 'What else can I do?' for the next options.")
+                   "Revision petition sent. Waiting for the Commission's decision; tap 'Next steps' for the next options.")
     if cs["type"] in ("pension_stopped", "complaint") and cs["submitted_day"] is not None:
         el = S.off - cs["submitted_day"]
         svc = policy.value("pension_authority", "service_days")
@@ -2377,6 +2389,99 @@ def next_step(S: Sess, cs: dict, rem: list[dict]) -> dict:
         r = coming[0]; d = _short(S.day_date(r["due_day"]))
         return out(f"അടുത്ത ഓർമ്മപ്പെടുത്തൽ {d}-ന്: {r['text_ml']}", f"Next reminder on {d}: {r['text_en']}")
     return out("സേവ് ചെയ്തു. ഇപ്പോൾ മറ്റൊന്നും ചെയ്യേണ്ടതില്ല.", "Saved. Nothing more is needed right now.")
+
+
+# ------------------------------------------------------------------ next steps: what else can be done (always available on a chased case)
+_GRIEVANCE_STEPS_ML = [
+    "മൊബൈൽ നമ്പർ ഉപയോഗിച്ച് കെ-സ്മാർട്ടിൽ ലോഗിൻ ചെയ്യൂ.",
+    "'PGR & Complaints' തുറന്ന് പ്ലസ് (+) ബട്ടൺ അമർത്തൂ.",
+    "വിഷയവും ഉപവിഭാഗവും തിരഞ്ഞെടുക്കൂ ('സാമൂഹ്യ സുരക്ഷാ പെൻഷൻ').",
+    "പ്രശ്നം വിവരിക്കൂ; അപേക്ഷയുടെ റഫറൻസ് ഉണ്ടെങ്കിൽ നൽകൂ.",
+    "'Applying Self' അല്ലെങ്കിൽ 'Applying for other Person' തിരഞ്ഞെടുക്കൂ.",
+    "ജില്ല, തദ്ദേശ സ്ഥാപനം, വാർഡ്, ഓഫീസ് എന്നിവ നൽകൂ.",
+    "രേഖകൾ അപ്‌ലോഡ് ചെയ്യൂ.",
+    "പരിശോധിച്ച് പ്രഖ്യാപനം പൂർത്തിയാക്കൂ.",
+    "സമർപ്പിച്ച് കിട്ടുന്ന അക്നോളജ്മെന്റ് സൂക്ഷിക്കൂ."]
+
+
+def next_steps_view(S: Sess, cid: int) -> dict:
+    """What can be done next on a chased case: the formal appeal when its time has come, an appeal against a rejection, a grievance,
+    an RTI application, free legal help. Always reachable, so nobody is left without a next move."""
+    c = db.row(S.c, "SELECT * FROM cases WHERE id=? AND session_id=?", cid, S.id)
+    if not c:
+        return finish(S, ("ആ ആവശ്യം കണ്ടെത്താനായില്ല.", "I could not find that case."))
+    S.ctx["ns_case"] = cid
+    lvl = c["level"] or 0
+    btns: list[dict] = []
+    note_ml = note_en = ""
+    letters_rows = db.rows(S.c, "SELECT kind,status,route FROM letters WHERE case_id=?", cid)
+    pending = any(l["status"] in ("drafted", "approved", "changes_requested") for l in letters_rows)
+    if lvl >= MAX_APPEAL_LEVEL:
+        note_ml, note_en = " ഔപചാരിക അപ്പീലിന്റെ എല്ലാ ഘട്ടങ്ങളും കഴിഞ്ഞു.", " Every step of the formal appeal chain has been used."
+    elif not pending:
+        ok, day = appeal_window(S, c)
+        if ok:
+            nm = {0: ("ഒന്നാം അപ്പീൽ", "first appeal"), 1: ("രണ്ടാം അപ്പീൽ", "second appeal")}.get(lvl, ("റിവിഷൻ ഹർജി", "revision petition"))
+            btns.append({"value": "appeal", "ml": f"ഔപചാരിക {nm[0]} നൽകൂ", "en": f"File the formal {nm[1]}"})
+        elif day is not None:
+            d = _short(S.day_date(day))
+            note_ml, note_en = f" ഔപചാരിക അപ്പീൽ {d}-ന് തുറക്കും.", f" The formal appeal opens on {d}."
+    if not pending and not any(l["kind"] == "appeal" and l["route"] == "rejection" and l["status"] == "sent" for l in letters_rows):
+        btns.append({"value": "rejection", "ml": "അപേക്ഷ നിരസിച്ചോ? കളക്ടർക്ക് അപ്പീൽ നൽകൂ", "en": "Application rejected? Appeal to the District Collector"})
+    btns += [{"value": "grievance", "ml": "പരാതി സമർപ്പിക്കുക", "en": "File a grievance"},
+             {"value": "rti", "ml": "വിവരാവകാശ അപേക്ഷ", "en": "Request official information (RTI)"},
+             {"value": "legal", "ml": "നിയമസഹായം നേടുക", "en": "Get legal assistance"}]
+    ml = ("ഇനി ചെയ്യാവുന്ന വഴികൾ ഇവയാണ്. പരാതിയോ വിവരാവകാശ അപേക്ഷയോ നൽകുന്നത് ഔപചാരിക അപ്പീലിന്റെ സമയപരിധി നീട്ടില്ല എന്ന് ഓർക്കണം." + note_ml)
+    en = ("Here is what you can do next. Remember that filing a grievance or an RTI application does not extend the deadline for a formal appeal." + note_en)
+    return _v(S, ml, en, "next_steps", {"kind": "buttons", "buttons": btns})
+
+
+def on_next_steps(S: Sess, inp: dict) -> dict:
+    pick, cid = inp.get("pick"), S.ctx.get("ns_case")
+    if not cid or pick is None:
+        return _unclear(S, inp.get("text", ""))
+    if pick == "appeal":
+        c = db.row(S.c, "SELECT * FROM cases WHERE id=? AND session_id=?", cid, S.id)
+        if c and (c["level"] or 0) < MAX_APPEAL_LEVEL and appeal_window(S, c)[0]:
+            return create_letter(S, "appeal", cid, "delay")
+        return next_steps_view(S, cid)
+    if pick == "rejection":
+        return create_letter(S, "appeal", cid, "rejection")
+    if pick == "grievance":
+        g = policy.value("grievance_cm")
+        v = finish(S, ("കെ-സ്മാർട്ടിലെ പൊതുജന പരാതി പരിഹാര സംവിധാനത്തിൽ (PGR) പരാതി നൽകാനുള്ള ഘട്ടങ്ങൾ താഴെ കാണാം. മകനോ മകളോ ആണ് നൽകുന്നതെങ്കിൽ 'Applying for other Person' തിരഞ്ഞെടുക്കാം. "
+                       f"ഇതിന് പുറമെ മുഖ്യമന്ത്രിയുടെ പൊതുജന പരാതി പരിഹാര സംവിധാനത്തിലും പരാതി നൽകാം: ഏകദേശം {tu.ml_number(g['decided_within_days'])} ദിവസത്തിനകം തീരുമാനം ഉണ്ടാകും, "
+                       f"ഡോക്കറ്റ് നമ്പറും രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പറും ഉപയോഗിച്ച് നില അറിയാം, ഹെൽപ്പ്ലൈൻ {tu.spoken_ref(g['helpline'])}. തൃപ്തിയില്ലെങ്കിൽ പഴയ ഡോക്കറ്റ് ചൂണ്ടിക്കാട്ടി വീണ്ടും പരാതി നൽകാം.",
+                       "The steps to file a grievance on K-SMART Public Grievance Redressal (PGR) are below. If a son or daughter files it, choose 'Applying for other Person'. "
+                       f"You can also use the Chief Minister's Public Grievance Redressal System: it decides in about {g['decided_within_days']} days, you can track it with the docket number and the registered mobile number, "
+                       f"and the helpline is {g['helpline']}. If you are not satisfied, file again quoting the earlier docket."))
+        v["ui"] = {"kind": "idle", "checklist": [{"ml": ml, "en": en} for ml, en in zip(_GRIEVANCE_STEPS_ML, policy.value("grievance_ksmart", "steps"))]}
+        S.ctx["last_view"] = copy.deepcopy(v)
+        return v
+    if pick == "legal":
+        la = policy.value("legal_aid")
+        return finish(S, (f"മുതിർന്ന പൗരന്മാർക്കായി കേരള സ്റ്റേറ്റ് ലീഗൽ സർവീസസ് അതോറിറ്റിക്ക് 'വയോനന്മ' എന്ന പദ്ധതിയുണ്ട്. നിങ്ങളുടെ ജില്ലാ ലീഗൽ സർവീസസ് അതോറിറ്റിയോട് അതിനെക്കുറിച്ച് ചോദിക്കാം. "
+                          f"ദേശീയ നിയമസഹായ ഹെൽപ്പ്ലൈൻ {tu.spoken_ref(la['national_helpline'])} ആണ്. അർഹതയുണ്ടോ എന്ന് അതോറിറ്റിയാണ് തീരുമാനിക്കുന്നത്.",
+                          f"For senior citizens the Kerala State Legal Services Authority has a programme called Vayonanma. Ask your District Legal Services Authority about it. "
+                          f"The national legal aid helpline is {la['national_helpline']}. The authority decides whether you qualify."))
+    if pick == "rti":
+        return start_rti(S, cid)
+    return _unclear(S, inp.get("text", ""))
+
+
+STAGE_HANDLERS["next_steps"] = on_next_steps
+
+
+def start_rti(S: Sess, parent_cid: int) -> dict:
+    """A new case of its own: an RTI application about the pension, written from what the app already knows."""
+    p = db.row(S.c, "SELECT * FROM cases WHERE id=? AND session_id=?", parent_cid, S.id)
+    slots = {}
+    if p:
+        ps = json.loads(p["slots"] or "{}")
+        if ps.get("pension_type"):
+            slots["pension_type"] = ps["pension_type"]
+    S.ctx["case"] = {"type": "rti_request", "slots": slots, "prefill": {}, "flags": [], "case_id": None}
+    return create_letter(S, "initial")
 
 
 def case_actions(S: Sess, cs: dict) -> list[dict]:
@@ -2402,16 +2507,12 @@ def case_actions(S: Sess, cs: dict) -> list[dict]:
     if chase and st in ("Submitted", "Waiting") and "followup" not in sent and not pending_letter and not cs["replied"]:
         add("followup", "ഓഫീസിനെ ഓർമ്മിപ്പിക്കൂ (ഓർമ്മപ്പെടുത്തൽ കത്ത്)", "Remind the office (follow-up letter)", {"action": "start_letter", "case_id": cid, "kind": "followup"})
     lvl = cs.get("level") or 0
-    if chase and not pending_letter and lvl >= MAX_APPEAL_LEVEL:      # the formal chain has run out: say what is left instead of another letter
-        add("ladder_end", "ഇനി എന്ത് ചെയ്യാം?", "What else can I do?", {"action": "ladder_info", "case_id": cid}, primary=True)
-    elif chase and not pending_letter and appeal_window(S, cs)[0]:    # the formal appeal, once its time has come
+    if chase and not pending_letter and lvl < MAX_APPEAL_LEVEL and appeal_window(S, cs)[0]:      # the formal appeal, once its time has come
         add("appeal", {0: "ഒന്നാം അപ്പീൽ നൽകൂ", 1: "രണ്ടാം അപ്പീൽ നൽകൂ"}.get(lvl, "റിവിഷൻ ഹർജി നൽകൂ"),
             {0: "File the first appeal", 1: "File the second appeal"}.get(lvl, "File the revision petition"),
             {"action": "start_letter", "case_id": cid, "kind": "appeal"}, primary=False)
-    rejected_sent = any(l["kind"] == "appeal" and l.get("route") == "rejection" and l["status"] == "sent" for l in cs["letters"])
-    if chase and not pending_letter and not rejected_sent:             # a pension application can be refused at any time
-        add("appeal_rejected", "അപേക്ഷ നിരസിച്ചോ? കളക്ടർക്ക് അപ്പീൽ നൽകൂ", "Application rejected? Appeal to the District Collector",
-            {"action": "start_letter", "case_id": cid, "kind": "appeal", "route": "rejection"})
+    if chase and not pending_letter:                     # always there: appeal on a rejection, grievance, RTI and legal help
+        add("next_steps", "ഇനി എന്ത് ചെയ്യാം?", "Next steps", {"action": "next_steps", "case_id": cid}, primary=lvl >= MAX_APPEAL_LEVEL)
     for k, ml, en in DONE_HOW.get(cs["type"], []):
         add("done_" + k, ml, en, {"action": "case_resolved", "case_id": cid, "how": k}, confirm=True)
     if cs["type"] not in DONE_HOW:                       # a kind of case with no specific wording still needs a way to be closed
