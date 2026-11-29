@@ -48,7 +48,7 @@ Mary, a fisheries-pension holder in Kodungallur, has stopped receiving her pensi
 1. Tap the **My pension stopped** card, or say or type it ("my pension has stopped", "പെൻഷൻ നിന്നുപോയി", "pension kittunnilla").
 2. The app asks one thing at a time and reads each answer back as a chip. Say or tap **Yes**, or tap ✎ to correct. Where the answer is one of a few common choices (office, issue, what you want, pension type) it shows a **pick-list, five at a time**: *None of these* shows the next five and *Other* comes last. Try: pension **fisheries**,
    Aadhaar name **K. Mary**, passbook name **Kunjumol Mary**, month **2 months ago**, birth date **don't know** (say it to skip).
-3. **Notice:** the name check finds that one record uses an initial and the other the full name, explains this in plain words, and offers to
+3. **Notice:** the name check finds that one record uses an initial and the other the full name, explains this in plain words, says how it is really fixed (for fisheries: take the corrected Aadhaar card and the passbook to the nearest Fisheries Department office), and offers to
    write to the Fisheries Board.
 4. Say **yes**. It reads the Malayalam letter aloud, line by line, and asks "ഇത് അയയ്ക്കട്ടെ?". Say **ശരി** (or **yes**, **ayyicho**).
 5. The letter is "sent" (simulated). The app gives the case its own **case ID** (`APP-LOCAL-…`), shown on screen and labelled as not a government reference. In *Guided* mode you submit on the real portal yourself and enter the acknowledgement number it gives; that is stored exactly as entered and quoted in later letters.
@@ -60,7 +60,7 @@ Mary's letter was sent 19 days ago and no reply came.
 - On opening, the app already offers the **day-15 follow-up letter**. Say yes, then yes again to send it.
 - Open **Cases** (in Malayalam: *എന്റെ ആവശ്യങ്ങൾ*): each case shows a **progress bar** (Started, Sent, Waiting, Escalated, Resolved), a dated timeline, and **what happens next and
   when**. A 🔔 banner shows when something needs the person. The buttons fit the situation: *A reply came*, *Remind the office (follow-up letter)*,
-  *Appeal to a higher authority*, and a closing button that says what happened (*Pension received*, *Mustering done*, *Document submitted*, *Problem fixed*).
+  *File the first appeal* (once its time has come), *Next steps*, and a closing button that says what happened (*Pension received*, *Mustering done*, *Document submitted*, *Problem fixed*).
 - Open **⚙ Settings → Demo tools → Move time forward** and press **15 days later** and then **30 days later**: at day 15 it offers the follow-up letter, and at day 40 (the notified service time) the **formal first appeal**, addressed to the Deputy Director, Office of the District Joint Director, LSGD, under the Kerala Right to Public Service Act, 2025. After the first appeal's 30-day decision time the second appeal is offered, then a revision petition to the Kerala State Right to Service Commission. A **Next steps** button is always on a chased case. It lists what applies: the formal appeal once its time has come, **Application rejected? Appeal to the District Collector**, **File a grievance** (the K-SMART steps, and the Chief Minister's grievance system), **Request official information (RTI)** (writes an RTI application with the five standard questions, as a case of its own, with the fee and appeal times), and **Get legal assistance** (Vayonanma and the national helpline). It reminds that a grievance or RTI does not extend a formal appeal's deadline. The authorities and time limits come from `backend/policy.json`.
 - Open **Family**: this is what Mary's son or daughter received, drawn as a phone with a simulated WhatsApp chat (the letter arrives as an attachment card). They can 👍 or flag a mistake, but only Mary's own yes
   sends a letter.
@@ -197,10 +197,10 @@ ID shows up at once (it only answers from your own machine or network).
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q          # 129 tests, no keys or network needed
+pytest -q          # 153 tests, no keys or network needed
 ```
 
-About 5,400 lines of Python in `backend/`, 1,500 lines of front end in `static/`, and 1,800 lines of tests. The tests drive whole journeys through the
+About 6,100 lines of Python in `backend/`, 1,500 lines of front end in `static/`, and 2,100 lines of tests. The tests drive whole journeys through the
 real endpoints (every case type, both roles, both languages), plus voice fallbacks, security, and the matching rules. A GitHub Actions workflow
 runs them and builds the image on every push.
 
