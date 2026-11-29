@@ -1,7 +1,7 @@
 """Regional Malayalam phrasebook: how real people say yes / no / "my pension stopped" in Malabar, Kochi and Travancore speech.
 
 Why a file and not code: the people who know these phrases are native speakers, not programmers. They fill a spreadsheet
-(backend/data/phrasebook_template.csv), run `python -m backend.phrasebook import <file.csv>`, and the phrases take effect.
+(made with `python -m backend.phrasebook export`), run `python -m backend.phrasebook import <file.csv>`, and the phrases take effect.
 
 Safety rule: ONLY entries with status "verified" (confirmed by a native speaker, or built-in and already shipped) change what the app
 understands. "template" rows (blank) and "draft" rows (filled but not yet confirmed) are stored but inert, so nothing unreviewed can
@@ -25,7 +25,7 @@ from functools import lru_cache
 from pathlib import Path
 
 DATA = Path(__file__).resolve().parent / "data"
-JSON_PATH, BRIEF_PATH, TEMPLATE_PATH = DATA / "phrasebook.json", DATA / "domain_brief.txt", DATA / "phrasebook_template.csv"
+JSON_PATH, BRIEF_PATH = DATA / "phrasebook.json", DATA / "domain_brief.txt"      # the spreadsheet for reviewers is generated on demand (`export`), not stored here
 
 REGIONS = ("standard", "malabar", "kochi", "travancore", "other")
 STATUSES = ("template", "draft", "verified")
