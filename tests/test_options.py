@@ -164,3 +164,66 @@ def test_the_appeal_ladder_ends_and_the_app_says_what_is_left():
     assert r["view"] is None                                         # no further appeal is proposed at the top
     c.say(None, action="start_letter", case_id=cid, kind="appeal")  # and a hand-made request is refused by the server as well
     assert "Ombudsman" in c.view["reply"]["en"] and c.snap["cases"][0]["level"] == flow.MAX_APPEAL_LEVEL
+
+
+def test_dates_are_understood_in_any_order_or_style():
+    from datetime import date
+    from backend.textutil import parse_date as p
+    today = date(2026, 11, 27)
+    want = date(2003, 4, 30)
+    for t in ("2003-04-30", "30-04-2003", "04/30/2003", "30.4.03", "30042003", "30 April 2003", "April 30, 2003", "30th of April 2003",
+              "2003 April 30", "2003/30/04", "൩൦-൦൪-൨൦൦൩", "30 ഏപ്രിൽ 2003", "my birthday is 30/4/2003 ok"):
+        assert p(t, today) == want, t
+    assert p("03/04/2003", today) == date(2003, 4, 3)               # both could be day or month: day first, as in India
+    assert p("15 December", today) == date(2026, 12, 15) and p("tomorrow", today) == date(2026, 11, 28)
+
+
+def test_a_birth_date_from_the_date_picker_is_accepted_and_a_silly_one_gets_a_clear_message():
+    c = Chat(); onboard(c)
+    c.say("my pension stopped")
+    while c.view["ui"].get("field") != "dob_aadhaar":
+        c.say(None, action="pick", value=c.view["ui"]["options"]["items"][0]["value"]) if c.view["ui"].get("options") else (
+            c.say("yes") if c.stage == "confirm" else c.say("Mary Thomas" if "name" in c.view["ui"].get("field", "") else "two months ago"))
+    c.say("2026-11-03")
+    assert "does not look right" in c.view["reply"]["en"]
+    c.say("1950-03-12")
+    assert c.stage == "confirm" and "nineteen fifty" in c.view["ui"]["chip"]["value"]["en"]
+
+
+def test_dates_said_in_number_words_are_understood():
+    from datetime import date
+    from backend.textutil import parse_date as p
+    today = date(2026, 11, 27)
+    for text, want in {"thirty April two thousand three": date(2003, 4, 30), "thirtieth of April two thousand and three": date(2003, 4, 30),
+                       "twelve March nineteen fifty": date(1950, 3, 12), "the twenty first of June nineteen eighty five": date(1985, 6, 21),
+                       "fifteen December twenty twenty six": date(2026, 12, 15), "first January nineteen forty": date(1940, 1, 1),
+                       "മുപ്പത് ഏപ്രിൽ രണ്ടായിരത്തി മൂന്ന്": date(2003, 4, 30), "പന്ത്രണ്ട് മാർച്ച് ആയിരത്തി തൊള്ളായിരത്തി അമ്പത്": date(1950, 3, 12),
+                       "ഇരുപത്തി അഞ്ച് ജൂൺ ആയിരത്തി തൊള്ളായിരത്തി എൺപത്തി അഞ്ച്": date(1985, 6, 25), "in ten days": date(2026, 12, 7)}.items():
+        assert p(text, today) == want, text
+    assert p("have you eaten?", today) is None and p("one two three", today) is None
+
+
+def test_dates_as_malayalis_say_them():
+    from datetime import date
+    from backend import textutil as tu
+    today = date(2026, 11, 27)
+    want = date(2003, 4, 30)
+    for t in ("മുപ്പതാം തീയതി ഏപ്രിൽ രണ്ടായിരത്തി മൂന്നിൽ", "ഏപ്രിൽ മുപ്പതിന്, 2003", "30-ാം തീയതി ഏപ്രിൽ 2003",
+              "muppathu april randayirathi moonu", "തേർട്ടി ഏപ്രിൽ ടൂ തൗസൻഡ് ത്രീ", "three zero zero four two zero zero three",
+              "മൂന്ന് പൂജ്യം പൂജ്യം നാല് രണ്ട് പൂജ്യം പൂജ്യം മൂന്ന്"):
+        assert tu.parse_date(t, today) == want, t
+    assert tu.parse_year_only("ആയിരത്തി തൊള്ളായിരത്തി അമ്പതിൽ ജനിച്ചു", today) == 1950 and tu.parse_year_only("30-04-1950", today) is None
+    assert tu.parse_age("എനിക്ക് 75 വയസ്സ്", today) == 75 and tu.parse_age("seventy five years old", today) == 75
+
+
+def test_a_birth_year_or_an_age_is_accepted_and_written_as_just_the_year():
+    from backend import flow
+    S = type("S", (), {"today": lambda self: __import__("datetime").date(2026, 11, 27)})()
+    f = flow.FIELDS["dob_aadhaar"]
+    for text in ("1950", "nineteen fifty", "എനിക്ക് 76 വയസ്സ്", "76 years old"):
+        v = flow.parse_field(S, f, text)
+        assert v and v["approx"] and v["v"] == "1950-01-01" and "year only" in v["en"], text
+    assert "year" in flow.parse_field(S, f, "30 April")["error"][1]
+    assert flow.parse_field(S, f, "30.4.50")["v"] == "1950-04-30"                    # a two-digit year for an elderly person is 19xx
+    from backend import letters
+    assert letters.val({"dob_aadhaar": v}, "dob_aadhaar") == "1950" and letters._val_en({"dob_aadhaar": v}, "dob_aadhaar") == "1950"

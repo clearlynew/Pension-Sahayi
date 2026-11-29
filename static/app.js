@@ -431,7 +431,7 @@ function renderUI() {
     if (u.optional) box.append(el("button", { class: "btn", onclick: say(t("skip"), { text: "അറിയില്ല" }) }, t("skip")));
     (u.buttons || []).forEach(b => box.append(el("button", { class: "btn", onclick: say(L(b), b.value === "later" ? { action: "later" } : { action: "pick", value: b.value }) }, L(b))));
     if (u.input === "date" && (u.fallback || u.force_text)) {
-      const d = el("input", { type: "date", "aria-label": "date" });
+      const d = el("input", { type: "date", "aria-label": "date", min: "1900-01-01", ...(u.field && /^dob/.test(u.field) ? { max: new Date().toISOString().slice(0, 10) } : {}) });
       box.append(el("div", { class: "row wrap" }, d, el("button", { class: "btn primary", onclick: () => d.value && turn({ text: d.value }) }, t("send"))));
     }
     if (u.other) setTimeout(openType, 50);

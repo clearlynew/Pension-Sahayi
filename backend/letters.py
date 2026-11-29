@@ -56,6 +56,8 @@ def val(slots: dict, key: str, lang: str = "ml") -> str:
     s = slots.get(key)
     if not s or s.get("v") is None:  # absent or skipped optional detail
         return ""
+    if s.get("approx") and key in ("dob_aadhaar", "dob_passbook"):      # only the year (or an age) was known: write just the year
+        return s["v"][:4]
     if key in ("dob_aadhaar", "dob_passbook", "deadline") and lang == "ml":
         return num_date(date.fromisoformat(s["v"]))
     return s.get(lang) or s.get("v") or ""
@@ -148,6 +150,8 @@ def _val_en(slots: dict, key: str) -> str:
     s = slots.get(key)
     if not s or s.get("v") is None:
         return ""
+    if s.get("approx") and key in ("dob_aadhaar", "dob_passbook"):
+        return s["v"][:4]
     if key in ("dob_aadhaar", "dob_passbook", "deadline"):
         return _en_num_date(date.fromisoformat(s["v"]))
     return s.get("en") or s.get("v") or ""

@@ -267,14 +267,14 @@ def script_check(text: str) -> str:
 
 # ---------------------------------------------------------------- dates
 _MONTH_KEYS = {
-    1: ("january", "jan", "ജനുവരി", "ജനു"), 2: ("february", "feb", "ഫെബ്രുവരി", "ഫെബ്"), 3: ("march", "mar", "മാർച്ച്", "മാർച്"),
-    4: ("april", "apr", "ഏപ്രിൽ", "ഏപ്രില"), 5: ("may", "മേയ്", "മെയ്", "മേയ"), 6: ("june", "jun", "ജൂൺ"),
-    7: ("july", "jul", "ജൂലൈ", "ജൂലായ്"), 8: ("august", "aug", "ഓഗസ്റ്റ്", "ആഗസ്റ്റ്", "ഓഗസ്റ"),
-    9: ("september", "sep", "sept", "സെപ്റ്റംബർ", "സെപ്തംബർ", "സെപ്റ്റ"), 10: ("october", "oct", "ഒക്ടോബർ", "ഒക്ടോ"),
-    11: ("november", "nov", "നവംബർ", "നവം"), 12: ("december", "dec", "ഡിസംബർ", "ഡിസം"),
+    1: ("january", "jan", "janavari", "januvari", "ജനുവരി", "ജനു"), 2: ("february", "feb", "pharavari", "februvari", "ഫെബ്രുവരി", "ഫെബ്"),
+    3: ("march", "mar", "മാർച്ച്", "മാർച്"), 4: ("april", "apr", "eppril", "epril", "aprl", "ഏപ്രിൽ", "ഏപ്രില"),
+    5: ("may", "mey", "മേയ്", "മെയ്", "മേയ"), 6: ("june", "jun", "joon", "ജൂൺ"),
+    7: ("july", "jul", "julai", "julay", "ജൂലൈ", "ജൂലായ്"), 8: ("august", "aug", "agast", "agasthu", "ogast", "ഓഗസ്റ്റ്", "ആഗസ്റ്റ്", "ഓഗസ്റ"),
+    9: ("september", "sep", "sept", "septhambar", "septambar", "sepmbar", "സെപ്റ്റംബർ", "സെപ്തംബർ", "സെപ്റ്റ"),
+    10: ("october", "oct", "okthobar", "oktobar", "okto", "ഒക്ടോബർ", "ഒക്ടോ"),
+    11: ("november", "nov", "nombar", "novambar", "നവംബർ", "നവം"), 12: ("december", "dec", "disambar", "decambar", "ഡിസംബർ", "ഡിസം"),
 }
-
-
 def month_of(word: str) -> int | None:
     w = word.lower().strip(" ,.")
     for m, keys in _MONTH_KEYS.items():
@@ -283,45 +283,285 @@ def month_of(word: str) -> int | None:
     return None
 
 
+def _year(y: int) -> int:
+    return y + (1900 if y > 30 else 2000) if y < 100 else y
+
+
+def _mk(y: int, m: int, d: int) -> date | None:
+    try:
+        return date(y, m, d)
+    except ValueError:
+        return None
+
+
+# ---- dates said in number words: "thirty April two thousand three", "nineteen fifty", "മുപ്പത് ഏപ്രിൽ രണ്ടായിരത്തി മൂന്ന്"
+_NW_UNIT = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+                                       "seventeen eighteen nineteen".split())}
+_NW_UNIT["oh"] = 0
+_NW_TENS = {w: 20 + 10 * i for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split())}
+_NW_ORD = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10,
+           "eleventh": 11, "twelfth": 12, "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16, "seventeenth": 17,
+           "eighteenth": 18, "nineteenth": 19, "twentieth": 20, "thirtieth": 30}
+
+
+def _en_run(tokens: list[str]) -> int | None:
+    """One run of English number words -> a number. 'nineteen fifty' and 'twenty twenty six' are read as years, as people say them."""
+    vals = [(_NW_UNIT.get(w) if w in _NW_UNIT else _NW_TENS.get(w) if w in _NW_TENS else _NW_ORD.get(w)) for w in tokens if w != "and"]
+    toks = [w for w in tokens if w != "and"]
+    if not toks or any(v is None for v in vals if False):
+        return None
+    big = [w for w in toks if w in ("hundred", "thousand")]
+    if not big and len(toks) >= 2 and (toks[0] == "nineteen" or (toks[0] == "twenty" and (toks[1] in _NW_TENS or toks[1] in ("oh",) or
+                                                                                               (toks[1] in _NW_UNIT and _NW_UNIT[toks[1]] >= 10)))):
+        rest = _en_small(toks[1:])
+        if rest is not None:
+            return (19 if toks[0] == "nineteen" else 20) * 100 + rest
+    total = cur = 0
+    for w in toks:
+        if w in _NW_UNIT or w in _NW_TENS or w in _NW_ORD:
+            cur += _NW_UNIT.get(w, _NW_TENS.get(w, _NW_ORD.get(w)))
+        elif w == "hundred":
+            cur = (cur or 1) * 100
+        elif w == "thousand":
+            total += (cur or 1) * 1000
+            cur = 0
+        else:
+            return None
+    return total + cur
+
+
+def _en_small(toks: list[str]) -> int | None:
+    """0..99 from words: 'fifty', 'twenty six', 'oh five', 'five'."""
+    if toks and toks[0] == "oh":
+        toks = toks[1:]
+    if not toks:
+        return None
+    n = 0
+    for w in toks:
+        v = _NW_UNIT.get(w, _NW_TENS.get(w, _NW_ORD.get(w)))
+        if v is None:
+            return None
+        n += v
+    return n if n < 100 else None
+
+
+_ML_PHRASES: dict[str, int] | None = None
+_ML_FIX = [("ഒൻപത്", "ഒമ്പത്"), ("തൊള്ളായിരത്തി", "ഒമ്പത്നൂറ്റി"), ("തൊള്ളായിരം", "ഒമ്പത്നൂറ്"), ("ഒമ്പത് നൂറ്റി", "ഒമ്പത്നൂറ്റി"),
+           ("ഒമ്പത് നൂറ്", "ഒമ്പത്നൂറ്"), ("രണ്ടു", "രണ്ട്"), ("മൂന്നു", "മൂന്ന്"), ("നാലു", "നാല്"), ("അഞ്ചു", "അഞ്ച്"), ("ആറു", "ആറ്"), ("ഒരു", "ഒന്ന്")]
+_ML_UNGLUE = {"യഞ്ച്": "അഞ്ച്", "യൊന്ന്": "ഒന്ന്", "യേഴ്": "ഏഴ്", "യെട്ട്": "എട്ട്", "യാറ്": "ആറ്", "യൊമ്പത്": "ഒമ്പത്"}
+
+
+_ML_SUFFIX = ("ാം", "ാമത്തെ", "ിന്", "ിനാണ്", "ിൽ", "ിലാണ്", "ാണ്", "ാണ", "ആണ്")          # the 30th, on the 30th, in 1950, it is 30
+
+
+def _ml_phrases() -> dict[str, int]:
+    global _ML_PHRASES
+    if _ML_PHRASES is None:
+        d: dict[str, int] = {"പൂജ്യം": 0}
+        for n in range(1, 2101):
+            w = ml_number(n)
+            d[w] = n
+            for glued, plain in _ML_UNGLUE.items():           # "ഇരുപത്തിയഞ്ച്" is also said as two words, "ഇരുപത്തി അഞ്ച്"
+                if "ത്തി" + glued in w:
+                    d[w.replace("ത്തി" + glued, "ത്തി " + plain)] = n
+        for w, n in list(d.items()):                          # "മുപ്പതാം തീയതി", "മുപ്പതിന്", "1950-ൽ" / "അമ്പതിൽ": the number word with an ending
+            if w and (w[-1] == "്" or w[-1] in "ൽൺൻർൾ") and n <= 2100:
+                stem = w[:-1]
+                for suf in _ML_SUFFIX:
+                    d.setdefault(stem + suf, n)
+        _ML_PHRASES = d
+    return _ML_PHRASES
+
+
+# English number words written in Malayalam letters ("തേർട്ടി", "ട്വന്റി", "നൈൻറ്റീൻ ഫിഫ്റ്റി"): mapped to English and read as English.
+_ML_EN_NUM = {"സീറോ": "zero", "വൺ": "one", "ടൂ": "two", "ത്രീ": "three", "ഫോർ": "four", "ഫൈവ്": "five", "സിക്സ്": "six", "സെവൻ": "seven",
+              "എയ്റ്റ്": "eight", "എയ്റ്റ്": "eight", "നൈൻ": "nine", "ടെൻ": "ten", "ഇലവൻ": "eleven", "ട്വൽവ്": "twelve", "തേർട്ടീൻ": "thirteen",
+              "ഫോർട്ടീൻ": "fourteen", "ഫിഫ്റ്റീൻ": "fifteen", "സിക്സ്റ്റീൻ": "sixteen", "സെവന്റീൻ": "seventeen", "സെവൻറ്റീൻ": "seventeen",
+              "എയ്റ്റീൻ": "eighteen", "നൈന്റീൻ": "nineteen", "നൈൻറ്റീൻ": "nineteen", "നൈൻറീൻ": "nineteen", "ട്വന്റി": "twenty", "ട്വെന്റി": "twenty",
+              "തേർട്ടി": "thirty", "ഫോർട്ടി": "forty", "ഫിഫ്റ്റി": "fifty", "സിക്സ്റ്റി": "sixty", "സെവന്റി": "seventy", "സെവൻറ്റി": "seventy",
+              "എയ്റ്റി": "eighty", "നൈന്റി": "ninety", "നൈൻറ്റി": "ninety", "ഹണ്ട്രഡ്": "hundred", "തൗസൻഡ്": "thousand", "തൗസന്റ്": "thousand",
+              "ഫസ്റ്റ്": "first", "സെക്കൻഡ്": "second", "തേർഡ്": "third", "ഓ": "oh"}
+
+# Malayalam said in English letters ("muppathu", "randayirathi moonnu"): the common number words, so a typed or transliterated date is read too.
+_MG_UNIT = {1: ("onnu", "onn"), 2: ("rendu", "randu", "irandu"), 3: ("moonnu", "moonu", "munnu"), 4: ("naalu", "nalu"), 5: ("anchu", "anju", "aanchu"),
+            6: ("aaru", "aru"), 7: ("ezhu",), 8: ("ettu",), 9: ("ombathu", "onpathu", "ombadu"), 10: ("pathu", "padu")}
+_MG_TEEN = {11: ("pathinonnu", "pathinoonnu"), 12: ("panthrandu", "pandrandu", "panthrendu"), 13: ("pathimoonnu", "pathimoonu", "pathimunnu"),
+            14: ("pathinaalu", "pathinalu"), 15: ("pathinanchu", "pathinanju"), 16: ("pathinaaru", "pathinaru"), 17: ("pathinezhu",),
+            18: ("pathinettu",), 19: ("pathombathu", "pathonpathu")}
+_MG_TENS = {20: ("irupathu", "irubathu", "irupadu"), 30: ("muppathu", "muppadu"), 40: ("naalpathu", "nalpathu", "naalpadu"),
+            50: ("anpathu", "ambathu", "anpadu"), 60: ("arupathu", "arupadu"), 70: ("ezhupathu", "ezhupadu"), 80: ("enpathu", "embathu", "enpadu"),
+            90: ("thonnooru", "thonnuru", "thonnoor")}
+_MG_BIG = {100: ("nooru", "nootri", "noorru"), 200: ("irunooru", "irunootri"), 300: ("munnooru", "munnootri"), 400: ("naanooru", "naanootri"),
+           500: ("anjooru", "anjootri"), 600: ("aarunooru", "aarunootri"), 700: ("ezhunooru", "ezhunootri"), 800: ("ettunooru", "ettunootri"),
+           900: ("thollayiram", "thollayirathi", "ombathunooru", "ombathunootri", "onpathunootri"),
+           1000: ("aayiram", "ayiram", "aayirathi", "ayirathi"), 2000: ("randayiram", "randayirathi", "irandayiram", "irandayirathi")}
+_MG_STEM = {20: "irupathi", 30: "muppathi", 40: "naalpathi", 50: "anpathi", 60: "arupathi", 70: "ezhupathi", 80: "enpathi", 90: "thonnoori"}
+
+
+def _mg_words() -> dict[str, int]:
+    d: dict[str, int] = {"pooja": 0, "poojyam": 0, "zero": 0}
+    for table in (_MG_UNIT, _MG_TEEN, _MG_TENS, _MG_BIG):
+        for n, forms in table.items():
+            for f in forms:
+                d[f] = n
+    for tens, stem in _MG_STEM.items():
+        for u in range(1, 10):
+            for uf in _MG_UNIT[u]:
+                for glue in ("", "y"):
+                    d[stem + glue + uf] = tens + u
+    return d
+
+
+_MG: dict[str, int] | None = None
+
+
+def numwords_to_digits(text: str) -> str:
+    """Replace spoken numbers (English, Malayalam, English words in Malayalam letters, or Malayalam in English letters) with digits.
+    A run of single digits said one by one ("three zero zero four ...") becomes one number. Everything else is left alone."""
+    global _MG
+    t = text.lower()
+    for a, b in _ML_FIX:
+        t = t.replace(a, b)
+    toks = re.findall(r"[\u0d00-\u0d7f]+|[a-z]+|\d+|[^\sa-z\d\u0d00-\u0d7f]+", t.replace("-", " "))
+    toks = [_ML_EN_NUM.get(w, w) for w in toks]
+    if _MG is None:
+        _MG = _mg_words()
+    ph, out, i = _ml_phrases(), [], 0
+    en_words = set(_NW_UNIT) | set(_NW_TENS) | set(_NW_ORD) | {"hundred", "thousand", "and"}
+    while i < len(toks):
+        w = toks[i]
+        hit = None
+        if re.match(r"[\u0d00-\u0d7f]", w):
+            for k in range(min(4, len(toks) - i), 0, -1):                 # longest Malayalam number phrase first
+                key = " ".join(toks[i:i + k])
+                if key in ph:
+                    hit = (ph[key], k)
+                    break
+        elif w in _MG:                                                    # Malayalam in English letters: add the parts of one number
+            j, total = i, 0
+            while j < len(toks) and toks[j] in _MG:
+                total += _MG[toks[j]]
+                j += 1
+            hit = (total, j - i)
+        elif w in en_words and w != "and":
+            j = i
+            while j < len(toks) and toks[j] in en_words:
+                j += 1
+            run = toks[i:j]
+            while run and run[-1] == "and":
+                run.pop()
+            if len(run) >= 4 and all(x in _NW_UNIT and _NW_UNIT[x] < 10 for x in run):      # digits one by one
+                hit = (int("".join(str(_NW_UNIT[x]) for x in run)), len(run))
+            else:
+                v = _en_run(run) if run else None
+                if v is not None:
+                    hit = (v, len(run))
+        if hit:
+            out.append(str(hit[0]))
+            i += hit[1]
+        else:
+            out.append(w)
+            i += 1
+    merged, k = [], 0                                                     # digits said one by one, in Malayalam or typed Malayalam
+    while k < len(out):
+        run = k
+        while run < len(out) and re.fullmatch(r"\d", out[run]):
+            run += 1
+        if run - k >= 4:
+            merged.append("".join(out[k:run]))
+            k = run
+        else:
+            merged.append(out[k])
+            k += 1
+    return " ".join(merged)
+
+
 def parse_date(text: str, today: date | None = None) -> date | None:
-    """dd-mm-yyyy, dd/mm/yy, '12 March 1950', 'മാർച്ച് 12 1950', 'tomorrow'. None if unclear."""
+    """Digits, or number words ("thirty April two thousand three"); see _parse_date_digits."""
+    return _parse_date_digits(text, today) or (_parse_date_digits(numwords_to_digits(text), today) if re.search(r"[^\W\d_]", text) else None)
+
+
+def parse_year_only(text: str, today: date | None = None) -> int | None:
+    """"1950", "1950-ൽ", "in nineteen fifty", "ആയിരത്തി തൊള്ളായിരത്തി അമ്പത്": a birth YEAR with no day or month (many older people only know this,
+    and Aadhaar itself keeps just the year for them)."""
+    today = today or date.today()
+    t = numwords_to_digits(to_ascii_digits(text))
+    found = re.findall(r"(?<!\d)(1[89]\d{2}|20\d{2})(?!\d)", t)
+    if len(found) == 1 and not re.search(r"\d{1,2}\s*[-/.]\s*\d{1,2}", to_ascii_digits(text)):
+        y = int(found[0])
+        return y if 1900 <= y <= today.year else None
+    return None
+
+
+def parse_age(text: str, today: date | None = None) -> int | None:
+    """"75 years old", "എനിക്ക് 75 വയസ്സ്", "seventy five years", "എഴുപത്തിയഞ്ച് വയസ്സായി": an age instead of a birth date."""
+    t = numwords_to_digits(to_ascii_digits(text)).lower()
+    m = re.search(r"(?<!\d)(\d{2,3})(?!\d)\s*(?:years?|yrs?|yr|vayass?|vayasu|വയസ|വയസ്സ|വയസു|വയസ്)", t) or \
+        re.search(r"(?:age|aged|വയസ|വയസ്സ്)\D{0,12}(?<!\d)(\d{2,3})(?!\d)", t)
+    if m:
+        age = int(m[1])
+        return age if 18 <= age <= 120 else None
+    return None
+
+
+def has_day_and_month_but_no_year(text: str) -> bool:
+    t = numwords_to_digits(to_ascii_digits(text)).lower()
+    words = re.findall(r"[\u0d00-\u0d7f]+|[^\W\d_]+|\d+", t)
+    has_month = any(not w.isdigit() and (month_of(w)) for w in words)
+    nums = [w for w in words if w.isdigit()]
+    return has_month and bool(nums) and not any(len(n) == 4 for n in nums)
+
+
+def _parse_date_digits(text: str, today: date | None = None) -> date | None:
+    """A date in whatever order or style it is said or typed; None if unclear.
+    ISO (2003-04-30, which is also what the date picker sends), 30-04-2003, 04/30/2003 (month first is recognised when the first number
+    is above 12), 30.4.03, 30042003, '30 April 2003', 'April 30, 2003', '30th of April 2003', '2003 April 30', Malayalam month names and
+    digits, and for deadlines '15 December' (the next one), 'tomorrow', 'in 10 days'. When both numbers could be the day or the month
+    (03/04/2003) it is day first, as in India."""
     t = to_ascii_digits(text).lower().strip()
     today = today or date.today()
-    m = re.search(r"(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{2,4})", t)
+    t = re.sub(r"(?<=\d)(st|nd|rd|th)\b", "", t)                   # 3rd, 30th
+    m = re.search(r"(?<!\d)(\d{4})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})(?!\d)", t)      # year first (ISO): checked before anything else
     if m:
-        d_, mo, y = int(m[1]), int(m[2]), int(m[3])
-        y = y + (1900 if y > 30 else 2000) if y < 100 else y
-        try:
-            return date(y, mo, d_)
-        except ValueError:
-            return None
-    m = re.search(r"(\d{4})\s*[-/]\s*(\d{1,2})\s*[-/]\s*(\d{1,2})", t)
+        y, a, b = int(m[1]), int(m[2]), int(m[3])
+        return _mk(y, a, b) or _mk(y, b, a)                           # yyyy-mm-dd, else yyyy-dd-mm
+    m = re.search(r"(?<!\d)(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{4}|\d{2})(?!\d)", t)
     if m:
-        try:
-            return date(int(m[1]), int(m[2]), int(m[3]))
-        except ValueError:
-            return None
-    words = re.findall(r"[^\W\d_]+|\d+", t)
+        a, b, y = int(m[1]), int(m[2]), _year(int(m[3]))
+        if a > 12 and b <= 12:
+            return _mk(y, b, a)                                       # 30-04-2003
+        if b > 12 and a <= 12:
+            return _mk(y, a, b)                                       # 04-30-2003 (month first)
+        return _mk(y, b, a)                                           # ambiguous or plain: day first
+    m = re.fullmatch(r"\D*(\d{2})(\d{2})(\d{4})\D*", t.replace(" ", ""))                      # 30042003
+    if m:
+        a, b, y = int(m[1]), int(m[2]), int(m[3])
+        return _mk(y, b, a) if b <= 12 else _mk(y, a, b)
+    words = re.findall(r"[\u0d00-\u0d7f]+|[^\W\d_]+|\d+", t)
     mo = next((month_of(w) for w in words if not w.isdigit() and month_of(w)), None)
-    nums = [int(w) for w in words if w.isdigit()]
+    nums = [w for w in words if w.isdigit()]
     if mo and nums:
-        yr = next((n for n in nums if n > 31), None)
-        dy = next((n for n in nums if 1 <= n <= 31), None)
-        if dy and yr:
-            try:
-                return date(yr, mo, dy)
-            except ValueError:
-                return None
-        if dy and not yr:  # deadline without a year: the next such date
+        four = [int(n) for n in nums if len(n) == 4]
+        small = [int(n) for n in nums if len(n) <= 2]
+        if four and small:
+            return _mk(four[0], mo, small[0])
+        if four and not small:
+            return None                                              # "March 1950": no day
+        if len(small) >= 2:                                          # "15 December 26": the last number is a two-digit year
+            return _mk(_year(small[1]), mo, small[0]) if 1 <= small[0] <= 31 else None
+        if small and 1 <= small[0] <= 31:                            # deadline without a year: the next such date
             for y in (today.year, today.year + 1):
-                try:
-                    c = date(y, mo, dy)
-                except ValueError:
+                c = _mk(y, mo, small[0])
+                if c is None:
                     return None
                 if c >= today:
                     return c
+    if re.search(r"day after tomorrow|മറ്റന്നാൾ", t):
+        return today + timedelta(days=2)
     if re.search(r"tomorrow|നാളെ", t):
         return today + timedelta(days=1)
+    if re.search(r"\btoday\b|ഇന്ന്", t):
+        return today
     m = re.search(r"(\d+)\s*(days?|ദിവസം|weeks?|ആഴ്ച)", t)
     if m:
         n = int(m[1]) * (7 if m[2].startswith(("week", "ആഴ്ച")) else 1)

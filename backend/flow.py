@@ -305,11 +305,26 @@ def parse_field(S, f: Field, text: str, spelled: bool = False):
         r = tu.parse_month(text, today)
         return _val(r[0], r[1], r[2]) if r else None
     if k in ("dob", "deadline"):
+        if k == "dob" and tu.has_day_and_month_but_no_year(text):
+            return {"error": ("ദിവസവും മാസവും കിട്ടി. ജനിച്ച വർഷം കൂടി പറയാമോ? വർഷം അറിയില്ലെങ്കിൽ ഏകദേശ പ്രായം പറഞ്ഞാലും മതി.",
+                              "I have the day and month. Could you also tell me the year you were born? If you do not know it, your age is fine.")}
         d = tu.parse_date(text, today)
+        if d and k == "dob" and d.year > today.year - 30 and d.year >= 2000 and not re.search(r"\d{4}", tu.to_ascii_digits(text)):
+            d = d.replace(year=d.year - 100)                 # "30.4.50" / "30-4-03": a two-digit year for an older person means 19xx
+        if not d and k == "dob":                             # only a year, or only an age: many older people know no more, and Aadhaar keeps just the year for them
+            y = tu.parse_year_only(text, today)
+            age = None if y else tu.parse_age(text, today)
+            y = y or (today.year - age if age else None)
+            if y and 1900 <= y <= today.year - 30:
+                v = _val(f"{y}-01-01", f"{y} (വർഷം മാത്രം)", f"{y} (year only)")
+                v["approx"] = True
+                return v
+            return None
         if not d:
             return None
         if k == "dob" and not (1900 <= d.year <= today.year - 30):
-            return None
+            return {"error": ("ആ ജനനത്തീയതി ശരിയാണെന്ന് തോന്നുന്നില്ല. ജനിച്ച വർഷം ഉൾപ്പെടെ ഒന്നുകൂടി പറയാമോ? ഉദാഹരണം: 12 മാർച്ച് 1950.",
+                              "That birth date does not look right. Could you say it once more, with the year? For example 12 March 1950.")}
         if k == "deadline" and d < today:
             return {"error": ("ആ തീയതി കഴിഞ്ഞുപോയി. ഇനി വരുന്ന ഒരു തീയതി പറയൂ.", "That date has already passed. Please tell me a date that is still to come.")}
         return _val(d.isoformat(), tu.ml_date(d), tu.en_date(d))
