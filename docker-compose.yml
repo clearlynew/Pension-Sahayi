@@ -20,10 +20,21 @@ services:
       WISPR_API_KEY: ${WISPR_API_KEY:-}
       SARVAM_SPEAKER: ${SARVAM_SPEAKER:-kavya}
       SARVAM_SPEAKER_MALE: ${SARVAM_SPEAKER_MALE:-rahul}
+      SARVAM_MODEL: ${SARVAM_MODEL:-bulbul:v3}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v3}
+      SARVAM_STT_MODE: ${SARVAM_STT_MODE:-codemix}
+      SARVAM_STT_EN_LANG: ${SARVAM_STT_EN_LANG:-unknown}
+      SARVAM_STT_EN_MODE: ${SARVAM_STT_EN_MODE:-translit}
+      WISPR_TOKEN_URL: ${WISPR_TOKEN_URL:-https://platform-api.wisprflow.ai/api/v1/dash/generate_access_token}
+      WISPR_WS_URL: ${WISPR_WS_URL:-wss://platform-api.wisprflow.ai/api/v1/dash/client_ws}
+      APPEAL_MAX_LEVEL: ${APPEAL_MAX_LEVEL:-3}
+      PS_TODAY: ${PS_TODAY:-}
       # Optional hardening for a public link (see .env.example); safe defaults
       RL_SIGNUP: ${RL_SIGNUP:-60}
       RL_TURN: ${RL_TURN:-240}
       TTS_MAX_CHARS: ${TTS_MAX_CHARS:-4000}
+      ANON_TTS_LIMIT: ${ANON_TTS_LIMIT:-0}
+      ANON_TTS_CHARS: ${ANON_TTS_CHARS:-0}
       TRUST_PROXY: ${TRUST_PROXY:-}
       APP_SECRET: ${APP_SECRET:-}
       HEALTH_DEEP: ${HEALTH_DEEP:-}
