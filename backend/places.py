@@ -139,3 +139,16 @@ def value(query: str) -> dict | None:
     # a name used in two districts carries its district, so the letter is addressed to the right office
     return {"v": label(b, "en"), "ml": label(b, "ml"), "en": label(b, "en"), "district": b.get("district", ""),
             "kind": b["type"], "ambiguous": bool(r["alternatives"])}
+
+
+# The fourteen districts, in the usual order: (English, Malayalam).
+DISTRICTS = [("Thiruvananthapuram", "തിരുവനന്തപുരം"), ("Kollam", "കൊല്ലം"), ("Pathanamthitta", "പത്തനംതിട്ട"), ("Alappuzha", "ആലപ്പുഴ"),
+             ("Kottayam", "കോട്ടയം"), ("Idukki", "ഇടുക്കി"), ("Ernakulam", "എറണാകുളം"), ("Thrissur", "തൃശ്ശൂർ"), ("Palakkad", "പാലക്കാട്"),
+             ("Malappuram", "മലപ്പുറം"), ("Kozhikode", "കോഴിക്കോട്"), ("Wayanad", "വയനാട്"), ("Kannur", "കണ്ണൂർ"), ("Kasaragod", "കാസർഗോഡ്")]
+
+
+def district_of(local_body: str) -> dict | None:
+    """{'en','ml'} of the district a local body is in, or None."""
+    r = resolve(local_body or "") if local_body else None
+    d = ((r or {}).get("body") or {}).get("district")
+    return {"en": d, "ml": dict(DISTRICTS).get(d, d)} if d else None

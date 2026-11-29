@@ -181,10 +181,12 @@ def test_followup_day15_appeal_day30_and_resolution():
     assert c.stage == "letter_review"
     c.say("ശരി")
     r = client.post("/api/fastforward", json={"session_id": c.sid, "days": 15}).json()
-    assert r["view"]["stage"] == "proposal" and "അപ്പീൽ" in r["view"]["reply"]["ml"]
+    assert r["view"] is None                                         # day 30: still inside the 40-day service time, so no formal appeal yet
+    r = client.post("/api/fastforward", json={"session_id": c.sid, "days": 10}).json()
+    assert r["view"]["stage"] == "proposal" and "ഒന്നാം അപ്പീൽ" in r["view"]["reply"]["ml"]      # day 40: the notified service time has passed
     c.view = r["view"]
     c.say("yes")
-    assert "ഒന്നാം അപ്പീൽ അധികാരി" in c.ml
+    assert "ഡെപ്യൂട്ടി ഡയറക്ടർ" in c.ml
     c.say("ശരി")
     assert c.snap["cases"][0]["status"] == "Escalated"
     c.say("പണം വന്നു")

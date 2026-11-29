@@ -23,26 +23,65 @@ def ord_en(n: int) -> str:
     return ORD_EN.get(n, f"{n}th")
 
 
-def appellate_ml(level: int) -> str:
-    return {1: "ഒന്നാം അപ്പീൽ അധികാരി (First Appellate Authority)", 2: "രണ്ടാം അപ്പീൽ അധികാരി (Second Appellate Authority)"}.get(
-        level, "ഉയർന്ന അപ്പീൽ അധികാരി (Higher Appellate Authority)")
+# The formal appeal chain (Kerala Right to Public Service Act, 2025; authorities from the LSGD notification of 26 Jul 2024, see backend/policy.json):
+#   level 1 = first appeal, level 2 = second appeal, level 3 = revision petition to the Commission.
+# A separate route, "rejection", is the appeal against the rejection of a pension application (to the District Collector).
+# Malayalam names below are for a native speaker / the department to confirm.
+_AUTH_ML = {1: "ഡെപ്യൂട്ടി ഡയറക്ടർ, ജില്ലാ ജോയിന്റ് ഡയറക്ടറുടെ കാര്യാലയം, തദ്ദേശ സ്വയംഭരണ വകുപ്പ്",
+            2: "അഡീഷണൽ ഡയറക്ടർ, പ്രിൻസിപ്പൽ ഡയറക്ടറുടെ കാര്യാലയം, തദ്ദേശ സ്വയംഭരണ വകുപ്പ്",
+            3: "കേരള സ്റ്റേറ്റ് റൈറ്റ് ടു സർവീസ് കമ്മീഷൻ"}
+_NAME_ML = {1: "ഒന്നാം അപ്പീൽ", 2: "രണ്ടാം അപ്പീൽ", 3: "റിവിഷൻ ഹർജി"}
+_NAME_EN = {1: "first appeal", 2: "second appeal", 3: "revision petition"}
+_RULE_OF_LEVEL = {1: "appeal_first", 2: "appeal_second", 3: "revision"}
 
 
-def appellate_en(level: int) -> str:
-    return {1: "First Appellate Authority", 2: "Second Appellate Authority"}.get(level, "Higher Appellate Authority")
+def appeal_name_ml(level: int, route: str = "delay") -> str:
+    return "അപ്പീൽ" if route == "rejection" else _NAME_ML.get(level, "അപ്പീൽ")
+
+
+def appeal_name_en(level: int, route: str = "delay") -> str:
+    return "appeal" if route == "rejection" else _NAME_EN.get(level, "appeal")
+
+
+def appellate_ml(level: int, route: str = "delay", profile: dict | None = None) -> str:
+    if route == "rejection":
+        d = _district(profile)
+        return f"ജില്ലാ കളക്ടർ{', ' + d['ml'] if d else ''}"
+    return _AUTH_ML.get(level, _AUTH_ML[3])
+
+
+def appellate_en(level: int, route: str = "delay", profile: dict | None = None) -> str:
+    from . import policy
+    if route == "rejection":
+        d = _district(profile)
+        return f"{policy.value('appeal_rejected_application', 'authority')}{', ' + d['en'] if d else ''}"
+    rid = _RULE_OF_LEVEL.get(level, "revision")
+    return policy.value(rid, "authority") or policy.value(rid, "body")
+
+
+def _district(profile: dict | None) -> dict | None:
+    from . import places
+    return places.district_of((profile or {}).get("local_body", ""))
 
 
 APPELLATE = appellate_ml(1)
 _SUBJECT_ML = {"pension_stopped": "പെൻഷൻ മുടങ്ങിയത് സംബന്ധിച്ച്", "complaint": "പരാതി"}
 _SUBJECT_EN = {"pension_stopped": "Regarding the stopped pension", "complaint": "Complaint"}
+_ACT_ML, _ACT_EN = "കേരള റൈറ്റ് ടു പബ്ലിക് സർവീസ് ആക്ട്, 2025", "Kerala Right to Public Service Act, 2025"
 
 
-def subject_ml(ctype: str, kind: str, level: int = 1) -> str:
-    return _SUBJECT_ML[ctype] + {"initial": "", "followup": " - ഓർമ്മപ്പെടുത്തൽ", "appeal": f" - {ord_ml(level)} അപ്പീൽ"}[kind]
+def subject_ml(ctype: str, kind: str, level: int = 1, route: str = "delay") -> str:
+    tail = {"initial": "", "followup": " - ഓർമ്മപ്പെടുത്തൽ"}.get(kind)
+    if tail is None:
+        tail = " - പെൻഷൻ അപേക്ഷ നിരസിച്ചതിനെതിരെ അപ്പീൽ" if route == "rejection" else f" - {appeal_name_ml(level)} ({_ACT_ML})"
+    return _SUBJECT_ML[ctype] + tail
 
 
-def subject_en(ctype: str, kind: str, level: int = 1) -> str:
-    return _SUBJECT_EN[ctype] + {"initial": "", "followup": " - reminder", "appeal": f" - {ord_en(level)} appeal"}[kind]
+def subject_en(ctype: str, kind: str, level: int = 1, route: str = "delay") -> str:
+    tail = {"initial": "", "followup": " - reminder"}.get(kind)
+    if tail is None:
+        tail = " - appeal against rejection of the pension application" if route == "rejection" else f" - {appeal_name_en(level)} ({_ACT_EN})"
+    return _SUBJECT_EN[ctype] + tail
 
 
 def _note(extra, lang: str) -> str:
@@ -71,12 +110,13 @@ def base_office(ctype: str, slots: dict, profile: dict) -> str:
     return f"സെക്രട്ടറി, {profile.get('local_body_ml') or profile.get('local_body') or 'തദ്ദേശ സ്ഥാപനം'}"
 
 
-def office_for(ctype: str, kind: str, slots: dict, profile: dict, level: int = 1) -> str:
-    base = base_office(ctype, slots, profile)
-    return f"{appellate_ml(level)}, {base}" if kind == "appeal" else base
+def office_for(ctype: str, kind: str, slots: dict, profile: dict, level: int = 1, route: str = "delay") -> str:
+    if kind == "appeal":                                   # an appeal goes to the appellate authority itself, not to the office that failed
+        return appellate_ml(level, route, profile)
+    return base_office(ctype, slots, profile)
 
 
-def _body(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, original: dict | None, level: int = 1) -> str:
+def _body(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, original: dict | None, level: int = 1, route: str = "delay") -> str:
     who = profile.get("name", "")
     p: list[str] = []
     if ctype == "pension_stopped":
@@ -97,11 +137,23 @@ def _body(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, 
         ask = f"ആവശ്യം: {val(slots, 'desired_action')}."
     if kind == "followup" and original:
         p.insert(0, f"{original['date']} ന്{_ref_ml(original)} ഞാൻ നൽകിയ കത്തിന് ഇതുവരെ മറുപടി ലഭിച്ചിട്ടില്ല.")
-    if kind == "appeal" and original:
-        what = "അപേക്ഷയിൽ" if level <= 1 else f"{ord_ml(level - 1)} അപ്പീലിൽ"
-        p.insert(0, f"{original['date']} ന്{_ref_ml(original)} നൽകിയ {what} മുപ്പത് ദിവസമായിട്ടും "
-                    f"നടപടി ഉണ്ടായിട്ടില്ല. അതിനാൽ ഈ {ord_ml(level)} അപ്പീൽ സമർപ്പിക്കുന്നു.")
-        ask = "ദയവായി വിഷയം പുനഃപരിശോധിച്ച് ഉടൻ നടപടി എടുക്കണമെന്ന് അപേക്ഷിക്കുന്നു."
+    if kind == "appeal":
+        from . import policy
+        days = ml_number(policy.value("pension_authority", "service_days"))
+        when = f"{original['date']} ന്{_ref_ml(original)} " if original else ""
+        if route == "rejection":
+            p.insert(0, f"{when}ഞാൻ നൽകിയ പെൻഷൻ അപേക്ഷ നിരസിക്കപ്പെട്ടു. ഇതിനെതിരെ ഈ അപ്പീൽ സമർപ്പിക്കുന്നു.")
+            ask = "നിരസിച്ച നടപടി പുനഃപരിശോധിച്ച് പെൻഷൻ അനുവദിക്കണമെന്ന് അപേക്ഷിക്കുന്നു."
+        elif level <= 1:
+            p.insert(0, f"{when}ഞാൻ സെക്രട്ടറിക്ക് നൽകിയ അപേക്ഷയിൽ, വിജ്ഞാപനം ചെയ്ത {days} ദിവസത്തിനകം സേവനം ലഭിച്ചിട്ടില്ല. "
+                        f"അതിനാൽ {_ACT_ML} പ്രകാരം ഈ ഒന്നാം അപ്പീൽ സമർപ്പിക്കുന്നു.")
+            ask = "നിയുക്ത ഉദ്യോഗസ്ഥനോട് ഉടൻ സേവനം നൽകാൻ നിർദ്ദേശിക്കണമെന്ന് അപേക്ഷിക്കുന്നു."
+        elif level == 2:
+            p.insert(0, f"ഒന്നാം അപ്പീലിൽ നിശ്ചിത സമയത്തിനകം ഫലം ഉണ്ടായിട്ടില്ല. {_ACT_ML} പ്രകാരം ഈ രണ്ടാം അപ്പീൽ സമർപ്പിക്കുന്നു.")
+            ask = "സേവനം നൽകാൻ നിയുക്ത ഉദ്യോഗസ്ഥനോട് നിർദ്ദേശിക്കണമെന്ന് അപേക്ഷിക്കുന്നു."
+        else:
+            p.insert(0, f"രണ്ടാം അപ്പീലിൽ നിശ്ചിത സമയത്തിനകം ഫലം ഉണ്ടായിട്ടില്ല. {_ACT_ML} പ്രകാരം ഈ റിവിഷൻ ഹർജി സമർപ്പിക്കുന്നു.")
+            ask = "ഈ വിഷയത്തിൽ ഉടൻ തീരുമാനം എടുക്കണമെന്ന് അപേക്ഷിക്കുന്നു."
     p.append(ask)
     if profile.get("role") == "caregiver":
         p.append("ഇത് പെൻഷൻകാരന്റെ അറിവോടും സമ്മതത്തോടും കൂടി അവർക്ക് വേണ്ടി സഹായി എഴുതുന്നതാണ്.")
@@ -138,17 +190,17 @@ def spoken(body: str) -> str:
 
 
 def build(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, today: date,
-          original: dict | None = None, extra_note="", level: int = 1) -> tuple[str, str]:
+          original: dict | None = None, extra_note="", level: int = 1, route: str = "delay") -> tuple[str, str]:
     """Returns (to_office, full_letter_text)."""
-    to = office_for(ctype, kind, slots, profile, level)
-    body = _body(ctype, kind, slots, flags, profile, original, level)
+    to = office_for(ctype, kind, slots, profile, level, route)
+    body = _body(ctype, kind, slots, flags, profile, original, level, route)
     if _note(extra_note, "ml"):
         body += f"\nകൂടുതൽ വിവരം: {_note(extra_note, 'ml')}"
     name = profile.get("name", "")
     text = (
         f"സ്വീകർത്താവ്:\n{to}\n\n"
         f"തീയതി: {num_date(today)}\n"
-        f"വിഷയം: {subject_ml(ctype, kind, level)}\n\n"
+        f"വിഷയം: {subject_ml(ctype, kind, level, route)}\n\n"
         "സർ / മാഡം,\n\n"
         f"{body}\n\n"
         "വിശ്വസ്തതയോടെ,\n"
@@ -159,7 +211,6 @@ def build(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, 
 
 # ---------------------------------------------------------------- the same letter in English (for people who cannot read Malayalam)
 FISHERIES_OFFICE_EN = "District Officer, Fisheries Board District Office"
-APPELLATE_EN = "First Appellate Authority"
 def _en_num_date(d: date) -> str:
     return f"{d.day} {MONTHS_EN[d.month - 1]} {d.year}"
 
@@ -183,17 +234,19 @@ def _original_en(original: dict | None) -> dict | None:
     return {**original, "date": f"{m[1]} {MONTHS_EN[MONTHS_ML.index(m[2])]} {m[3]}" if m else original["date"]}
 
 
-def office_en(ctype: str, kind: str, slots: dict, profile: dict, level: int = 1) -> str:
+def office_en(ctype: str, kind: str, slots: dict, profile: dict, level: int = 1, route: str = "delay") -> str:
+    if kind == "appeal":
+        return appellate_en(level, route, profile)
     if ctype == "complaint" and _val_en(slots, "office"):
         base = _val_en(slots, "office")
     elif ctype == "pension_stopped" and (slots.get("pension_type") or {}).get("v") == "fisheries":
         base = FISHERIES_OFFICE_EN
     else:
         base = f"Secretary, {profile.get('local_body') or 'the local body'}"
-    return f"{appellate_en(level)}, {base}" if kind == "appeal" else base
+    return base
 
 
-def _body_en(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, original: dict | None, level: int = 1) -> str:
+def _body_en(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, original: dict | None, level: int = 1, route: str = "delay") -> str:
     original = _original_en(original)
     p: list[str] = []
     if ctype == "pension_stopped":
@@ -211,11 +264,23 @@ def _body_en(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dic
         ask = f"Request: {_val_en(slots, 'desired_action')}."
     if kind == "followup" and original:
         p.insert(0, f"I have not yet received a reply to the letter I submitted on {original['date']}{_ref_en(original)}.")
-    if kind == "appeal" and original:
-        what = "application made" if level <= 1 else f"{ord_en(level - 1)} appeal submitted"
-        p.insert(0, f"No action has been taken in thirty days on the {what} on {original['date']}{_ref_en(original)}. "
-                    f"I therefore submit this {ord_en(level)} appeal.")
-        ask = "I request you to review the matter and take action at once."
+    if kind == "appeal":
+        from . import policy
+        days = policy.value("pension_authority", "service_days")
+        when = f"On {original['date']}{_ref_en(original)}, " if original else ""
+        if route == "rejection":
+            p.insert(0, f"{when}my pension application was rejected. I submit this appeal against the rejection.")
+            ask = "I request you to review the rejection and sanction my pension."
+        elif level <= 1:
+            p.insert(0, f"{when}I applied to the Secretary, and the service was not delivered within the notified {days} days. "
+                        f"I therefore submit this first appeal under the {_ACT_EN}.")
+            ask = "I request you to direct the designated officer to deliver the service at once."
+        elif level == 2:
+            p.insert(0, f"There has been no result on my first appeal within the stipulated time. I submit this second appeal under the {_ACT_EN}.")
+            ask = "I request you to direct the designated officer to deliver the service."
+        else:
+            p.insert(0, f"There has been no result on my second appeal within the stipulated time. I submit this revision petition under the {_ACT_EN}.")
+            ask = "I request an early decision on this matter."
     p.append(ask)
     if profile.get("role") == "caregiver":
         p.append("This is written by a helper on behalf of the pensioner, with the pensioner's knowledge and consent.")
@@ -223,12 +288,12 @@ def _body_en(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dic
 
 
 def build_en(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, today: date,
-             original: dict | None = None, extra_note="", level: int = 1) -> str:
+             original: dict | None = None, extra_note="", level: int = 1, route: str = "delay") -> str:
     """English meaning of the letter, in the same order and with the same details. It is for understanding only; the Malayalam letter is the one sent."""
-    body = _body_en(ctype, kind, slots, flags, profile, original, level)
+    body = _body_en(ctype, kind, slots, flags, profile, original, level, route)
     if _note(extra_note, "en"):
         body += f"\nAdditional information: {_note(extra_note, 'en')}"
-    return (f"To:\n{office_en(ctype, kind, slots, profile, level)}\n\nDate: {_en_num_date(today)}\nSubject: {subject_en(ctype, kind, level)}\n\n"
+    return (f"To:\n{office_en(ctype, kind, slots, profile, level, route)}\n\nDate: {_en_num_date(today)}\nSubject: {subject_en(ctype, kind, level, route)}\n\n"
             f"Sir / Madam,\n\n{body}\n\nYours faithfully,\n{profile.get('name', '')}\n{profile.get('local_body', '')}")
 
 

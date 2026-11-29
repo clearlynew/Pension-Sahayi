@@ -71,23 +71,23 @@ def _build(S: Sess, who: str) -> None:
         flow.create_letter(S, "initial")          # left as a DRAFT: waiting for the pensioner's yes
     elif who == "lakshmi":
         _profile(S, "pensioner", "Lakshmi Devi", "Kozhikode")
-        _day(S, -62)
+        _day(S, -90)
         _case(S, "pension_stopped", {"pension_type": _val("widow", "വിധവ പെൻഷൻ", "Widow pension"),
                                      "aadhaar_name": _val("Lakshmi Devi"), "passbook_name": _val("Lakshmi Devi"),
                                      "month_stopped": _val("2026-07", "ജൂലൈ 2026", "July 2026")})
         old = _send(S, "initial")
         cid = db.row(S.c, "SELECT case_id FROM letters WHERE id=?", old)["case_id"]
-        _day(S, -45)
+        _day(S, -75)
         flow._set_status(S, cid, "Resolved", "പരിഹരിച്ചു - പെൻഷൻ പുനഃസ്ഥാപിച്ചു", "Resolved - pension restored")
         db.update(S.c, "cases", cid, replied=1)
-        _day(S, -40)
+        _day(S, -52)
         _case(S, "complaint", {"office": _val("Kozhikode Corporation", "കോഴിക്കോട് കോർപ്പറേഷൻ", "Kozhikode Corporation"),
                                "issue": _val("welfare pension is paid late every month", "ക്ഷേമ പെൻഷൻ എല്ലാ മാസവും വൈകിയാണ് കിട്ടുന്നത്", "welfare pension is paid late every month"),
                                "since_when": _val("four months", "നാല് മാസമായി", "four months"),
                                "desired_action": _val("pay on time", "കൃത്യസമയത്ത് നൽകണം", "pay on time")})
         _send(S, "initial")
         cid = db.row(S.c, "SELECT id FROM cases WHERE session_id=? AND type='complaint'", S.id)["id"]
-        _day(S, -24)
+        _day(S, -36)
         _send(S, "followup", cid)
         _day(S, -9)
         _send(S, "appeal", cid)

@@ -12,7 +12,7 @@ what to say. Even after a complaint is filed, nobody follows up, so it stalls.
 ## What Pension Sahayi does
 
 You speak (or tap, or type) in Malayalam or English. It works out what went wrong, checks your details, writes the right letter in Malayalam,
-**sends it only after the pensioner's own "yes"**, and then tracks the case: it reminds, writes a follow-up at day 15, an appeal at day 30 (and further appeals every 30 days), and
+**sends it only after the pensioner's own "yes"**, and then tracks the case: it reminds, writes a follow-up at day 15, and, once the notified 40-day service time has passed, prepares the formal first appeal (then the second appeal and a revision petition), and
 keeps the family informed (the family can flag a mistake but can never approve).
 
 This is a working prototype. It runs completely on your computer with **no API keys**.
@@ -61,7 +61,7 @@ Mary's letter was sent 19 days ago and no reply came.
 - Open **Cases** (in Malayalam: *എന്റെ ആവശ്യങ്ങൾ*): each case shows a **progress bar** (Started, Sent, Waiting, Escalated, Resolved), a dated timeline, and **what happens next and
   when**. A 🔔 banner shows when something needs the person. The buttons fit the situation: *A reply came*, *Remind the office (follow-up letter)*,
   *Appeal to a higher authority*, and a closing button that says what happened (*Pension received*, *Mustering done*, *Document submitted*, *Problem fixed*).
-- Open **⚙ Settings → Demo tools → Move time forward** and press **30 days later**: the app proposes the **appeal letter**. The appeal button is always there, and appeals can go up **three levels** (`APPEAL_MAX_LEVEL`); after the last one the app lists what is left (Ombudsman, RTI, legal aid) instead of offering another letter. The authority names beyond the first level and those options are placeholders flagged for a domain expert.
+- Open **⚙ Settings → Demo tools → Move time forward** and press **15 days later** and then **30 days later**: at day 15 it offers the follow-up letter, and at day 40 (the notified service time) the **formal first appeal**, addressed to the Deputy Director, Office of the District Joint Director, LSGD, under the Kerala Right to Public Service Act, 2025. After the first appeal's 30-day decision time the second appeal is offered, then a revision petition to the Kerala State Right to Service Commission. A separate button, **Application rejected? Appeal to the District Collector**, writes the appeal against a rejected application. After the last step the app lists what is left. The authorities and time limits come from `backend/policy.json`.
 - Open **Family**: this is what Mary's son or daughter received, drawn as a phone with a simulated WhatsApp chat (the letter arrives as an attachment card). They can 👍 or flag a mistake, but only Mary's own yes
   sends a letter.
 
@@ -125,7 +125,7 @@ order changes, the rule is edited in that one file. The app is not connected to 
 
 | Real | Simulated (and labelled in the app) |
 |---|---|
-| Speech in and out, the name check, letters (Malayalam and English), the case timeline, reminders, day-15 follow-up and day-30 appeal logic, the database, privacy controls, printing and WhatsApp sharing | Submission to K-SMART (the app never invents a government-looking number; it uses its own `APP-LOCAL-…` case ID) |
+| Speech in and out, the name check, letters (Malayalam and English), the case timeline, reminders, day-15 follow-up and day-40 formal appeal logic, the database, privacy controls, printing and WhatsApp sharing | Submission to K-SMART (the app never invents a government-looking number; it uses its own `APP-LOCAL-…` case ID) |
 | The Kerala place list (941 grama panchayats, 87 municipalities, 6 corporations) | The family's WhatsApp feed (drawn as a phone) |
 | | The passing of time (the **Move time forward** buttons) |
 | | The SMS sign-in code (any 6 digits) |

@@ -64,27 +64,59 @@ def test_unknown_local_body_leads_to_a_district_then_five_at_a_time():
     assert c.view["ui"].get("field") == "family_ok" and c.view["saved"]
 
 
-def test_escalation_goes_beyond_the_first_appeal_and_the_button_never_goes_away():
+def ff(c, days):
+    r = client.post("/api/fastforward", json={"session_id": c.sid, "days": days}).json()
+    c.snap = r                                                       # the fresh case list, as the page would have it
+    return r
+
+
+def test_the_formal_appeal_chain_opens_when_its_time_has_come():
     c = Chat(); onboard(c)
     finish_complaint(c)
     c.say("yes")
+    cid = c.snap["cases"][0]["id"]
     keys = lambda: [a["key"] for a in c.snap["cases"][0]["actions"]]
-    assert "appeal" in keys()                                        # even before any reminder: always available
-    assert [a for a in c.snap["cases"][0]["actions"] if a["key"] == "appeal"][0]["en"] == "Appeal to a higher authority"
-    c.say(None, action="start_letter", case_id=c.snap["cases"][0]["id"], kind="appeal")
-    assert "ഒന്നാം അപ്പീൽ അധികാരി" in c.view["ui"]["letter"]["body"] or "ഒന്നാം അപ്പീൽ അധികാരി" in c.ml
+    assert "appeal" not in keys() and "appeal_rejected" in keys()    # the notified service time (40 days) has not passed
+    c.say(None, action="start_letter", case_id=cid, kind="appeal")   # a hand-made request is refused by the server too
+    assert "formal appeal opens on" in c.view["reply"]["en"] and c.snap["cases"][0]["level"] == 0
+    ff(c, 15); ff(c, 25)                                             # day 40
+    r = ff(c, 0)
+    assert "appeal" in keys()
+    assert [a for a in c.snap["cases"][0]["actions"] if a["key"] == "appeal"][0]["en"] == "File the first appeal"
+    c.say(None, action="start_letter", case_id=cid, kind="appeal")
+    L = c.view["ui"]["letter"]
+    assert "ഡെപ്യൂട്ടി ഡയറക്ടർ" in L["body"][:200] and "Deputy Director, Office of the District Joint Director" in L["body_en"]
+    assert "Kerala Right to Public Service Act, 2025" in L["body_en"] and "40 days" in L["body_en"]
     c.say("yes")
     case = c.snap["cases"][0]
-    assert case["status"] == "Escalated" and case["level"] == 1
-    assert [a for a in case["actions"] if a["key"] == "appeal"][0]["en"] == "Appeal again to a higher authority"
-    r = client.post("/api/fastforward", json={"session_id": c.sid, "days": 31}).json()
+    assert case["status"] == "Escalated" and case["level"] == 1 and "appeal" not in [a["key"] for a in case["actions"]]
+    r = ff(c, 30)                                                    # the first appeal's decision time (30 days) has passed
     assert r["view"]["stage"] == "proposal" and "രണ്ടാം അപ്പീൽ" in r["view"]["reply"]["ml"]
     c.view = r["view"]; c.say("yes")
-    assert "രണ്ടാം അപ്പീൽ" in c.view["ui"]["letter"]["body"]
-    assert "Second appeal" in c.view["ui"]["letter"]["body_en"] or "second appeal" in c.view["ui"]["letter"]["body_en"]
+    assert "അഡീഷണൽ ഡയറക്ടർ" in c.view["ui"]["letter"]["body"][:200] and "second appeal" in c.view["ui"]["letter"]["body_en"]
+    c.say("yes")
+    r = ff(c, 30)
+    assert r["view"]["stage"] == "proposal" and "റിവിഷൻ ഹർജി" in r["view"]["reply"]["ml"]
+    c.view = r["view"]; c.say("yes")
+    assert "Kerala State Right to Service Commission" in c.view["ui"]["letter"]["body_en"] and "revision petition" in c.view["ui"]["letter"]["body_en"]
+    c.say("yes")
+    keys_now = keys()
+    assert c.snap["cases"][0]["level"] == 3 and "appeal" not in keys_now and "ladder_end" in keys_now
+
+
+def test_an_appeal_against_a_rejected_application_goes_to_the_district_collector():
+    c = Chat(); onboard(c)
+    finish_complaint(c)
+    c.say("yes")
+    cid = c.snap["cases"][0]["id"]
+    c.say(None, action="start_letter", case_id=cid, kind="appeal", route="rejection")
+    L = c.view["ui"]["letter"]
+    assert L["route"] == "rejection" and L["body"].startswith("സ്വീകർത്താവ്:\nജില്ലാ കളക്ടർ, തൃശ്ശൂർ")
+    assert "District Collector, Thrissur" in L["body_en"] and "rejected" in L["body_en"] and "Right to Public Service Act" not in L["body_en"]
     c.say("yes")
     case = c.snap["cases"][0]
-    assert case["level"] == 2 and [a for a in case["actions"] if a["key"] == "appeal"][0]["en"] == "Appeal again to a higher authority"
+    assert case["status"] == "Escalated" and case["level"] == 0                      # it is a separate route, not a step of the chain
+    assert "appeal_rejected" not in [a["key"] for a in case["actions"]]
 
 
 def test_case_buttons_say_what_actually_happened():
@@ -146,23 +178,22 @@ def test_a_case_type_without_specific_wording_still_gets_mark_as_done():
     assert [a["key"] for a in flow.case_actions(S, cs)] == ["done_submitted"]
 
 
-def test_the_appeal_ladder_ends_and_the_app_says_what_is_left():
+def test_after_the_last_step_no_further_appeal_is_proposed_or_accepted():
     from backend import flow
     c = Chat(); onboard(c)
     finish_complaint(c)
     c.say("yes")
     cid = c.snap["cases"][0]["id"]
+    ff(c, 40)
     for n in range(1, flow.MAX_APPEAL_LEVEL + 1):
-        keys = [a["key"] for a in c.snap["cases"][0]["actions"]]
-        assert "appeal" in keys and "ladder_end" not in keys, n
         c.say(None, action="start_letter", case_id=cid, kind="appeal")
         c.say("yes")
         assert c.snap["cases"][0]["level"] == n
-    keys = [a["key"] for a in c.snap["cases"][0]["actions"]]
-    assert "appeal" not in keys and "ladder_end" in keys
-    r = client.post("/api/fastforward", json={"session_id": c.sid, "days": 60}).json()
-    assert r["view"] is None                                         # no further appeal is proposed at the top
-    c.say(None, action="start_letter", case_id=cid, kind="appeal")  # and a hand-made request is refused by the server as well
+        ff(c, 30)
+        c.say("no") if c.stage == "proposal" else None
+    r = ff(c, 60)
+    assert r["view"] is None
+    c.say(None, action="start_letter", case_id=cid, kind="appeal")
     assert "Ombudsman" in c.view["reply"]["en"] and c.snap["cases"][0]["level"] == flow.MAX_APPEAL_LEVEL
 
 

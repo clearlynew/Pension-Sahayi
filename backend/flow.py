@@ -445,9 +445,7 @@ OPTIONS: dict[str, list[tuple[str, str, str]]] = {
         ("bank", "ബാങ്ക് പാസ്ബുക്ക് പകർപ്പ്", "Bank passbook copy"),
     ],
 }
-DISTRICTS = [("Thiruvananthapuram", "തിരുവനന്തപുരം"), ("Kollam", "കൊല്ലം"), ("Pathanamthitta", "പത്തനംതിട്ട"), ("Alappuzha", "ആലപ്പുഴ"),
-             ("Kottayam", "കോട്ടയം"), ("Idukki", "ഇടുക്കി"), ("Ernakulam", "എറണാകുളം"), ("Thrissur", "തൃശ്ശൂർ"), ("Palakkad", "പാലക്കാട്"),
-             ("Malappuram", "മലപ്പുറം"), ("Kozhikode", "കോഴിക്കോട്"), ("Wayanad", "വയനാട്"), ("Kannur", "കണ്ണൂർ"), ("Kasaragod", "കാസർഗോഡ്")]
+DISTRICTS = places.DISTRICTS
 _DONT_KNOW = re.compile(r"അറിയില്ല|ഓർമ്മയില്ല|ഓർമയില്ല|don'?t know|do not know|not sure|no idea|\bidk\b|ariyilla|ariyillaa", re.I)
 _LB_ORDER = {"corporation": 0, "municipality": 1}
 
@@ -1306,7 +1304,7 @@ def _original_info(S: Sess, cid: int) -> dict | None:
     return {"date": tu.num_date(S.day_date(r["sent_day"] or 0)), "reference": r["reference"]}
 
 
-def create_letter(S: Sess, kind: str, case_id: int | None = None) -> dict:
+def create_letter(S: Sess, kind: str, case_id: int | None = None, route: str = "delay") -> dict:
     if case_id:  # follow-up / appeal on an existing case
         c = db.row(S.c, "SELECT * FROM cases WHERE id=?", case_id)
         slots = json.loads(c["slots"])
@@ -1319,13 +1317,15 @@ def create_letter(S: Sess, kind: str, case_id: int | None = None) -> dict:
         slots, flags = S.ctx["case"]["slots"], _flags_for(S)
     original = _original_info(S, case_id) if kind != "initial" else None
     level = 0
-    if kind == "appeal":
+    if kind != "appeal":
+        route = "delay"
+    if kind == "appeal" and route == "delay":                # first appeal, second appeal, revision petition
         level = (db.row(S.c, "SELECT level FROM cases WHERE id=?", case_id)["level"] or 0) + 1
     flags_ok = [f for f in flags if not f.get("ask_same_person")]
-    to, body = letters.build(ctype, kind, slots, flags_ok, S.profile_flat(), S.today(), original, level=max(level, 1))
-    body_en = letters.build_en(ctype, kind, slots, flags_ok, S.profile_flat(), S.today(), original, level=max(level, 1))
+    to, body = letters.build(ctype, kind, slots, flags_ok, S.profile_flat(), S.today(), original, level=max(level, 1), route=route)
+    body_en = letters.build_en(ctype, kind, slots, flags_ok, S.profile_flat(), S.today(), original, level=max(level, 1), route=route)
     lid = db.insert(S.c, "letters", case_id=case_id, session_id=S.id, kind=kind, body=body, body_en=body_en, to_office=to,
-                    status="drafted", created_day=S.off, level=level)
+                    status="drafted", created_day=S.off, level=level, route=route)
     S.ctx.update(letter_id=lid, tick=False)
     db.update(S.c, "cases", case_id, office=to)
     kind_ml = {"initial": "കത്ത്", "followup": "ഓർമ്മപ്പെടുത്തൽ കത്ത്", "appeal": "അപ്പീൽ കത്ത്"}[kind]
@@ -1367,9 +1367,9 @@ def rebuild_letter(S: Sess):
     _ensure_case(S, "Drafted")
     original = _original_info(S, cid) if L["kind"] != "initial" else None
     note = _note_load(L["extra_note"])
-    lvl = max(L["level"] or 0, 1)
-    to, body = letters.build(ctype, L["kind"], S.ctx["case"]["slots"], _flags_for(S), S.profile_flat(), S.today(), original, note, level=lvl)
-    body_en = letters.build_en(ctype, L["kind"], S.ctx["case"]["slots"], _flags_for(S), S.profile_flat(), S.today(), original, note, level=lvl)
+    lvl, route = max(L["level"] or 0, 1), L.get("route") or "delay"
+    to, body = letters.build(ctype, L["kind"], S.ctx["case"]["slots"], _flags_for(S), S.profile_flat(), S.today(), original, note, level=lvl, route=route)
+    body_en = letters.build_en(ctype, L["kind"], S.ctx["case"]["slots"], _flags_for(S), S.profile_flat(), S.today(), original, note, level=lvl, route=route)
     db.update(S.c, "letters", lid, body=body, body_en=body_en, to_office=to)
 
 
@@ -1392,7 +1392,8 @@ def letter_view(S: Sess, prefix: tuple | None = None) -> dict:
                    "lines": [letters.spoken_en(x) if x.strip() else "" for x in (L.get("body_en") or "").split("\n")] if L.get("body_en") else [],
                    "outro": APPROVE_Q_EN}}
     ui = {"kind": "letter", "letter": {"id": L["id"], "body": L["body"], "body_en": L.get("body_en"), "to": L["to_office"], "kind": L["kind"],
-                                        "status": L["status"], "flag_note": L["flag_note"], "read": read, "level": L.get("level") or 0},
+                                        "status": L["status"], "flag_note": L["flag_note"], "read": read, "level": L.get("level") or 0,
+                                        "route": L.get("route") or "delay"},
           "needs_tick": needs_tick, "ticked": S.ctx["tick"]}
     return _v(S, ml, en, "letter_review", ui, **({"notice": {"ml": prefix[0], "en": prefix[1]}} if prefix else {}))
 
@@ -1436,7 +1437,7 @@ def change_prompt(S: Sess, note: str | None = None) -> dict:
     S.ctx.update(cur="extra_note", cand=None, fails=0)
     ui = {"kind": "ask", "field": "extra_note", "input": "text", "optional": False, "show_letter": True,        # the letter stays on screen
           "letter": {"id": L["id"], "body": L["body"], "body_en": L.get("body_en"), "to": L["to_office"], "kind": L["kind"],
-                     "status": L["status"], "flag_note": L["flag_note"], "level": L.get("level") or 0},
+                     "status": L["status"], "flag_note": L["flag_note"], "level": L.get("level") or 0, "route": L.get("route") or "delay"},
           "buttons": [{"value": "keep", "ml": "മാറ്റം വേണ്ട - കത്ത് വായിക്കൂ", "en": "No change - read the letter"}]}
     return _v(S, ml, en, "letter_change", ui)
 
@@ -1601,11 +1602,22 @@ def finalize(S: Sess, ref: str) -> dict:
         tail = (f"{nml}-ന് മറുപടി ഇല്ലെങ്കിൽ ഞാൻ അപ്പീൽ കത്ത് നിർദ്ദേശിക്കും.",
                 f"If there is still no reply on {nen}, I will suggest an appeal letter.")
     else:
+        route = L.get("route") or "delay"
         lvl = max(L["level"] or 1, 1)
-        db.update(S.c, "cases", cid, level=lvl, level_day=S.off, level_proposed=0, replied=0)
-        _set_status(S, cid, "Escalated", f"{letters.ord_ml(lvl)} അപ്പീൽ അയച്ചു ({shown_ml})", f"{letters.ord_en(lvl).capitalize()} appeal sent ({shown_en})")
-        tail = ("ആവശ്യം 'അപ്പീൽ നൽകി' എന്ന നിലയിലാണ്. മറുപടി വന്നാൽ 'മറുപടി വന്നു' എന്ന് പറയൂ. മറുപടി ഇല്ലെങ്കിൽ ഇനിയും ഉയർന്ന തലത്തിലേക്ക് അപ്പീൽ നൽകാം.",
-                "The case now shows 'Escalated'. If a reply comes, say 'they replied'. If nothing comes, you can escalate again to the next level.")
+        nm_ml, nm_en = letters.appeal_name_ml(lvl, route), letters.appeal_name_en(lvl, route)
+        if route == "delay":
+            db.update(S.c, "cases", cid, level=lvl, level_day=S.off, level_proposed=0, replied=0)
+        _set_status(S, cid, "Escalated", f"{nm_ml} അയച്ചു ({shown_ml})", f"{nm_en.capitalize()} sent ({shown_en})")
+        if route == "rejection":
+            tail = ("ജില്ലാ കളക്ടറുടെ തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു. മറുപടി വന്നാൽ 'മറുപടി വന്നു' എന്ന് പറയൂ.",
+                    "Now waiting for the District Collector's decision. If a reply comes, say 'they replied'.")
+        elif lvl < MAX_APPEAL_LEVEL:
+            nx_ml, nx_en = letters.appeal_name_ml(lvl + 1), letters.appeal_name_en(lvl + 1)
+            tail = (f"ഈ അപ്പീലിന്റെ തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു. 30 ദിവസത്തിനകം ഫലമില്ലെങ്കിൽ {nx_ml} നൽകാം. മറുപടി വന്നാൽ 'മറുപടി വന്നു' എന്ന് പറയൂ.",
+                    f"Now waiting for the decision. If there is no result within 30 days, the {nx_en} is next. If a reply comes, say 'they replied'.")
+        else:
+            tail = ("റിവിഷൻ ഹർജി നൽകി. ഇനിയുള്ള വഴികൾ അറിയാൻ 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
+                    "The revision petition is sent. Tap 'What else can I do?' for the next options.")
     fam = ("മകനെ/മകളെ അറിയിച്ചിട്ടുണ്ട്." if S.family else "", "Your family has been told." if S.family else "")
     if official:
         _feed(S, "submitted", f"{S.prof('name')}-ന്റെ കത്ത് അയച്ചു. റഫറൻസ്: {ref}", f"{S.prof('name')}'s letter was sent. Reference: {ref}", lid)
@@ -1859,14 +1871,14 @@ def process_time(S: Sess) -> list[dict]:
             db.update(S.c, "cases", c["id"], followup_proposed=1)
             S.ctx["proposals"].append({"kind": "followup", "case_id": c["id"], "days": el})
             events.append({"kind": "followup", "case_id": c["id"]})
-        if el >= 30 and not c["appeal_proposed"]:
+        if el >= policy.value("pension_authority", "service_days") and not c["appeal_proposed"]:      # the notified service time (40 days) has passed
             db.update(S.c, "cases", c["id"], appeal_proposed=1)
             S.ctx["proposals"].append({"kind": "appeal", "case_id": c["id"], "days": el})
             events.append({"kind": "appeal", "case_id": c["id"]})
     for c in db.rows(S.c, "SELECT * FROM cases WHERE session_id=? AND type IN ('pension_stopped','complaint') "
                           "AND status='Escalated' AND replied=0 AND level_day IS NOT NULL AND level_proposed=0 AND level<?", S.id, MAX_APPEAL_LEVEL):
         el = S.off - c["level_day"]
-        if el >= 30:
+        if el >= policy.value(letters._RULE_OF_LEVEL.get(c["level"], "revision"), "decided_within_days", 30):
             db.update(S.c, "cases", c["id"], level_proposed=1)
             S.ctx["proposals"].append({"kind": "appeal", "case_id": c["id"], "days": el})
             events.append({"kind": "appeal", "case_id": c["id"]})
@@ -1895,8 +1907,8 @@ def deliver_proposal(S: Sess) -> dict | None:
                   f"It has been {p['days']} days since the letter about '{c['title_en']}', and you have not said a reply came. "
                   "Shall I write a follow-up letter?", "proposal", {"kind": "yesno"})
     nl = (c["level"] or 0) + 1
-    return _v(S, f"'{c['title_ml']}' കത്ത് അയച്ചിട്ട് {nd} ദിവസമായിട്ടും മറുപടി വന്നിട്ടില്ല. {letters.ord_ml(nl)} അപ്പീൽ കത്ത് എഴുതട്ടെ?",
-              f"It has been {p['days']} days with no reply about '{c['title_en']}'. Shall I write a {letters.ord_en(nl)} appeal letter?",
+    return _v(S, f"'{c['title_ml']}' കത്ത് അയച്ചിട്ട് {nd} ദിവസമായിട്ടും മറുപടി വന്നിട്ടില്ല. {letters.appeal_name_ml(nl)} തയ്യാറാക്കട്ടെ?",
+              f"It has been {p['days']} days with no reply about '{c['title_en']}'. Shall I prepare the {letters.appeal_name_en(nl)}?",
               "proposal", {"kind": "yesno"})
 
 
@@ -1945,8 +1957,24 @@ def open_letter(S: Sess, letter_id: int) -> dict:
     return letter_view(S)
 
 
-def start_letter(S: Sess, case_id: int, kind: str) -> dict:
-    return create_letter(S, kind, case_id)
+def start_letter(S: Sess, case_id: int, kind: str, route: str = "delay") -> dict:
+    return create_letter(S, kind, case_id, route)
+
+
+def appeal_window(S: Sess, c: dict) -> tuple[bool, int | None]:
+    """Can the next formal appeal be written yet, and on which day does it open? The first appeal opens when the notified service time
+    (40 days) has passed since the letter; each later one when the previous appeal's decision time (30 days) has passed. If the person
+    has said a reply came, it is open at once (a refusal or a bad answer is itself a reason to appeal)."""
+    if c["replied"]:
+        return True, None
+    lvl = c["level"] or 0
+    if lvl == 0:
+        base, need = c["submitted_day"], policy.value("pension_authority", "service_days")
+    else:
+        base, need = c["level_day"], policy.value(letters._RULE_OF_LEVEL.get(lvl, "revision"), "decided_within_days", 30)
+    if base is None:
+        return False, None
+    return S.off >= base + need, base + need
 
 
 # ------------------------------------------------------------------ going back / undoing
@@ -2095,12 +2123,21 @@ def turn(c, sid: str, inp: dict) -> dict:
         S.save()
         return decorate(S, v)
     elif action == "start_letter":
-        c0 = db.row(S.c, "SELECT level FROM cases WHERE id=? AND session_id=?", int(inp["case_id"]), S.id)
-        if inp.get("kind") == "appeal" and c0 and (c0["level"] or 0) >= MAX_APPEAL_LEVEL:
-            v = finish(S, LADDER_END)                 # enforced here too, not only by hiding the button
-            S.save()
-            return decorate(S, v)
-        v = start_letter(S, int(inp["case_id"]), inp["kind"])
+        c0 = db.row(S.c, "SELECT * FROM cases WHERE id=? AND session_id=?", int(inp["case_id"]), S.id)
+        route = inp.get("route") if inp.get("route") in ("delay", "rejection") else "delay"
+        if inp.get("kind") == "appeal" and c0 and route == "delay":       # enforced here too, not only by what the buttons show
+            if (c0["level"] or 0) >= MAX_APPEAL_LEVEL:
+                v = finish(S, LADDER_END)
+                S.save()
+                return decorate(S, v)
+            ok, day = appeal_window(S, c0)
+            if not ok:
+                d = _short(S.day_date(day)) if day is not None else ""
+                v = finish(S, (f"ഔപചാരിക അപ്പീൽ {d}-ന് തുറക്കും. അതുവരെ ഓഫീസിനെ ഓർമ്മിപ്പിക്കുകയോ പരാതി നൽകുകയോ ചെയ്യാം.",
+                               f"The formal appeal opens on {d}. Until then you can remind the office or file a complaint."))
+                S.save()
+                return decorate(S, v)
+        v = start_letter(S, int(inp["case_id"]), inp["kind"], route)
         S.save()
         return decorate(S, v)
     elif action == "next_proposal":
@@ -2232,20 +2269,26 @@ def next_step(S: Sess, cs: dict, rem: list[dict]) -> dict:
     if cs["replied"]:
         return out("മറുപടി വന്നതായി രേഖപ്പെടുത്തി. പ്രശ്നം തീർന്നാൽ 'പരിഹരിച്ചു' തൊടൂ.", "A reply came. Tap 'Resolved' when the problem is fixed.")
     if st == "Escalated":
-        n = cs.get("level") or 1
-        return out(f"{letters.ord_ml(n)} അപ്പീൽ അയച്ചു. തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു. 30 ദിവസത്തിനകം മറുപടി ഇല്ലെങ്കിൽ ഇനിയും ഉയർന്ന തലത്തിലേക്ക് അപ്പീൽ നൽകാം.",
-                   f"{letters.ord_en(n).capitalize()} appeal sent. Waiting for the decision. If nothing comes in 30 days you can escalate again.") if n < MAX_APPEAL_LEVEL else out(
-            f"{letters.ord_ml(n)} അപ്പീൽ അയച്ചു. ഇത് അവസാന തലമാണ്. തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു; ഇനിയുള്ള വഴികൾ അറിയാൻ 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
-            f"{letters.ord_en(n).capitalize()} appeal sent. This is the last level in the app. Waiting for the decision; tap 'What else can I do?' for the next options.")
+        n = cs.get("level") or 0
+        if n == 0:                      # only an appeal against a rejection has been sent
+            return out("അപ്പീൽ അയച്ചു. ജില്ലാ കളക്ടറുടെ തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു.", "Appeal sent. Waiting for the District Collector's decision.")
+        if n < MAX_APPEAL_LEVEL:
+            d = _short(S.day_date((cs.get("level_day") or S.off) + 30))
+            return out(f"{letters.appeal_name_ml(n)} അയച്ചു. {d}-നകം ഫലമില്ലെങ്കിൽ {letters.appeal_name_ml(n + 1)} നൽകാം.",
+                       f"{letters.appeal_name_en(n).capitalize()} sent. If there is no result by {d}, the {letters.appeal_name_en(n + 1)} is next.")
+        return out("റിവിഷൻ ഹർജി അയച്ചു. കമ്മീഷന്റെ തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു; ഇനിയുള്ള വഴികൾക്ക് 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
+                   "Revision petition sent. Waiting for the Commission's decision; tap 'What else can I do?' for the next options.")
     if cs["type"] in ("pension_stopped", "complaint") and cs["submitted_day"] is not None:
         el = S.off - cs["submitted_day"]
-        if el >= 30 and "appeal" not in kinds:
-            return out(f"{tu.ml_number(el)} ദിവസമായിട്ടും മറുപടിയില്ല. ഒരു അപ്പീൽ കത്ത് എഴുതാൻ തയ്യാറാണ്.", f"No reply after {el} days. An appeal letter is ready to write.", True)
+        svc = policy.value("pension_authority", "service_days")
+        opens = _short(S.day_date(cs["submitted_day"] + svc))
+        if el >= svc and "appeal" not in kinds:
+            return out(f"{tu.ml_number(el)} ദിവസമായിട്ടും മറുപടിയില്ല. ഔപചാരിക ഒന്നാം അപ്പീൽ തയ്യാറാക്കാം.", f"No reply after {el} days. The formal first appeal is ready to prepare.", True)
         if el >= 15 and "followup" not in kinds:
-            return out(f"{tu.ml_number(el)} ദിവസമായിട്ടും മറുപടിയില്ല. ഒരു ഓർമ്മപ്പെടുത്തൽ കത്ത് എഴുതാൻ തയ്യാറാണ്.", f"No reply after {el} days. A follow-up letter is ready to write.", True)
+            return out(f"{tu.ml_number(el)} ദിവസമായിട്ടും മറുപടിയില്ല. ഒരു ഓർമ്മപ്പെടുത്തൽ കത്ത് എഴുതാൻ തയ്യാറാണ്. ഔപചാരിക അപ്പീൽ {opens}-ന് തുറക്കും.",
+                       f"No reply after {el} days. A follow-up letter is ready to write. The formal appeal opens on {opens}.", True)
         if "followup" in kinds:
-            d = _short(S.day_date(cs["submitted_day"] + 30))
-            return out(f"ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു. {d}-നും മറുപടിയില്ലെങ്കിൽ ഞാൻ അപ്പീൽ നിർദ്ദേശിക്കും.", f"Follow-up sent. If there is still no reply on {d}, I will suggest an appeal.")
+            return out(f"ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു. ഔപചാരിക ഒന്നാം അപ്പീൽ {opens}-ന് തുറക്കും.", f"Follow-up sent. The formal first appeal opens on {opens}.")
         d = _short(S.day_date(cs["submitted_day"] + 15))
         return out(f"മറുപടിക്കായി കാത്തിരിക്കുന്നു. {d}-ന് ഞാൻ വീണ്ടും നോക്കും.", f"Waiting for a reply. I will check again on {d}.")
     coming = sorted((r for r in rem if r["case_id"] == cs["id"] and not r["fired"]), key=lambda r: r["due_day"])
@@ -2278,12 +2321,16 @@ def case_actions(S: Sess, cs: dict) -> list[dict]:
     if chase and st in ("Submitted", "Waiting") and "followup" not in sent and not pending_letter and not cs["replied"]:
         add("followup", "ഓഫീസിനെ ഓർമ്മിപ്പിക്കൂ (ഓർമ്മപ്പെടുത്തൽ കത്ത്)", "Remind the office (follow-up letter)", {"action": "start_letter", "case_id": cid, "kind": "followup"})
     lvl = cs.get("level") or 0
-    if chase and not pending_letter and lvl >= MAX_APPEAL_LEVEL:      # the ladder has run out: say what is left instead of another letter
+    if chase and not pending_letter and lvl >= MAX_APPEAL_LEVEL:      # the formal chain has run out: say what is left instead of another letter
         add("ladder_end", "ഇനി എന്ത് ചെയ്യാം?", "What else can I do?", {"action": "ladder_info", "case_id": cid}, primary=True)
-    elif chase and not pending_letter:                    # until then escalation is always possible, level after level
-        add("appeal", "ഉയർന്ന അധികാരിക്ക് വീണ്ടും അപ്പീൽ നൽകൂ" if lvl else "ഉയർന്ന അധികാരിക്ക് അപ്പീൽ നൽകൂ",
-            "Appeal again to a higher authority" if lvl else "Appeal to a higher authority",
+    elif chase and not pending_letter and appeal_window(S, cs)[0]:    # the formal appeal, once its time has come
+        add("appeal", {0: "ഒന്നാം അപ്പീൽ നൽകൂ", 1: "രണ്ടാം അപ്പീൽ നൽകൂ"}.get(lvl, "റിവിഷൻ ഹർജി നൽകൂ"),
+            {0: "File the first appeal", 1: "File the second appeal"}.get(lvl, "File the revision petition"),
             {"action": "start_letter", "case_id": cid, "kind": "appeal"}, primary=False)
+    rejected_sent = any(l["kind"] == "appeal" and l.get("route") == "rejection" and l["status"] == "sent" for l in cs["letters"])
+    if chase and not pending_letter and not rejected_sent:             # a pension application can be refused at any time
+        add("appeal_rejected", "അപേക്ഷ നിരസിച്ചോ? കളക്ടർക്ക് അപ്പീൽ നൽകൂ", "Application rejected? Appeal to the District Collector",
+            {"action": "start_letter", "case_id": cid, "kind": "appeal", "route": "rejection"})
     for k, ml, en in DONE_HOW.get(cs["type"], []):
         add("done_" + k, ml, en, {"action": "case_resolved", "case_id": cid, "how": k}, confirm=True)
     if cs["type"] not in DONE_HOW:                       # a kind of case with no specific wording still needs a way to be closed
@@ -2301,7 +2348,7 @@ def snapshot(c, sid: str) -> dict:
         cs["events"] = db.rows(c, "SELECT * FROM case_events WHERE case_id=? ORDER BY id", cs["id"])
         for e in cs["events"]:
             e["date"] = {"iso": S.day_date(e["day"] or 0).isoformat(), "ml": tu.ml_date(S.day_date(e["day"] or 0)), "en": tu.en_date(S.day_date(e["day"] or 0))}
-        cs["letters"] = db.rows(c, "SELECT id,kind,status,reference,flag_note FROM letters WHERE case_id=? ORDER BY id", cs["id"])
+        cs["letters"] = db.rows(c, "SELECT id,kind,status,reference,flag_note,level,route FROM letters WHERE case_id=? ORDER BY id", cs["id"])
     rem = db.rows(c, "SELECT * FROM reminders WHERE session_id=? ORDER BY due_day", sid)
     for r in rem:
         r["date"] = {"iso": S.day_date(r["due_day"]).isoformat(), "ml": tu.ml_date(S.day_date(r["due_day"])), "en": tu.en_date(S.day_date(r["due_day"]))}

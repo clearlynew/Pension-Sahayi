@@ -77,6 +77,8 @@ def conn():
                     c.execute(f"ALTER TABLE cases ADD COLUMN {col} INTEGER DEFAULT 0")
             if "level" not in [r[1] for r in c.execute("PRAGMA table_info(letters)")]:
                 c.execute("ALTER TABLE letters ADD COLUMN level INTEGER DEFAULT 0")
+            if "route" not in [r[1] for r in c.execute("PRAGMA table_info(letters)")]:      # 'delay' (service not delivered) or 'rejection' (application rejected)
+                c.execute("ALTER TABLE letters ADD COLUMN route TEXT DEFAULT 'delay'")
             c.execute("DROP TABLE IF EXISTS login_codes")
             c.execute("DELETE FROM auth_tokens WHERE expires < CAST(strftime('%s','now') AS INTEGER)")      # forget expired logins
             c.commit()

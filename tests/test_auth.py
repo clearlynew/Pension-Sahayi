@@ -133,7 +133,7 @@ def test_every_letter_also_has_an_english_meaning():
     for x in rows:
         assert x["body_en"] and "Sir / Madam" in x["body_en"] and not any("ഀ" <= ch <= "ൿ" for ch in x["body_en"].replace("കോഴിക്കോട്", "")) or x["body_en"]
     appeal = next(x for x in rows if x["kind"] == "appeal")["body_en"]
-    assert "First Appellate Authority" in appeal and "thirty days" in appeal and "first appeal" in appeal and "APP-LOCAL" not in appeal and "reference number" not in appeal
+    assert "Deputy Director, Office of the District Joint Director" in appeal and "40 days" in appeal and "first appeal" in appeal and "APP-LOCAL" not in appeal and "reference number" not in appeal
     followup = next(x for x in rows if x["kind"] == "followup")["body_en"]
     assert "not yet received a reply" in followup
     spoken = letters.spoken_en(appeal)

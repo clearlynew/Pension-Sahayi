@@ -342,9 +342,12 @@ function renderPending() {
 /* The letter is always written in Malayalam (it goes to a Kerala office). Anyone who cannot read it gets the same letter in
    English: open by default when the app is in English, one tap away when it is in Malayalam. */
 const letterLines = (text) => text.split("\n").map((ln, i) => el("div", { class: "ln", "data-ln": i }, ln || "\u00a0"));   // one element per line, so the line being read can be lit up
+const STEP_NAME = [["ഒന്നാം അപ്പീൽ", "First appeal"], ["രണ്ടാം അപ്പീൽ", "Second appeal"], ["റിവിഷൻ ഹർജി", "Revision petition"]];
+const stepName = (n) => (STEP_NAME[Math.min(Math.max(n, 1), 3) - 1] || STEP_NAME[0])[lang === "ml" ? 0 : 1];
 function levelPill(Lt) {
+  if (Lt.route === "rejection") return el("span", { class: "pill" }, lang === "ml" ? "⚖ കളക്ടർക്ക് അപ്പീൽ" : "⚖ Collector appeal");
   const n = Lt.level || 0; if (!n) return "";
-  return el("span", { class: "pill" }, lang === "ml" ? `⚖ ${n}-ാം അപ്പീൽ` : `⚖ Appeal ${n}`);
+  return el("span", { class: "pill" }, "⚖ " + stepName(n));
 }
 function letterBlocks(L, id = "letterBody", head = false) {
   const paper = el("div", { class: "letter", id, "data-blk": "ml" }, ...letterLines(L.body));
@@ -503,7 +506,7 @@ function progress(c) {
   const at = STEPS.findIndex(x => x[0] === c.status);
   return el("ol", { class: "steps", "aria-label": STATUS[c.status][lang === "ml" ? 0 : 1] }, STEPS.map(([st, key], i) =>
     el("li", { class: "step" + (i < at ? " done" : i === at ? " now" : "") + (st === "Escalated" ? " esc" : "") },
-      st === "Escalated" && c.level > 1 ? (lang === "ml" ? `${c.level}-ാം അപ്പീൽ` : `Appeal ${c.level}`) : t(key))));
+      st === "Escalated" && c.level >= 1 ? stepName(c.level) : t(key))));
 }
 function renderCases() {
   const list = $("#caseList"); if (!list) return; list.replaceChildren();
