@@ -13,7 +13,7 @@ _GENERIC = {"it", "this", "that", "name", "the name", "my name", "letter", "the 
 
 # "change ... from X to Y" / "replace X with Y" / "make X into Y"
 _EN_FROM = re.compile(r"\b(?:change|replace|correct|edit|update|make|fix|set|write)\b.*?\bfrom\s+(?P<x>.+?)\s+(?:to|into|as|with)\s+(?P<y>.+)$", re.I | re.S)
-_EN_PLAIN = re.compile(r"\b(?:change|replace|correct|edit|update|make|fix)\b\s+(?P<x>.+?)\s+(?:to|into|with)\s+(?P<y>.+)$", re.I | re.S)
+_EN_PLAIN = re.compile(r"\b(?:change|replace|correct|edit|update|make|fix)\b\s+(?P<x>.+?)\s+(?:to|into|with|by)\s+(?P<y>.+)$", re.I | re.S)
 _EN_BARE_FROM = re.compile(r"\bfrom\s+(?P<x>.+?)\s+to\s+(?P<y>.+)$", re.I | re.S)         # "the name from Mary to Kunjumol Mary"
 _EN_INSTEAD = re.compile(r"\b(?:write|put|use)\s+(?P<y>.+?)\s+instead of\s+(?P<x>.+)$", re.I | re.S)
 # Malayalam: "X മാറ്റി Y ആക്കൂ", "X എന്നത് Y എന്നാക്കൂ", "X-ന് പകരം Y"; typed: "X maatti Y aakku"
@@ -40,7 +40,7 @@ def _fix_typos(t: str) -> str:
         lw = w.lower()
         if lw.isalpha() and lw.isascii() and len(lw) >= 4 and lw not in _VERBS:
             best = max(_VERBS, key=lambda v: fuzz.ratio(lw, v))
-            if fuzz.ratio(lw, best) >= 80 and lw not in ("chance", "charge", "mark", "made", "wake", "take"):
+            if fuzz.ratio(lw, best) >= 80 and lw[0] == best[0] and lw not in ("chance", "charge", "mark", "made", "wake", "take"):
                 w = best
         out.append(w)
     return "".join(out)
@@ -68,6 +68,95 @@ def _unglue(t: str) -> str:
     return "".join(out)
 
 
+# Ordinary spoken sentences: "... instead of just Mary, I want it to be Mary Joseph", "I want it to be Mary Joseph instead of Mary",
+# "it should say Mary Joseph not just Mary", "it says Mary but make it Mary Joseph".
+_LEAD_Y = re.compile(r"^(?:.*\b(?:i want it to be|i want it|it to be|should say|should be|to say|make it|change it to|put|use|write)\s+|(?:i meant|i mean|i want|i'd like|it should be|please)\s+)", re.I)
+_NAT = [
+    re.compile(r"(?P<y>[^,.;]+?)\s+is (?:correct|right|the right one)[,;]?\s*(?:and\s+|but\s+)?(?P<x>[^,.;]+?)\s+is (?:not|wrong|incorrect|not right|not correct)\s*[.!]?$", re.I),
+    re.compile(r"(?P<y>[^,.;]+?)\s+rather than\s+(?P<x>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"(?:you wrote|you put|you have|it says|it said)\s+(?P<x>[^,.;]+?)\s*[,;]?\s+(?:but|and)\s+(?:i meant|i mean|i said|i want|it should be)\s+(?P<y>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"\b(?:swap|substitute|exchange|switch)\s+(?P<x>[^,.;]+?)\s+(?:for|with|by|to)\s+(?P<y>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"\b(?:rather (?:have|use|write|say)|prefer|better to have)\s+(?P<y>[^,.;]+?)\s+(?:than|over|to)\s+(?P<x>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"\b(?:i do not|i don't|do not|don't) want (?:just |only )?(?P<x>[^,.;]+?)\s*[,;]\s*(?:i want|but|just|only|put|write|make it)?\s*(?P<y>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"\b(?:put|write|use)\s+(?P<y>[^,.;]+?)\s+(?:where it says|in place of|in the place of|in the place where it says)\s+(?P<x>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"instead of (?:just |only |simply )?(?P<x>[^,.;]+?)\s*[,.;]?\s+(?:and |but |so )?(?:i want it|i'd like it|i want this|i want|i'd like|make it|change it|it should|it to)\s*(?:to be|be|say|as)?\s+(?P<y>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"^(?:no,?\s+)?not (?:just |only )?(?P<x>[^,.;]+?)\s*[,;]\s*(?P<y>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"(?P<y>[^,.;]+?)\s+instead of (?:just |only |simply )?(?P<x>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"(?P<y>[^,.;]+?)[,;]?\s+(?:and )?not (?:just |only )?(?P<x>[^,.;]+?)\s*[.!]?$", re.I),
+    re.compile(r"(?:it says|the letter says|letter says|currently it says|it now says|now it says|it is|it's)\s+(?P<x>[^,.;]+?)\s*[,;]?\s*(?:but|and|so)?\s*(?:make it|change it to|i want it to be|i want|it should be|it has been|it is|it's|actually|really|in fact|now it is)\s+(?P<y>[^,.;]+?)\s*[.!]?$", re.I),
+]
+
+
+# The last thing said after a "new value" cue: "... I want it to be Mary Joseph", "... make it four months", "... should say Mary Joseph".
+_NEWCUE = re.compile(r"(?:^|[\s,;:])(?:i want it to be|i want it as|i want it|it to be|to be|should be|should say|should read|must be|has to be|needs to be|ought to be|written as|spelled as|spelt as|make it|sign it as|as|say|read|put|write|use|needs to have|needs|should have|must have|has to say|it's|its|i want)\s+(?P<y>[^.;]+?)\s*[.!]?$", re.I)
+
+
+def _grounded(t: str, known: list[str] | None, at_end_said: bool) -> dict | None:
+    """Letter-grounded reading: find which of the letter's own values the sentence mentions (that is X), and take what follows the last
+    "new value" cue as Y. Works for any sentence shape, in either order of old and new."""
+    found = None
+    for k in sorted((k for k in (known or []) if k and len(str(k)) >= 2), key=lambda z: -len(str(z))):
+        if re.search(r"(?<!\w)" + re.escape(str(k)) + r"(?!\w)", t, re.I):
+            found = str(k)
+            break
+    clauses = [c for c in re.split(r"[,;]", t) if c.strip()]
+    m = None
+    for i in range(len(clauses) - 1, -1, -1):          # the last clause first: "it's wrong, three months is not right, it's four months"
+        m = _NEWCUE.search(", ".join(clauses[i:]).strip())
+        if m:
+            break
+    if not m:
+        return None
+    y = _clean(_tidy_new(m.group("y")))
+    if not y or len(y.split()) > 6 or y.lower() in _GENERIC:
+        return None
+    if found and y.lower() != found.lower():
+        return {"x": found, "y": y, "at_end": at_end_said, "loose": True}
+    if at_end_said and not found:
+        return {"x": "", "y": y, "at_end": True, "loose": True}
+    return None
+
+
+def _natural(t: str) -> dict | None:
+    for rx in _NAT:
+        m = rx.search(t)
+        if not m:
+            continue
+        x, y = _clean_x(m.group("x")), m.group("y")
+        y = _clean(_tidy_new(_LEAD_Y.sub("", y.strip())))
+        if x and y and x.lower() != y.lower() and len(y.split()) <= 6 and len(x.split()) <= 6:
+            return {"x": x, "y": y, "at_end": False}
+    return None
+
+
+# Words that lead into the new value without being part of it ("could you make that Mary Joseph", "it's four months", "my full name Mary Joseph").
+_LEADIN = {"could", "you", "can", "would", "will", "please", "make", "that", "it's", "its", "it", "my", "full", "whole", "complete", "name", "the", "a", "an", "is",
+           "should", "be", "say", "read", "no", "yes", "yeah", "well", "so", "i", "i'd", "id", "like", "want", "rather", "have", "use", "put", "write", "as", "to",
+           "just", "only", "actually", "really", "simply", "now", "and", "but", "then", "mean", "meant", "i'm", "im", "let", "us", "we", "me", "better", "also",
+           "oh", "ah", "hmm", "um", "okay", "ok", "sorry", "hey", "kindly", "think", "believe", "written", "spelled", "spelt", "typed"}
+_TRAILING = re.compile(r"\s+(?:where|which|that says|that said|it says|it said|because|since|as it|so that|to appear|to show|to come|to be there|sorry|please|there|here)\b.*$", re.I)
+
+
+def _tidy_new(y: str) -> str:
+    """The new value without the words that lead into it and the clause that trails it."""
+    y = _TRAILING.sub("", y.strip())
+    w = y.split()
+    while len(w) > 1 and w[0].lower().strip(".,'") in _LEADIN:
+        w.pop(0)
+    return " ".join(w)
+
+
+_X_NOUN = re.compile(r"^(?:the |my )?(?:name|word|words|text|date|office|place|signature)\s+(?=\S)", re.I)
+_X_TAIL = re.compile(r"\s+(?:sorry|please|actually|really)$", re.I)
+
+
+def _clean_x(x: str) -> str:
+    """The old value without "the name" in front of it or "sorry" after it."""
+    x = _clean(x)
+    x = _X_TAIL.sub("", _X_NOUN.sub("", x)).strip()
+    return x
+
+
 def _clean(s: str) -> str:
     s = re.sub(r"\s+", " ", s).strip(_QUOTES)
     s = _FILLER.sub("", s)
@@ -75,8 +164,10 @@ def _clean(s: str) -> str:
     return s.strip(_QUOTES)
 
 
-def parse(text: str) -> dict | None:
-    """-> {"x": old, "y": new, "at_end": bool} for a replace request, else None (then it is an ordinary note to add)."""
+def parse(text: str, known: list[str] | None = None) -> dict | None:
+    """-> {"x": old, "y": new, "at_end": bool} for a replace request, else None (then it is an ordinary note to add).
+    `known` are the values the letter is built from (name, office, issue ...). They let the last-resort reader work out WHAT is being replaced from
+    what the sentence mentions, whatever its shape."""
     t = (text or "").strip()
     if not t:
         return None
@@ -100,6 +191,13 @@ def parse(text: str) -> dict | None:
         y = re.sub(r"\s+(?:at the end|please|pls|thanks)$", "", y, flags=re.I).strip(_QUOTES)
         if y and len(y.split()) <= 6:
             return {"x": "", "y": y, "at_end": True}
+    nat = _natural(t)
+    if nat:
+        nat["loose"] = True                      # a spoken guess: if X is not found in the letter it is treated as a note, not an error
+        nat["at_end"] = at_end_said or nat["x"].lower() in _GENERIC
+        if nat["x"].lower() in _GENERIC:
+            nat["x"] = ""
+        return nat
     for rx in (_EN_FROM, _EN_INSTEAD, _EN_PLAIN, _EN_BARE_FROM, _ML, _MANGLISH):
         m = rx.search(t)
         if not m:
@@ -108,11 +206,14 @@ def parse(text: str) -> dict | None:
         at_end = at_end_said or bool(_END.search(t))
         # "...the name at the end from mary to kunjumol mary": the part before "from" is not X
         x = re.split(r"\bfrom\b", x, flags=re.I)[-1] if re.search(r"\bfrom\b", x, re.I) else x
-        x, y = _clean(_END.sub("", x)), _clean(y)
+        x, y = _clean_x(_END.sub("", x)), _clean(y)
         y = re.sub(r"\s+(?:at the end|in the end|please|pls|thanks|thank you)$", "", y, flags=re.I).strip(_QUOTES)
         if x.lower() in _GENERIC or not y or x.lower() == y.lower():
             continue
         return {"x": x, "y": y, "at_end": at_end}
+    g = _grounded(t, known, at_end_said)
+    if g:
+        return g
     m = _ML_LOOSE.search(t)
     if m:
         x, y = _clean(m.group("x")), _clean(m.group("y"))

@@ -154,12 +154,12 @@ def _tokens(text: str) -> list[str]:
 
 
 NEG = ("അല്ല", "ഇല്ല", "വേണ്ട", "ശരിയല്ല", "തെറ്റ", "മാറ്റ", "no", "nope", "not", "cancel", "change", "wrong",
-       "alla", "illa", "venda", "vendaa", "stop", "can't", "cant", "cannot", "പറ്റുന്നില്ല")
+       "alla", "illa", "venda", "vendaa", "stop", "nah", "negative", "disagree", "can't", "cant", "cannot", "പറ്റുന്നില്ല")
 POS = ("സമ്മതമ", "സമ്മതിക്ക", "സമ്മതിച്ച", "ആവാം", "ആകട്ടെ", "ശരിയാണ", "ഒകെ", "അയച്ചോ", "അയക്ക", "അയയ്ക്ക", "ചെയ്തോളൂ", "ആയിക്കോട്ടെ", "ആകാം", "സമ്മതം", "പോട്ടെ", "ayyicho", "ayakku",
        "ayakkoo", "sammatham", "aakam", "അതെ", "അതേ", "ശരി", "ഉവ്വ", "ഉണ്ട", "ഓക്കെ", "ഓകെ", "ഒക്കെ", "yes", "yeah", "yep", "ok", "okay", "correct",
-       "right", "sure", "യെസ്", "യേസ്", "സെൻഡ്", "ഒകെ", "athe", "sheri", "sari", "aanu", "ആണ്", "ആണ", "പറ്റും", "കഴിയും", "ചെയ്തു", "കഴിഞ്ഞു", "done", "finished", "ready")
+       "right", "fine", "agree", "alright", "perfect", "absolutely", "definitely", "certainly", "yup", "yea", "sure", "യെസ്", "യേസ്", "സെൻഡ്", "ഒകെ", "athe", "sheri", "sari", "aanu", "ആണ്", "ആണ", "പറ്റും", "കഴിയും", "ചെയ്തു", "കഴിഞ്ഞു", "done", "finished", "ready")
 SKIP = ("അറിയില്ല", "ഓർമ്മയില്ല", "skip", "dont know", "don't know", "unknown", "വേണ്ട", "ഇല്ല", "no", "arriyilla")
-CHANGE = ("മാറ്റണം", "മാറ്റ", "change", "edit", "correct it", "തിരുത്ത", "ചേഞ്ച", "ചേഞ്ജ", "ചെയ്ഞ്ച", "ചെഞ്ച", "എഡിറ്റ്")
+CHANGE = ("മാറ്റണം", "മാറ്റ", "change", "changes", "changing", "edit", "correct it", "തിരുത്ത", "ചേഞ്ച", "ചേഞ്ജ", "ചെയ്ഞ്ച", "ചെഞ്ച", "എഡിറ്റ്")
 
 
 def fold(s) -> str:
@@ -195,6 +195,13 @@ def _fuzzy(tok: str, words: tuple) -> bool:
     return any(fuzz.ratio(tok, w) >= 82 for w in words)
 
 
+_NEGATED = re.compile(r"\b(?:don'?t|dont|doesn'?t|isn'?t|isnt|aren'?t|wasn'?t|not|never|cannot|can'?t|won'?t)\b", re.I)
+_POSITIVE_NEGATION = re.compile(r"why not|of course not|not bad|no problem|no worries|not a problem|sure thing", re.I)
+# plain ways of agreeing or refusing that no word list would otherwise catch
+_YES_PHRASES = re.compile(r"why not|uh ?huh|mm ?hm+|looks (good|fine|right)|all good|exactly|you got it|got it|right on|fine by me|works for me|sounds right|no problem|no worries", re.I)
+_NO_PHRASES = re.compile(r"please don'?t|^\s*don'?t\b|changed my mind|forget it|not now|no thanks|not at all|isn'?t right|is not right|doesn'?t look right|call it off|drop it", re.I)
+
+
 def yes_no(text: str) -> str | None:
     """'yes' | 'no' | 'change' | None. Negatives win ('ശരിയല്ല' starts with 'ശരി')."""
     t = text.strip().lower()
@@ -206,7 +213,13 @@ def yes_no(text: str) -> str | None:
     if re.search(r"മാറ്റ\u0d47?ണ്ട|മാറ്റം വേണ്ട|മാറ്റമൊന്നും വേണ്ട|\bno changes?\b|(don'?t|do not) (want|need)( to)?( any)? change|"
                  r"without (any )?changes?|keep it (as is|the same)", t):
         return "keep"
-    if re.search(r"go ahead|send it|\bsend\b", t):
+    if re.search(r"go ahead|send it|\bsend\b|sounds good|of course|please do\b(?!n)|\bdo it\b|go for it|that works|that'?s fine", t):
+        return "yes"
+    if re.search(r"never ?mind|(don'?t|do not) want (that|it|this)|\b(don'?t|do not) do (that|it)\b|\bgo on\b(?!.*\bno\b)", t):
+        return "no" if not re.search(r"\bgo on\b", t) else "yes"
+    if _NO_PHRASES.search(t):
+        return "no"
+    if _YES_PHRASES.search(t):
         return "yes"
     from . import phrasebook as pb                    # regional phrases confirmed by native speakers (only verified ones count)
     if pb.matches("keep", t):
@@ -216,6 +229,8 @@ def yes_no(text: str) -> str | None:
     if any(_hit(tok, NEG) for tok in toks) or pb.matches("no", t):
         return "no"
     if any(_hit(tok, POS) for tok in toks) or pb.matches("yes", t):
+        if _NEGATED.search(t) and not _POSITIVE_NEGATION.search(t):          # "that isn't right", "please don't": a positive word that is negated
+            return "no"
         return "yes"
     if any(_fuzzy(tok, FUZZ_CHANGE) for tok in toks):
         return "change"

@@ -39,16 +39,26 @@ _KW = {
                         # typed Malayalam ("Manglish"), spelled many ways
                         r"\bkitt\w*?ll?a\b", r"nilach", r"nilakk", r"mudang", r"muda?ngi",
                         r"nirth(i|u)", r"vann?(i|u)ll?a\b", r"varunn?ill?a", r"vanitt?ill?a", r"pension ill?a\b", r"pension (is )?not", r"since .*(month|week)",
-                        r"not (been )?(credited|paid|deposited)", r"unpaid", r"haven'?t been paid"],
-    "mustering_due": [r"മസ്റ്റർ", r"മസ്റ്ററ", r"muster", r"life certificate", r"ജീവൻ പ്രമാണ", r"വാർഷിക", r"mast(e|a)ring", r"mustar"],
+                        r"not (been )?(credited|paid|deposited)", r"unpaid", r"haven'?t been paid",
+                        # the general shape: a negative near a verb of receiving ("did not come", "have not got", "never received")
+                        r"(not|n'?t|never)\s+(yet\s+|been\s+)?(got|get|getting|received|receive|come|came|coming|paid|credited|arrived)", r"no (money|payment|amount)", r"\bdelay(ed|s)?\b", r"\bmissing\b",
+                        r"(not|n'?t|never).{0,20}\b(give|gave|giving|pay|paid|send|sent)\b.{0,20}pension"],
+    "mustering_due": [r"മസ്റ്റർ", r"മസ്റ്ററ", r"muster", r"life certificate", r"ജീവൻ പ്രമാണ", r"വാർഷിക", r"mast(e|a)ring", r"mustar", r"life (verification|proof)", r"jeevan ?pram", r"prove .{0,12}alive|\balive\b", r"biometric|finger ?print", r"(annual|yearly|every year).{0,25}(verification|mustering|check)"],
     "doorstep_ended": [r"വീട്ടിലെത്ത", r"വീട്ടിൽ എത്ത", r"വീട്ടിൽ (വന്ന്|തരു|കൊണ്ട)", r"ഡോർ ?സ്റ്റെപ്", r"door ?step", r"home delivery", r"deliver(y|ed) (at|to) (my )?home",
-                       r"cooperative", r"സഹകരണ", r"ബാങ്കിലേക്ക്", r"bank transfer", r"veetil(e)? (vann|etti|thar)"],
+                       r"cooperative", r"സഹകരണ", r"ബാങ്കിലേക്ക്", r"bank transfer", r"veetil(e)? (vann|etti|thar)",
+                       # the general shape: bringing / delivering / used to come, with home, house or door
+                       r"(bring|bringing|brought|deliver|delivering|used to come|came to).{0,30}\b(home|house|door)", r"(home|house|door).{0,30}(bring|bringing|brought|deliver)",
+                       r"വീട്ടിൽ.{0,25}(കൊണ്ടു|കൊണ്ട്)", r"veett?il.{0,25}kond(u|\b)",
+                       r"(society|co-?operative|agent|collector).{0,40}(coming|bring|deliver|visit)", r"(handed|hand|handing).{0,15}\b(home|house|door)", r"(earlier|before|used to).{0,25}\b(home|house|door)\b"],
     "document_due": [r"സർട്ടിഫിക്കറ്റ്", r"വരുമാന", r"certificate", r"document", r"രേഖ", r"deadline", r"അവസാന തീയതി",
                      r"സമർപ്പിക്കണ", r"submit", r"sarttifikk?att", r"income cert"],
     "pension_check": [r"വന്നോ", r"എത്തിയോ", r"has my pension", r"pension come", r"(check|know|see|find out|whether|if|was|is) .*credited", r"credited\?", r"തിരച്ചിൽ", r"thirachil",
-                      r"കിട്ടിയോ", r"vann?(o|oo|u o|ille)\b", r"kittiy?(o|oo)\b", r"(did|has|have) .*pension .*(come|arrive|reach|credit)", r"pension .*(arrived|reached)\b.*\?"],
+                      r"കിട്ടിയോ", r"vann?(o|oo|u o|ille)\b", r"kittiy?(o|oo)\b", r"(did|has|have) .*pension .*(come|arrive|reach|credit)", r"pension .*(arrived|reached)\b.*\?",
+                      r"\b(is|was|has|have|did)\b.{0,14}\bpension\b.{0,14}\b(paid|come|came|credited|arrive|arrived)", r"\bcheck (my )?pension\b", r"\bpension (status|paid)\b",
+                      r"\b(did|has|have|is|was)\b.{0,12}\b(money|amount|payment)\b.{0,12}\b(come|came|credited|paid|arrive|arrived|in)\b",
+                      r"\b(see|know|check|find out|tell me|let me know)\b\s+(if|whether).{0,25}\b(pension|money).{0,18}\b(paid|come|came|credited|arrived)"],
     "complaint": [r"പരാതി", r"complain", r"മോശം", r"officer", r"ഓഫീസർ", r"ഉദ്യോഗസ്ഥ", r"പെരുമാറ്റ", r"ആരും ശ്രദ്ധി", r"parath?i", r"paraath?i",
-                  r"nobody (replies|responds|helps|listens)", r"(no|not) (reply|response|responding|replying)", r"മറുപടി (തരുന്നില്ല|ഇല്ല|കിട്ടുന്നില്ല)", r"ശ്രദ്ധിക്കുന്നില്ല", r"മോശമായി", r"പെരുമാറി", r"against the (secretary|officer|clerk|office)"],
+                  r"nobody (replies|responds|helps|listens)", r"(no|not) (reply|response|responding|replying)", r"മറുപടി (തരുന്നില്ല|ഇല്ല|കിട്ടുന്നില്ല)", r"ശ്രദ്ധിക്കുന്നില്ല", r"മോശമായി", r"പെരുമാറി", r"against the (secretary|officer|clerk|office)", r"\brude\b", r"misbehav|behav(ed|iour)", r"\b(insult|shout|ignor)\w*", r"unhappy|not happy|dissatisfied|\bstaff\b", r"refus(ed|al)", r"(won'?t|will not|didn'?t|did not|not) (help|listen|respond|reply)"],
 }
 
 
@@ -75,13 +85,26 @@ def rule_classify(text: str) -> dict:
 
 
 def _extract_json(s: str) -> dict | None:
-    m = re.search(r"\{.*\}", s, re.S)
-    if not m:
-        return None
-    try:
-        return json.loads(m.group(0))
-    except Exception:
-        return None
+    """The last well-formed JSON object in the reply (a model that reasons aloud may write braces before its answer)."""
+    s = s or ""
+    spans, depth, start = [], 0, None
+    for k, ch in enumerate(s):
+        if ch == "{":
+            if depth == 0:
+                start = k
+            depth += 1
+        elif ch == "}" and depth:
+            depth -= 1
+            if depth == 0 and start is not None:
+                spans.append((start, k + 1))
+    for a, b in reversed(spans):
+        try:
+            d = json.loads(s[a:b])
+            if isinstance(d, dict):
+                return d
+        except Exception:
+            continue
+    return None
 
 
 def validate(d: dict | None) -> dict | None:
@@ -101,37 +124,43 @@ def validate(d: dict | None) -> dict | None:
     return d
 
 
-def _max_tokens() -> int:
-    """Reply size limit. Models that think before answering (e.g. gpt-oss on Bedrock) need more room: set LLM_MAX_TOKENS=1500."""
+_THINKING = re.compile(r"gpt-oss|deepseek-r1|\br1\b|reason|think|\bo[13]\b|qwq", re.I)
+
+
+def _max_tokens(boost: int = 1) -> int:
+    """Reply size limit. LLM_MAX_TOKENS wins; otherwise 400, or 1500 for models that think before answering (their thinking counts against
+    the limit, so a small one cuts the answer off). A retry after an unusable reply doubles it (up to 4000)."""
+    model = os.environ.get("LLM_MODEL") or os.environ.get("BEDROCK_MODEL_ID") or ""
     try:
-        return max(100, min(int(os.environ.get("LLM_MAX_TOKENS") or 400), 4000))
+        base = int(os.environ.get("LLM_MAX_TOKENS") or (1500 if _THINKING.search(model) else 400))
     except ValueError:
-        return 400
+        base = 400
+    return max(100, min(base * boost, 4000))
 
 
-def _call_anthropic(text: str, system: str | None = None) -> str:
+def _call_anthropic(text: str, system: str | None = None, boost: int = 1) -> str:
     r = httpx.post(
         "https://api.anthropic.com/v1/messages",
         headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01", "content-type": "application/json"},
-        json={"model": (os.environ.get("LLM_MODEL") or "claude-haiku-5-5"), "max_tokens": _max_tokens(), "system": system or SYSTEM_PROMPT,
+        json={"model": (os.environ.get("LLM_MODEL") or "claude-haiku-5-5"), "max_tokens": _max_tokens(boost), "system": system or SYSTEM_PROMPT,
               "messages": [{"role": "user", "content": text[:1000]}]}, timeout=12)
     r.raise_for_status()
     return "".join(b.get("text", "") for b in r.json().get("content", []))
 
 
-def _call_groq(text: str, system: str | None = None) -> str:
+def _call_groq(text: str, system: str | None = None, boost: int = 1) -> str:
     """Groq's OpenAI-compatible API (open-weight models such as Llama)."""
     r = httpx.post(
         "https://api.groq.com/openai/v1/chat/completions",
         headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
-        json={"model": (os.environ.get("LLM_MODEL") or "llama-3.3-70b-versatile"), "temperature": 0, "max_tokens": _max_tokens(),
+        json={"model": (os.environ.get("LLM_MODEL") or "llama-3.3-70b-versatile"), "temperature": 0, "max_tokens": _max_tokens(boost),
               "response_format": {"type": "json_object"},
               "messages": [{"role": "system", "content": system or SYSTEM_PROMPT}, {"role": "user", "content": text[:1000]}]}, timeout=12)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
 
 
-def _call_bedrock(text: str, system: str | None = None) -> str:
+def _call_bedrock(text: str, system: str | None = None, boost: int = 1) -> str:
     """AWS Bedrock Converse API (uses your AWS credits). Set BEDROCK_MODEL_ID to a model or inference-profile
     id enabled in your account/region; credentials come from the usual AWS env vars / profile."""
     import boto3  # lazy: only needed for this provider
@@ -139,7 +168,7 @@ def _call_bedrock(text: str, system: str | None = None) -> str:
     out = client.converse(
         modelId=os.environ["BEDROCK_MODEL_ID"], system=[{"text": system or SYSTEM_PROMPT}],
         messages=[{"role": "user", "content": [{"text": text[:1000]}]}],
-        inferenceConfig={"maxTokens": _max_tokens(), "temperature": 0})
+        inferenceConfig={"maxTokens": _max_tokens(boost), "temperature": 0})
     return "".join(b.get("text", "") for b in out["output"]["message"]["content"])
 
 
@@ -152,14 +181,33 @@ def ping() -> dict:
     if not prov:
         return {"provider": None, "ok": False, "error": "no provider configured"}
     try:
-        out = validate(_extract_json(PROVIDERS[prov]("എന്റെ പെൻഷൻ രണ്ട് മാസമായി കിട്ടുന്നില്ല")))
-        return {"provider": prov, "ok": bool(out), "case_type": out and out["case_type"],
-                "error": None if out else "reply was not the expected JSON"}
+        out = validate(_ask_json(prov, "എന്റെ പെൻഷൻ രണ്ട് മാസമായി കിട്ടുന്നില്ല"))
+        r = {"provider": prov, "ok": bool(out), "case_type": out and out["case_type"],
+             "error": None if out else "reply was not the expected JSON", "max_tokens": _max_tokens()}
+        if out:       # the second job the model does: reading a spoken "change X to Y" against the letter's details
+            e = parse_edit("I want my full name at the end of the letter instead of just Mary, I want it to be Mary Joseph", {"name": "Mary"})
+            r["edit_ok"] = bool(e and e["y"].lower() == "mary joseph")
+            r["edit_result"] = e
+        return r
     except Exception as e:
         return {"provider": prov, "ok": False, "error": f"{type(e).__name__}: {str(e)[:300]}"}
 
 
 PROVIDERS = {"anthropic": _call_anthropic, "groq": _call_groq, "bedrock": _call_bedrock}
+
+
+def _ask_json(prov: str, text: str, system: str | None = None) -> dict | None:
+    """Ask the model for a JSON answer. If the reply has no usable JSON (often a thinking model cut off by the token limit), ask once more with
+    double the room. Network or credential errors are not retried; they propagate to the caller, which logs them."""
+    call = PROVIDERS[prov]
+    d = _extract_json(call(text) if system is None else call(text, system))
+    if d is None:
+        log.info("LLM reply had no usable JSON; retrying once with a larger limit (%s tokens)", _max_tokens(2))
+        try:
+            d = _extract_json(call(text, system, 2))
+        except TypeError:                       # a stand-in provider without the extra argument (tests)
+            d = None
+    return d
 
 
 def provider() -> str | None:
@@ -180,7 +228,7 @@ def classify(text: str) -> dict:
     prov = provider()
     if prov:
         try:
-            out = validate(_extract_json(PROVIDERS[prov](text)))
+            out = validate(_ask_json(prov, text))
             if out:
                 out["source"] = prov
                 return out
@@ -210,7 +258,7 @@ def extract_name(text: str) -> str | None:
     if not prov:
         return None
     try:
-        name = (_extract_json(PROVIDERS[prov](text[:200], NAME_PROMPT)) or {}).get("name")
+        name = (_ask_json(prov, text[:200], NAME_PROMPT) or {}).get("name")
         if isinstance(name, str) and 1 < len(name) <= 60 and len(name.split()) <= 5 and not any(c.isdigit() for c in name):
             return name.strip()
     except Exception as e:
@@ -231,7 +279,7 @@ def translate(text: str, target: str) -> str | None:
         return None
     lang = "Malayalam (Malayalam script)" if target == "ml" else "English"
     try:
-        t = (_extract_json(PROVIDERS[prov](text[:500], TRANSLATE_PROMPT.format(lang=lang))) or {}).get("t")
+        t = (_ask_json(prov, text[:500], TRANSLATE_PROMPT.format(lang=lang)) or {}).get("t")
         if isinstance(t, str) and 0 < len(t) <= 700:
             return t.strip()
     except Exception as e:
@@ -239,22 +287,32 @@ def translate(text: str, target: str) -> str | None:
     return None
 
 
-EDIT_PROMPT = """A pensioner is reviewing a formal letter and told you what to change. Decide whether it is a REPLACEMENT request.
-Reply with ONLY JSON: {"x": "<the existing text to replace, or empty if only 'the name at the end/signature' is meant>",
-"y": "<the new text only, no location words>", "at_end": true|false (true if they mean the name at the end / signature)}.
-If it is not a replacement (they want something ADDED), reply {"x": null}."""
+EDIT_PROMPT = """A pensioner is reviewing a formal letter and told you in their own words what to change. Decide whether it is a REPLACEMENT request.
+You are given the letter's own details (name, office, issue and so on) after "LETTER DETAILS". The text to replace ("x") must be something that is
+in those details (copy it exactly as written there), or empty if they only mean "the name at the end / the signature".
+"y" is the NEW text only: no location words, no "I want", no "instead of".
+Reply with ONLY JSON: {"x": "<existing text or empty>", "y": "<new text>", "at_end": true|false}
+(at_end is true if they mean the name at the end of the letter / the signature).
+If they want something ADDED, or it is not a replacement, reply {"x": null}.
+Examples:
+"I want my full name at the end instead of just Mary, I want it to be Mary Joseph" -> {"x": "Mary", "y": "Mary Joseph", "at_end": true}
+"make it four months not three" -> {"x": "three months", "y": "four months", "at_end": false}
+"add that I am 75 years old" -> {"x": null}"""
 
 
-def parse_edit(text: str) -> dict | None:
-    """LLM fallback for "change X to Y" sentences the word rules could not read. None if no model, or it is an addition."""
+def parse_edit(text: str, details: dict | None = None) -> dict | None:
+    """Model fallback for change requests the word rules could not read. `details` are the letter's own values (name, office...),
+    so the model can say what "just Mary" refers to. None if there is no model, or it is an addition."""
     prov = provider()
     if not prov:
         return None
+    ctx = "; ".join(f"{k}: {v}" for k, v in (details or {}).items() if v)
     try:
-        d = _extract_json(PROVIDERS[prov](text[:300], EDIT_PROMPT)) or {}
+        d = _ask_json(prov, f"LETTER DETAILS: {ctx or 'none'}\nSAID: {text[:300]}", EDIT_PROMPT) or {}
         if d.get("x") is None or not isinstance(d.get("y"), str) or not d["y"].strip() or len(d["y"]) > 80:
+            log.info("LLM edit parsing: the model did not return a replacement (%s)", str(d)[:120])
             return None
-        return {"x": str(d.get("x") or "").strip(), "y": d["y"].strip(), "at_end": bool(d.get("at_end"))}
+        return {"x": str(d.get("x") or "").strip(), "y": d["y"].strip(), "at_end": bool(d.get("at_end")), "loose": True}
     except Exception as e:
         log.warning("LLM edit parsing failed (%s: %s)", type(e).__name__, str(e)[:200])
     return None
@@ -266,7 +324,7 @@ def intent(text: str, last_message: str) -> str | None:
     if not prov:
         return None
     try:
-        out = _extract_json(PROVIDERS[prov](f"Assistant said: {last_message[-300:]}\nUser replied: {text[:200]}", INTENT_PROMPT))
+        out = _ask_json(prov, f"Assistant said: {last_message[-300:]}\nUser replied: {text[:200]}", INTENT_PROMPT)
         i = (out or {}).get("intent")
         return i if i in ("yes", "no", "change", "keep", "back") else None
     except Exception as e:
@@ -295,7 +353,7 @@ def interpret(text: str, memory: list, recent: list) -> dict | None:
         return None
     try:
         payload = json.dumps({"saved_cases": memory, "recent_messages": recent[-6:], "user_message": text[:300]}, ensure_ascii=False)
-        out = _extract_json(PROVIDERS[prov](payload, INTERP_PROMPT)) or {}
+        out = _ask_json(prov, payload, INTERP_PROMPT) or {}
         if out.get("action") not in _ACTIONS:
             return None
         for k in ("letter_id", "case_id"):
@@ -338,7 +396,7 @@ def understand(text: str, brief: dict, memory: list, recent: list) -> dict | Non
     try:
         payload = json.dumps({"assistant_last_message": brief.get("assistant_question", ""), "expecting": brief.get("expecting"),
                               "saved_cases": memory, "recent_messages": recent[-6:], "user_reply": text[:300]}, ensure_ascii=False)
-        out = _extract_json(PROVIDERS[prov](payload, UNDERSTAND_PROMPT)) or {}
+        out = _ask_json(prov, payload, UNDERSTAND_PROMPT) or {}
         if out.get("intent") not in U_INTENTS:
             return None
         v = out.get("value")

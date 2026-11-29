@@ -204,6 +204,8 @@ About 6,100 lines of Python in `backend/`, 1,500 lines of front end in `static/`
 real endpoints (every case type, both roles, both languages), plus voice fallbacks, security, and the matching rules. A GitHub Actions workflow
 runs them and builds the image on every push.
 
+`python -m tests.phrasing_report` runs about 500 ways people say things (changes, yes and no, the six situations) through the keyword rules, with no model, and lists every sentence they misread. When someone finds a new misread phrasing, add one line to `tests/phrasing_corpus.py`, fix the technique, and the test keeps it fixed.
+
 `backend/` flow, letters, edits, mismatch, places, voice, speech, llm, auth, seed (demo people) · `static/` the app · `voices/` offline voices ·
 `tests/` · `Dockerfile`, `docker-compose.yml`
 

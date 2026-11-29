@@ -1542,10 +1542,35 @@ def letters_replace(text: str, x: str, y: str) -> str:
     return edits.replace_word(text, x, y)[0]
 
 
+def _letter_values(S: Sess) -> tuple[list[str], dict]:
+    """What the letter is built from (name, place, office, issue ...): the reader of a spoken change uses these to work out WHAT is being
+    replaced, and the language model is shown them too."""
+    known: list[str] = []
+    details: dict = {}
+
+    def add(label: str, v):
+        if not isinstance(v, dict):
+            return
+        for k in ("en", "ml", "v"):
+            t = v.get(k)
+            if isinstance(t, str) and 2 <= len(t) <= 80 and not re.fullmatch(r"[\d\-: ]+", t) and t not in known:
+                known.append(t)
+        if v.get("en") or v.get("v"):
+            details[label] = v.get("en") or v.get("v")
+    prof = S.ctx.get("profile") or {}
+    add("name", prof.get("name"))
+    add("local_body", prof.get("local_body"))
+    for k, v in ((S.ctx.get("case") or {}).get("slots") or {}).items():
+        if not k.startswith("_"):
+            add(k, v)
+    return known, details
+
+
 def on_letter_change(S: Sess, inp: dict) -> dict:
     if inp.get("pick") == "keep" or (inp.get("yn") == "no" and not inp.get("text", "").strip("വേണ്ട nNoO .")):
         return letter_view(S)
-    req = edits.parse(inp.get("text") or "") or (llm.parse_edit(inp["text"]) if inp.get("text") and len(inp["text"].split()) >= 3 else None)
+    known, details = _letter_values(S)
+    req = edits.parse(inp.get("text") or "", known) or (llm.parse_edit(inp["text"], details) if inp.get("text") and len(inp["text"].split()) >= 3 else None)
     if req:                                           # "change X to Y": do it, instead of pasting the sentence into the letter
         done = apply_letter_edit(S, req)
         if not done and req.get("loose"):             # "X മാറ്റി Y" with no closing verb was only a guess: treat it as a note
