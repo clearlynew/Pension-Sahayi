@@ -27,6 +27,8 @@ When the terminal says `Application startup complete`, open **http://localhost:8
 1 GB, mostly the offline voices, so allow a few minutes.) Browsers block sound until you touch the page, so **tap anywhere once** and the first
 screen is read aloud.
 
+**Browser note:** use **Chrome or Edge**. The app speaks in any browser, but **listening (the microphone) only works in Chrome and Edge** unless a Sarvam key is set, because it relies on their built-in speech recognition. In Firefox or Safari, typing always works.
+
 | To... | Command |
 |---|---|
 | Stop | `Ctrl+C` (or `docker compose down` if you used `-d`) |
@@ -215,5 +217,5 @@ runs them and builds the image on every push.
   `voices/README.md`). The Malayalam voice is understandable but not natural; Sarvam is the natural option.
 - The Malayalam wording and the name dictionary (`backend/translit_ml.py`) were written for this prototype and should be reviewed by a native speaker.
 - The place list comes from Wikidata (CC0) plus six corporations added by hand (`backend/data/README.md`); check it against the official list.
-- Browser speech recognition needs the internet; real microphone behaviour varies by browser and device.
+- Voice input without a Sarvam key works only in Chrome and Edge (their built-in speech recognition, which needs the internet); in other browsers use typing. Real microphone behaviour varies by browser and device.
 - **The app can only do so much, and the government has to reply.** Pension Sahayi prepares the letters, reminds, and keeps chasing, but it files nothing itself and is not connected to any government system, so it cannot see a decision or make an office act. Whether a pension is restored depends on the department actually replying and acting. What the app changes is that the pensioner knows what to send, to whom, and when to push again.
