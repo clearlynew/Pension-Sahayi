@@ -28,6 +28,7 @@ const I = {
             "A family 👍 is not approval. Only the pensioner's own yes sends a letter."],
   settings_h: ["ക്രമീകരണങ്ങൾ", "Settings"], voice_h: ["ശബ്ദം", "Voice"], voice_f: ["സ്ത്രീ ശബ്ദം", "Female voice"], voice_m: ["പുരുഷ ശബ്ദം", "Male voice"],
   narr_h: ["സംസാര സഹായം", "Spoken help"], look_h: ["രൂപം", "Look"], lang_h: ["ഭാഷ", "Language"], close: ["അടയ്ക്കൂ", "Close"],
+  motion_off: ["ചലനം നിർത്തുക", "Stop moving pictures"], motion_on: ["ചലനം തുടങ്ങുക", "Start moving pictures"],
   theme_auto: ["ഓട്ടോ", "Auto"], theme_light: ["ലൈറ്റ്", "Light"], theme_dark: ["ഡാർക്ക്", "Dark"],
   attn: ["കാര്യം നിങ്ങളെ കാത്തിരിക്കുന്നു", "needs you"], see: ["കാണൂ", "See"], next_h: ["അടുത്തത്", "Next"],
   print_btn: ["അച്ചടിക്കൂ / PDF ആക്കൂ", "Print / save as PDF"], wa_btn: ["വാട്സ്ആപ്പിൽ അയയ്ക്കൂ", "Send on WhatsApp"],
@@ -112,6 +113,7 @@ const ICONS = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>',
   mute: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',
+  pause: '<path d="M8 5v14M16 5v14" style="stroke-width:3.2"/>', play: '<path d="M7 4.5l12.5 7.5L7 19.5z"/>',
   speaker: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
   pencil: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
@@ -256,6 +258,7 @@ function applyStatic() {
   document.querySelectorAll(".seg2 button[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeChoice === themeChoice));
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === voiceGender));
+  applyMotion();
   $("#splashText").textContent = view?.resumed ? t("resume_splash") : t("splash");
   $("#startLbl").textContent = t("start"); $("#splashNote").textContent = t("splash_note");
   $("#voiceBtn").replaceChildren(ic(narrationOn ? "speaker" : "mute", 22), narrationOn ? t("voice_on") : t("voice_off")); $("#voiceBtn").setAttribute("aria-pressed", narrationOn);
@@ -282,6 +285,7 @@ document.querySelectorAll(".js-lang").forEach(b => b.onclick = () => setLang(lan
 document.querySelectorAll(".seg2 button[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
 /* ---- settings: voice, theme, narration */
 let themeChoice = store.get("theme") || "auto", voiceGender = store.get("voice") || "female";
+let motionChoice = store.get("motion") || (matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on");
 function applyTheme() {
   if (themeChoice === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = themeChoice;
   document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeChoice === themeChoice));
@@ -301,6 +305,17 @@ document.querySelectorAll(".js-theme").forEach(b => b.onclick = () => {
   themeChoice = dark ? "light" : "dark"; store.set("theme", themeChoice); applyTheme();
 });
 applyTheme();
+/* the motion button (top bar): stops or starts the moving pictures (the twinkling stars, the sun glow, the pulsing hints). It starts from the device's "reduce motion" setting. */
+function applyMotion() {
+  document.documentElement.dataset.motion = motionChoice;
+  document.querySelectorAll(".js-motion").forEach(b => {
+    const on = motionChoice === "on";
+    b.replaceChildren(ic(on ? "pause" : "play", 24)); b.setAttribute("aria-pressed", String(!on));
+    b.setAttribute("aria-label", t(on ? "motion_off" : "motion_on")); b.title = t(on ? "motion_off" : "motion_on");
+  });
+}
+document.querySelectorAll(".js-motion").forEach(b => b.onclick = () => { motionChoice = motionChoice === "on" ? "off" : "on"; store.set("motion", motionChoice); applyMotion(); });
+applyMotion();
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   showTab(b.dataset.tab);
   narrate(b.dataset.tab === "cases" ? casesNarr() : b.dataset.tab === "family" ? (snap.family ? N.family : N.familyOff) : N.talk);

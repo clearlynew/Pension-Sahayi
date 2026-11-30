@@ -156,3 +156,31 @@ def test_the_model_wait_and_reply_room_are_settings(monkeypatch):
 def test_the_speaker_button_repeats_the_screen_not_the_last_small_confirmation():
     js = (STATIC / "app.js").read_text(encoding="utf8")
     assert 'const n = !$("#splash").hidden ? N.splash()' in js and "(!$(\"#login\").hidden && curNarr) ? curNarr : lastNarr" in js
+
+
+def test_the_home_art_has_a_sky_that_fills_the_arch_and_a_breathing_sun_and_stops_for_reduced_motion():
+    css = (STATIC / "style.css").read_text(encoding="utf8")
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    assert html.count('--g:0') >= 10 and html.count('--g:1') >= 10 and html.count('--g:2') >= 10      # three groups that take turns
+    assert 'class="sky"' in html and 'id="sunglow"' in html
+    assert "@keyframes starfade" in css and "@keyframes sunbreathe" in css
+    assert '@media (prefers-reduced-motion: reduce){:root:not([data-motion="on"]) .hero-art .halo' in css and ':root[data-motion="off"] *' in css
+
+
+def test_a_motion_button_in_the_top_bar_stops_the_moving_pictures_and_the_sun_glow_has_no_hard_edge():
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    css = (STATIC / "style.css").read_text(encoding="utf8")
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    assert html.count("js-motion") == 1                                  # only on the front page's bar
+    assert "function applyMotion" in js and 'store.set("motion", motionChoice)' in js and 'matchMedia("(prefers-reduced-motion: reduce)")' in js
+    assert ".hero-art{position:relative;z-index:1;overflow:visible}" in css
+
+
+def test_the_motion_code_sits_at_the_top_level_of_the_script_not_inside_another_handler():
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    assert "applyTheme();\n});\napplyTheme();\n/* the motion button" in js        # a slip once put it inside the theme button's handler and broke start-up
+
+
+def test_the_front_page_bar_still_fits_small_phones_with_the_motion_button():
+    css = (STATIC / "style.css").read_text(encoding="utf8")
+    assert ".home .hb{width:44px;height:44px}" in css and ".t-motion" not in css
