@@ -151,3 +151,8 @@ def test_the_model_wait_and_reply_room_are_settings(monkeypatch):
     assert llm._timeout() == 12 and llm._max_tokens() == 800
     monkeypatch.setenv("LLM_TIMEOUT", "30"); assert llm._timeout() == 30
     monkeypatch.setenv("LLM_TIMEOUT", "999"); assert llm._timeout() == 60
+
+
+def test_the_speaker_button_repeats_the_screen_not_the_last_small_confirmation():
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    assert 'const n = !$("#splash").hidden ? N.splash()' in js and "(!$(\"#login\").hidden && curNarr) ? curNarr : lastNarr" in js

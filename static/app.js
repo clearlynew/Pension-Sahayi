@@ -996,7 +996,12 @@ async function verifyCode() {
 $("#codeGo").onclick = verifyCode;
 pbox.addEventListener("keydown", e => { if (e.key === "Enter") $("#phoneNext").click(); });
 cbox.addEventListener("keydown", e => { if (e.key === "Enter") verifyCode(); });
-const listenNarr = () => { if (lastNarr) speak(spoken(lastNarr), { force: true }); };
+/* The speaker button repeats what THIS screen says (the welcome, or the current sign-in question), not the last thing said aloud,
+   which could be a small confirmation such as "Text made smaller". */
+const listenNarr = () => {
+  const n = !$("#splash").hidden ? N.splash() : (!$("#login").hidden && curNarr) ? curNarr : lastNarr;
+  if (n) speak(spoken(n), { force: true });
+};
 $("#loginListen").onclick = $("#splashListen").onclick = listenNarr;
 document.querySelectorAll(".js-listen-splash").forEach(b => b.onclick = listenNarr);
 /* Everything that belongs to one person lives in this browser only for as long as they are signed in. Signing out, switching to another
