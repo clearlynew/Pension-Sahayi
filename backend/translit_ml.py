@@ -109,3 +109,45 @@ def to_malayalam(text: str) -> str:
     """Latin words -> Malayalam script and digits -> number words. Text that is already Malayalam passes through unchanged."""
     text = re.sub(r"\d+", _number, text)
     return re.sub(r"[A-Za-z][A-Za-z'-]*", lambda m: word_to_ml(m.group(0)), text)
+
+
+# ---------------------------------------------------------------- names are always kept in English letters
+_ML_ANY = re.compile(r"[\u0d00-\u0d7f]")
+_REV = {}
+for _k, _v in DICT.items():
+    _REV.setdefault(_v, _k)                                   # Malayalam spelling -> the English word we know for it
+_REV_LETTER = {v: k.upper() for k, v in _LETTERS.items() if len(k) == 1}       # പി -> P
+_CHILLU_PLAIN = (("ൻ", "ന്"), ("ൽ", "ല്"), ("ർ", "ര്"), ("ൾ", "ള്"), ("ൺ", "ണ്"))
+_ITRANS_FIX = (("~n~n", "nj"), ("~n", "n"), ("Sh", "sh"), ("ch", "ch"), ("RR", "r"), ("R", "r"), ("N", "n"), ("T", "t"), ("D", "d"), ("L", "l"),
+               ("S", "s"), ("A", "a"), ("I", "i"), ("U", "u"), ("E", "e"), ("O", "o"), ("M", "m"), ("H", "h"), ("aa", "a"), ("ii", "i"), ("uu", "u"))
+
+
+def _itrans_word(w: str) -> str:
+    from indic_transliteration import sanscript
+    for a, b in _CHILLU_PLAIN:
+        w = w.replace(a, b)
+    out = sanscript.transliterate(w, sanscript.MALAYALAM, sanscript.ITRANS)
+    for a, b in _ITRANS_FIX:
+        out = out.replace(a, b)
+    out = re.sub(r"[^A-Za-z]", "", out).lower()
+    out = re.sub(r"(?<=[^aeiou])$", "", out)                  # a trailing virama sound adds nothing: "josaph" stays as spoken
+    return out
+
+
+def to_latin_name(text: str) -> str:
+    """A name said or typed in Malayalam script -> English letters ("ഹിമ പി" -> "Hima P", "മേരി ജോസഫ്" -> "Mary Joseph"). Names are always kept in
+    English letters in the app, whatever language the person is speaking. Known names use their usual spelling; others are sounded out."""
+    if not _ML_ANY.search(text or ""):
+        return text
+    out = []
+    for tok in text.split():
+        if not _ML_ANY.search(tok):
+            out.append(tok)
+            continue
+        core = tok.strip(".")
+        if core in _REV_LETTER:
+            out.append(_REV_LETTER[core] + ".")
+            continue
+        latin = _REV.get(core) or _itrans_word(core)
+        out.append(latin.capitalize() if latin else core)
+    return " ".join(out)

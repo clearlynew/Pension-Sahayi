@@ -219,11 +219,16 @@ def test_mustering_doorstep_document_check():
     c.say("doorstep delivery ended")
     c.say("അറിയില്ല"); c.say("yes")
     c.say("അല്ല"); c.say("yes")                                       # not bedridden
-    assert len(c.view["ui"]["checklist"]) == 4
+    assert c.stage == "guide_steps" and "checklist" not in c.view["ui"] and "Step 1 of 4" in c.view["reply"]["en"]   # guided, one step at a time
     assert any(r["text_en"].startswith("Time for the bank visit") for r in c.snap["reminders"])
+    for _ in range(4):
+        c.say(None, action="answer", value="yes")
+    assert c.stage == "idle"
     c.say("I need an income certificate deadline")
     c.say("income certificate"); c.say("yes")
     c.say("15 December 2026"); c.say("yes")
+    for _ in range(3):
+        c.say(None, action="answer", value="yes")
     rem = [r for r in c.snap["reminders"] if "income" in r["text_en"].lower() or "Only" in r["text_en"]]
     assert len(rem) == 2
     c.say("has my pension come?")

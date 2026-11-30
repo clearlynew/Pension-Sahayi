@@ -23,8 +23,8 @@ services:
       SARVAM_MODEL: ${SARVAM_MODEL:-bulbul:v3}
       SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v3}
       SARVAM_STT_MODE: ${SARVAM_STT_MODE:-codemix}
-      SARVAM_STT_EN_LANG: ${SARVAM_STT_EN_LANG:-unknown}
-      SARVAM_STT_EN_MODE: ${SARVAM_STT_EN_MODE:-translit}
+      SARVAM_STT_EN_LANG: ${SARVAM_STT_EN_LANG:-en-IN}
+      SARVAM_STT_EN_MODE: ${SARVAM_STT_EN_MODE:-transcribe}
       WISPR_TOKEN_URL: ${WISPR_TOKEN_URL:-https://platform-api.wisprflow.ai/api/v1/dash/generate_access_token}
       WISPR_WS_URL: ${WISPR_WS_URL:-wss://platform-api.wisprflow.ai/api/v1/dash/client_ws}
       APPEAL_MAX_LEVEL: ${APPEAL_MAX_LEVEL:-3}

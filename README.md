@@ -86,7 +86,7 @@ the full history and the three letters, and try **⚙ Settings → Demo tools �
 
 From **Start fresh** tap the cards (or speak):
 - **Mustering is due.** If you can reach an Akshaya centre, it explains the fingerprint mustering, the usual fee and the 2026 drive dates. If you cannot (health problems), it writes a request to the Secretary to verify eligibility and arrange mustering at home through Akshaya, then tells you to book it.
-- **Home delivery ended.** It explains the 27 July 2026 order (pension now goes to the Aadhaar-linked bank account; only completely bedridden people are exempt) and asks whether the account is linked and whether the person is bedridden. Bedridden: ask the pension section. Not linked: the bank-visit checklist and a reminder.
+- **Home delivery ended.** It explains the 27 July 2026 order (pension now goes to the Aadhaar-linked bank account; only completely bedridden people are exempt) and asks whether the account is linked and whether the person is bedridden. Bedridden: ask the pension section. Not linked: the bank-visit steps, walked through one at a time, and a reminder.
 - **A document is due.** Reminders 14 and 3 days before the deadline. For the income certificate it gives the real steps (Village Office, Akshaya centre, then check on the portal) and says what to do if the pension has already stopped.
 - **Has my pension come?** The five portal steps (Pension Thirachil, Aadhaar number and code), then what to do if it is not paid.
 - **My pension stopped** starts by saying that stoppages are often statewide funding delays, and a name mismatch comes with how it is really fixed (Aadhaar first, then the bank; for fisheries, in person at the Fisheries office).
@@ -104,7 +104,9 @@ From **Start fresh** tap the cards (or speak):
 
 ### 7. Someone who cannot read Malayalam, or reads little
 
-- **English mode** (⚙ or the language button): the interface, the voice and the letter explanation switch to English, and the microphone listens for English (Malayalam spoken there is written in Latin letters, which the word rules read).
+- **Letters stay available.** Saying "No, don't send" keeps the letter as a draft (a *Review draft* button on its case card, and *Discard draft* if you do not want it). Every letter of a case, sent or draft, can be read again from the case card or the Letters list on the Cases page, with read-aloud, print and WhatsApp.
+- **Step-by-step guides.** Filing a grievance on K-SMART is walked through one step at a time, asking "Done?" after each, like the status check, not a tick list. The chatbot also reads out the options on the screen.
+- **English mode** (⚙ or the language button): the interface, the voice and the letter explanation switch to English, and the microphone listens for English only. In Malayalam mode it listens for Malayalam (typed Malayalam in English letters is also understood). **Names are always kept in English letters**, even when said in Malayalam, and appear that way in both versions of every letter.
 - **Every letter has an English version** next to the Malayalam original (the letter itself must stay Malayalam because it goes to a Kerala
   office). Each version is entirely in its own language, except names. It is read aloud in English mode.
 - **Reading aloud:** the line being read lights up; **Read again** and **Read slowly** are on the letter card.
@@ -199,7 +201,7 @@ ID shows up at once (it only answers from your own machine or network).
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q          # 176 tests, no keys or network needed
+pytest -q          # 186 tests, no keys or network needed
 ```
 
 About 6,100 lines of Python in `backend/`, 1,500 lines of front end in `static/`, and 2,100 lines of tests. The tests drive whole journeys through the

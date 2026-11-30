@@ -182,3 +182,24 @@ def test_slow_reading_is_slower_and_the_letter_has_a_line_by_line_reading_plan()
     assert len(L["read"]["ml"]["lines"]) == len(L["body"].split("\n")) and len(L["read"]["en"]["lines"]) == len(L["body_en"].split("\n"))
     assert L["read"]["en"]["outro"].endswith("'no'.") and "Malayalam" in L["read"]["en"]["intro"]
     assert not any("KSMART" in x for x in L["read"]["en"]["lines"])        # reference numbers are spelled out for the voice
+
+
+def test_english_mode_listens_for_english_only(monkeypatch):
+    """English mode asks Sarvam for plain English (en-IN, transcribe), never auto-detect or Latin-letter Malayalam."""
+    seen = []
+
+    class FakeSTT:
+        def transcribe(self, **kw):
+            seen.append(kw)
+            return type("R", (), {"transcript": "hello"})()
+
+    class FakeClient:
+        speech_to_text = FakeSTT()
+
+    monkeypatch.setattr(speech, "_client", lambda: FakeClient())
+    monkeypatch.delenv("SARVAM_STT_EN_LANG", raising=False)
+    monkeypatch.delenv("SARVAM_STT_EN_MODE", raising=False)
+    assert speech.stt(b"x", lang="en") == "hello"
+    assert seen[0]["language_code"] == "en-IN" and seen[0]["mode"] == "transcribe"
+    speech.stt(b"x", lang="ml")
+    assert seen[1]["language_code"] == "ml-IN"

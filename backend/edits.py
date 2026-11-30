@@ -29,6 +29,28 @@ _EN_SIGN = re.compile(r"(?:\bsign(?:ed|ature)?\b|name (?:at|in) the end|name at 
                       r"\b(?:make|change|set)\s+(?:the\s+)?(?:signature|signed name|name (?:at|in) the end|name at the bottom)\s+(?P<y2>.+)$", re.I | re.S)
 
 
+# "പേര് മേരി ജോസഫ് ആക്കൂ", "പേര് മാറ്റണം, മേരി ജോസഫ്", "മേരിയുടെ പേര് മേരി ജോസഫ് എന്ന് മാറ്റണം"; typed: "peru Mary Josef aakku": says WHAT the name should be, not what it was
+_NAME_WORD = r"(?:പേരിനെ|പേരിൽ|പേര്|പേരു|പേരും)"
+_CLOSE = r"(?:എന്നാക്കണം|എന്നാക്കൂ|എന്നാക്കി|എന്ന് മാറ്റണം|എന്ന് മാറ്റൂ|എന്ന് മാറ്റുക|എന്ന് ആക്കൂ|എന്ന് ആക്കണം|എന്ന് എഴുതൂ|എന്ന് എഴുതണം|എന്ന് വേണം|എന്ന്|ആക്കൂ|ആക്കു|ആക്കണം|ആക്കുക|ആക്കി|ആക്കിയാൽ മതി|ആക്കിക്കോ|ആക്കിക്കോളൂ|ആയിരിക്കണം|ആകണം|ആണ്|മതി)"
+_ML_NAME_AFTER = re.compile(r"^(?:ഇനി\s+|പക്ഷേ\s+|അപ്പോൾ\s+)?(?:\S+(?:യുടെ|ന്റെ|ടെ)\s+|എന്റെ\s+)?" + _NAME_WORD + r"\s*(?:മാറ്റണം|മാറ്റൂ|മാറ്റുക|മാറ്റി)?\s*[,:]?\s*(?P<y>.+?)\s*" + _CLOSE + r"(?:\s*(?:മാറ്റൂ|മാറ്റണം|മാറ്റുക|ആക്കൂ|ആക്കണം|എഴുതൂ|എഴുതണം))?\s*[.!]?$", re.S)
+_ML_NAME_VERB = re.compile(r"^(?:\S+(?:യുടെ|ന്റെ|ടെ)\s+|എന്റെ\s+)?" + _NAME_WORD + r"\s*(?:മാറ്റണം|മാറ്റൂ|മാറ്റുക|മാറ്റി)\s*[,:]?\s*(?P<y>.+?)\s*[.!]?$", re.S)
+_MG_NAME = re.compile(r"^(?:ini\s+|ente\s+|pensionerude\s+)*(?:peru|per|name)\s+(?:maattanam|maattu|maatti)?\s*(?P<y>.+?)\s+(?:ennu|ennaakku|enn|aakku|aakkanam|aakkoo|akku|aanu|maattu|maattanam|vendam)(?:\s+(?:maattu|maattanam|aakku|aakkanam|ezhuthu))?\s*[.!]?$", re.I | re.S)
+_MG_NAME_VERB = re.compile(r"^(?:ente\s+|pensionerude\s+)?(?:peru|per)\s+(?:maattanam|maattu|maatti)\s*[,:]?\s*(?P<y>.+?)\s*[.!]?$", re.I | re.S)
+
+
+def _name_request(t: str, at_end_said: bool) -> dict | None:
+    t = _END.sub(" ", t)
+    t = re.sub(r"\s+", " ", t).strip(" ,;")
+    for rx in (_ML_NAME_AFTER, _ML_NAME_VERB, _MG_NAME, _MG_NAME_VERB):
+        m = rx.search(t)
+        if m:
+            y = _clean(m.group("y")).strip(_QUOTES)
+            y = re.sub(r"\s+(?:എന്ന്|ennu)$", "", y, flags=re.I).strip(_QUOTES)
+            if y and 0 < len(y.split()) <= 5 and not re.search(_NAME_WORD, y):
+                return {"x": "", "y": y, "at_end": True}
+    return None
+
+
 _VERBS = ("change", "replace", "correct", "edit", "update", "make", "fix", "instead", "signature")
 
 
@@ -191,6 +213,9 @@ def parse(text: str, known: list[str] | None = None) -> dict | None:
         y = re.sub(r"\s+(?:at the end|please|pls|thanks)$", "", y, flags=re.I).strip(_QUOTES)
         if y and len(y.split()) <= 6:
             return {"x": "", "y": y, "at_end": True}
+    nm = _name_request(t, at_end_said)
+    if nm:
+        return nm
     nat = _natural(t)
     if nat:
         nat["loose"] = True                      # a spoken guess: if X is not found in the letter it is treated as a note, not an error

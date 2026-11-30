@@ -48,7 +48,20 @@ def test_mustering_at_the_centre_gives_the_usual_fee_and_the_2026_drive():
     c = Chat(); onboard(c)
     c.say("മസ്റ്ററിംഗ് വേണം"); c.say("അതെ"); c.say("yes")
     en = c.view["reply"]["en"]
-    assert "₹30" in en and "fingerprint" in en and "thirty-first of October" in en and "ended" in en      # the test clock is after the drive
+    assert "₹30" in en and "thirty-first of October" in en and "ended" in en      # the test clock is after the drive
+    assert c.stage == "guide_steps" and "Step 1 of 3" in en                          # then the steps, one at a time
+    c.say(None, action="answer", value="yes"); c.say(None, action="answer", value="yes")
+    assert "fingerprint" in c.view["reply"]["en"] and "₹30" in c.view["reply"]["en"]
+    c.say(None, action="answer", value="yes")
+    assert c.stage == "idle" and "check back" in c.view["reply"]["en"]
+
+
+def test_typing_a_new_problem_in_the_middle_of_a_guide_starts_that_problem():
+    c = Chat(); onboard(c)
+    c.say("doorstep delivery ended"); c.say("അറിയില്ല"); c.say("yes"); c.say("no"); c.say("yes")
+    assert c.stage == "guide_steps"
+    c.say("my pension stopped")
+    assert c.stage != "guide_steps" and "not clear" not in c.view["reply"]["en"]
 
 
 def test_doorstep_delivery_explains_the_order_and_the_bedridden_exemption():
@@ -70,8 +83,12 @@ def test_the_income_certificate_comes_with_the_steps_to_do_it():
         c.say("yes")
     c.say("15 December 2026"); c.say("yes")
     en = c.view["reply"]["en"]
-    assert "Village Office" in en and "Akshaya" in en and "Pension Thirachil" in en and "31 December 2019" in en and "arrears" in en
-    assert len(c.view["ui"]["checklist"]) == 3
+    assert "Village Office" in en and "31 December 2019" in en and "arrears" in en
+    assert c.stage == "guide_steps" and "Step 1 of 3" in c.view["reply"]["en"] and "checklist" not in c.view["ui"]
+    c.say(None, action="answer", value="yes"); assert "Akshaya" in c.view["reply"]["en"]
+    c.say(None, action="answer", value="yes"); assert "Pension Thirachil" in c.view["reply"]["en"]
+    c.say(None, action="answer", value="yes")
+    assert c.stage == "idle" and "Well done" in c.view["reply"]["en"]
 
 
 def test_the_status_check_has_the_five_portal_steps():

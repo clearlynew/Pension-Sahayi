@@ -36,7 +36,6 @@ const I = {
   read_again: ["വീണ്ടും വായിക്കൂ", "Read again"], read_slow: ["പതുക്കെ വായിക്കൂ", "Read slowly"],
   sit_h: ["അല്ലെങ്കിൽ എന്താണ് സംഭവിച്ചതെന്ന് തൊട്ട് കാണിക്കൂ:", "Or just tap what happened:"],
   appeal_hint: ["അപ്പീൽ കൂടുതൽ ശക്തമായ നടപടിയാണ്. സാധാരണ ആദ്യം ഓഫീസിനെ ഓർമ്മിപ്പിച്ച് നോക്കാം.", "An appeal is the stronger step. Usually try a reminder to the office first."],
-  check_h: ["ഓരോന്നും തയ്യാറാക്കുമ്പോൾ ടിക്ക് ചെയ്യൂ. ഇത് നിങ്ങളുടെ ഓർമ്മയ്ക്ക് മാത്രമാണ്; ഒന്നും അയയ്ക്കില്ല.", "Tick each one as you get it ready. This is only a reminder for you; nothing is sent."],
   case_id: ["കേസ് ഐഡി (ഈ ആപ്പിൽ മാത്രം, സർക്കാർ റഫറൻസ് അല്ല)", "Case ID (this app only, not a government reference)"],
   not_connected: ["ഈ ആപ്പ് കേരള സർക്കാരിന്റെ ഒരു സംവിധാനവുമായും ബന്ധിപ്പിച്ചിട്ടില്ല.", "This app is not connected to any Kerala Government system."],
   or_demo: ["അല്ലെങ്കിൽ ഒരു ഡെമോ പരീക്ഷിക്കൂ (ലോഗിൻ വേണ്ട)", "Or try a demo (no sign-in)"], back_home: ["ആദ്യ പേജിലേക്ക്", "Home"],
@@ -82,6 +81,10 @@ const I = {
   no_audio: ["ശബ്ദം ലഭ്യമല്ല - എഴുത്ത് വായിക്കൂ", "Audio unavailable - please read the text"],
   type_now: ["ശബ്ദം പ്രവർത്തിക്കുന്നില്ല. ടൈപ്പ് ചെയ്യൂ.", "Speech is not working. Please type."],
   try_demo: ["ഡെമോ പരീക്ഷിക്കൂ", "Try the demo"],
+  letters_h: ["കത്തുകൾ", "Letters"], view_btn: ["കാണൂ", "View"], ls_sent: ["അയച്ചു", "Sent"], ls_draft: ["ഡ്രാഫ്റ്റ്", "Draft"],
+  lk_initial: ["ആദ്യ കത്ത്", "First letter"], lk_followup: ["ഓർമ്മപ്പെടുത്തൽ കത്ത്", "Follow-up letter"], lk_appeal: ["അപ്പീൽ", "Appeal"],
+  no_letters: ["ഇതുവരെ കത്തുകളില്ല.", "No letters yet."], signed_as: ["ലോഗിൻ ചെയ്തത്", "Signed in as"], demo_acct: ["ഡെമോ അക്കൗണ്ട്", "Demo account"],
+  options_are: ["ഓപ്ഷനുകൾ:", "Your options are:"], or_more: ["ഇതൊന്നുമല്ലെങ്കിൽ കൂടുതൽ കാണാം.", "Or tap more to see others."],
   confirm_del: ["എല്ലാ വിവരങ്ങളും മായ്ക്കണോ?", "Erase all your data?"], restart: ["വീണ്ടും തുടങ്ങാം", "Start again"],
 };
 const STATUS = { Drafted: ["ഡ്രാഫ്റ്റ്", "Drafted"], Submitted: ["സമർപ്പിച്ചു", "Submitted"], Waiting: ["കാത്തിരിക്കുന്നു", "Waiting"],
@@ -136,6 +139,7 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
                 set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 
 try { if (localStorage.getItem("token")) document.getElementById("splash").hidden = true; } catch {}      // someone already signed in goes straight to the app, with no flash of the home page
+let account = store.get("acct") || "";                      // who is signed in: the last three digits of the number, or "demo"
 let lang = store.get("lang") || "ml", sid = store.get("sid"), token = store.get("token"), view = null, snap = {}, busy = false;
 const t = (k) => I[k][lang === "ml" ? 0 : 1];
 const L = (o) => (o && (o[lang] ?? o.ml)) || "";
@@ -232,6 +236,8 @@ function applyStatic() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i]").forEach(n => n.textContent = t(n.dataset.i));
   document.querySelectorAll("[data-ph]").forEach(n => n.placeholder = t(n.dataset.ph));
+  document.querySelectorAll(".x-btn").forEach(b => b.setAttribute("aria-label", t("close")));
+  showAccount();
   document.querySelectorAll(".js-lang").forEach(b => b.textContent = lang === "ml" ? "EN" : "മല");
   document.querySelectorAll(".seg2 button[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeChoice === themeChoice));
@@ -274,6 +280,7 @@ document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => {
 $("#profileBtn").onclick = () => { $("#settings").hidden = false; narrate({ ml: "ഇത് ക്രമീകരണങ്ങൾ. ശബ്ദം, രൂപം, ഭാഷ, ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ ഇവിടെ ഉണ്ട്.", en: "These are the settings: voice, look, language, log out, delete my data and the demo tools." }); };
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#settings").hidden && $("#dialog").hidden) $("#settingsClose").click(); });
 $("#settingsClose").onclick = () => { $("#settings").hidden = true; stopPlayback(); };
+$("#settings").addEventListener("click", e => { if (e.target === $("#settings")) $("#settingsClose").click(); });      // a tap on the dimmed area outside the card closes it
 /* the sun button flips between light and dark (from "auto" it flips away from whatever the device is showing); the full Auto / Light / Dark choice is in Settings */
 document.querySelectorAll(".js-theme").forEach(b => b.onclick = () => {
   const dark = themeChoice === "dark" || (themeChoice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
@@ -404,7 +411,7 @@ function letterBlocks(L, id = "letterBody", head = false) {
   const official = head ? el("div", { class: "sheet" }, el("div", { class: "sheet-head" },
     el("span", {}, ic("mail", 18), t("letter_h") + " · " + t("sim")), levelPill(L)), paper) : paper;
   if (!L.body_en) return [official];
-  const meaning = el("details", { class: "letter-en", open: lang === "en" },
+  const meaning = el("details", { class: "letter-en", open: lang === "en" || innerWidth >= 1100 },
     el("summary", {}, el("b", {}, t("letter_meaning"))), el("div", { class: "letter", "data-blk": "en" }, ...letterLines(L.body_en)));
   return lang === "en" ? [meaning, el("div", { class: "note" }, t("letter_official")), official] : [official, meaning];
 }
@@ -509,12 +516,8 @@ function renderUI() {
         el("button", { class: "chipbtn", type: "button", onclick: () => printLetter(u.letter) }, ic("printer", 20), t("print_btn")),
         el("button", { class: "chipbtn", type: "button", onclick: () => whatsappLetter(u.letter) }, ic("whatsapp", 20), t("wa_btn"))));
   }
-  if (u.checklist) box.append(el("div", { class: "opts-h" }, t("check_h")), el("div", { class: "check" }, u.checklist.map((i, n) => {
-    const key = "chat:chk:" + sid + ":" + n;                       // the ticks are only a reminder for the person; they are kept on this device and sent nowhere
-    return el("label", {}, el("input", { type: "checkbox", checked: store.get(key) === "1", onchange: e => store.set(key, e.target.checked ? "1" : "0") }), L(i));
-  })));
   if (u.kind !== "letter" && ["ask", "confirm", "letter_offer", "same_person", "letter_review", "letter_change", "classify_confirm", "cards",
-       "case_pick", "case_confirm", "check_steps", "next_steps"].includes(view.stage)) box.append(backBtn());
+       "case_pick", "case_confirm", "check_steps", "next_steps", "guide_steps"].includes(view.stage)) box.append(backBtn());
   if (view.reference) box.append(refCard(view.reference));
 }
 /* A pick-list: five at a time. "None of these" shows the next five; the last page ends with "Other". For the local body it first
@@ -548,9 +551,36 @@ function openEdit(c, onsave) {
 }
 function openType() { $("#typeInput").focus({ preventScroll: true }); }
 $("#typeForm").onsubmit = (e) => { e.preventDefault(); const v = $("#typeInput").value.trim(); if (!v) return; $("#typeInput").value = ""; $("#heard").textContent = ""; turn({ text: v }); };
-$("#replayBtn").onclick = () => { const last = [...chatLog].reverse().find(m => m.role !== "user"); if (view?.ui?.kind === "letter") readLetter(view, { force: true }); else if (last) speak(spoken(last), { force: true }); };
+$("#replayBtn").onclick = () => { const last = [...chatLog].reverse().find(m => m.role !== "user"); if (view?.ui?.kind === "letter") readLetter(view, { force: true }); else if (last) speak(withOptions(spoken(last), view), { force: true }); };
 
 /* ------------------------------------------------------------ cases / reminders / demo controls */
+/* Every letter of a case (sent or draft) can be read again: a row with its kind, date and state, and a viewer with the Malayalam letter, its English meaning,
+   read-aloud, print and WhatsApp. A draft also gets "Review draft". */
+const letterKind = (l) => l.kind === "appeal" ? (l.route === "rejection" ? (lang === "ml" ? "കളക്ടർക്ക് അപ്പീൽ" : "Collector appeal") : (l.level ? stepName(l.level) : t("lk_appeal"))) : t(l.kind === "followup" ? "lk_followup" : "lk_initial");
+function letterRow(l, caseTitle) {
+  const sent = l.status === "sent";
+  return el("div", { class: "lrow" }, ic("mail", 22),
+    el("div", { class: "lrow-t" }, el("b", {}, letterKind(l)), el("small", {}, (caseTitle ? caseTitle + " · " : "") + (l.date ? shortDate(l.date) : ""))),
+    el("span", { class: "status " + (sent ? "st-Submitted" : "st-Waiting") }, t(sent ? "ls_sent" : "ls_draft")),
+    el("button", { class: "btn", type: "button", onclick: () => openLetterSheet(l, caseTitle) }, t("view_btn")));
+}
+function openLetterSheet(l, caseTitle) {
+  const sent = l.status === "sent";
+  $("#letterSheetTitle").textContent = letterKind(l);
+  $("#letterSheetBody").replaceChildren(
+    ...(caseTitle ? [el("div", { class: "note" }, caseTitle + (l.reference ? " · " + refLabel(l.reference) + ": " + l.reference : ""))] : []),
+    ...letterBlocks(l, "sheetLetter", true),
+    el("div", { class: "tools-row" },
+      el("button", { class: "chipbtn", type: "button", onclick: () => speak(lang === "en" && l.body_en ? l.body_en : l.body, { force: true }) }, ic("speaker", 20), t("read_again")),
+      el("button", { class: "chipbtn", type: "button", onclick: () => printLetter(l) }, ic("printer", 20), t("print_btn")),
+      el("button", { class: "chipbtn", type: "button", onclick: () => whatsappLetter(l) }, ic("whatsapp", 20), t("wa_btn"))),
+    ...(sent ? [] : [el("button", { class: "btn primary xl", type: "button", onclick: () => { closeLetterSheet(); showTab("talk"); turn({ action: "open_letter", letter_id: l.id }, { label: t("view_btn") + ": " + letterKind(l) }); } }, ic("doc", 22), (lang === "ml" ? "ഡ്രാഫ്റ്റ് നോക്കൂ" : "Review draft"))]));
+  $("#letterSheet").hidden = false; $("#letterSheetBody").scrollTop = 0;
+}
+function closeLetterSheet() { $("#letterSheet").hidden = true; stopPlayback(); }
+$("#letterSheetClose").onclick = closeLetterSheet;
+$("#letterSheet").addEventListener("click", e => { if (e.target === $("#letterSheet")) closeLetterSheet(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("#letterSheet").hidden && $("#dialog").hidden) closeLetterSheet(); });
 const STEPS = [["Drafted", "st_started"], ["Submitted", "st_sent"], ["Waiting", "st_wait"], ["Escalated", "st_esc"], ["Resolved", "st_done"]];
 function progress(c) {
   const at = STEPS.findIndex(x => x[0] === c.status);
@@ -572,7 +602,7 @@ function renderCases() {
         if (a.confirm && !(await ask({ icon: "help", title: t("sure_h"), body: label + "?", ok: t("ok"), cancel: t("cancel_btn") }))) return;
         showTab("talk"); turn(a.do, { label });
       };
-      const icon = ({ review: "doc", appeal: "scale", followup: "send", replied: "chat", done: "check", next_steps: "compass" })[a.key] || (a.key.startsWith("done_") ? "check" : "");
+      const icon = ({ review: "doc", write: "doc", discard: "warn", appeal: "scale", followup: "send", replied: "chat", done: "check", next_steps: "compass" })[a.key] || (a.key.startsWith("done_") ? "check" : "");
       return el("button", { class: "btn" + (a.primary || a.key === "review" ? " primary" : ""), onclick: go }, icon ? ic(icon, 22) : "", label);
     });
     list.append(el("div", { class: "card case" },
@@ -583,20 +613,27 @@ function renderCases() {
       c.reference ? el("div", { class: "refline" }, el("span", { class: "tag" }, t("sim")), refLabel(c.reference) + ": " + c.reference) : "",
       el("ul", { class: "timeline" }, c.events.map(e => el("li", {}, `${shortDate(e.date)}: ${lang === "ml" ? e.note_ml : e.note_en}`))),
       el("div", { class: "case-acts" }, acts),
+      (c.letters || []).length ? el("details", { class: "case-letters" }, el("summary", {}, ic("mail", 20), `${t("letters_h")} (${c.letters.length})`),
+        ...c.letters.slice().reverse().map(l => letterRow(l))) : "",
       (c.actions || []).some(a => a.key === "appeal") ? el("div", { class: "note" }, t("appeal_hint")) : ""));
   });
+  const ll = $("#allLetters"); ll.replaceChildren();
+  const all = cs.flatMap(c => (c.letters || []).map(l => ({ l, title: lang === "ml" ? c.title_ml : c.title_en })));
+  all.sort((a, b) => (b.l.date?.iso || "").localeCompare(a.l.date?.iso || "") || b.l.id - a.l.id);
+  if (!all.length) ll.append(el("p", { class: "note" }, t("no_letters")));
+  all.forEach(x => ll.append(el("div", { class: "card" }, letterRow(x.l, x.title))));
   const rl = $("#remList"); rl.replaceChildren();
   const rems = snap.reminders || [];
   if (!rems.length) rl.append(el("p", { class: "note" }, t("no_rem")));
   rems.forEach(r => rl.append(el("div", { class: "card rem" }, el("span", { class: "pen" }, ic(r.fired ? "check" : "bell", 22)),
     el("div", {}, el("b", {}, shortDate(r.date)), lang === "ml" ? r.text_ml : r.text_en))));
-  if (snap.today) $("#simDate").textContent = L(snap.today) + ` (+${snap.day})`;
+  if (snap.today) $("#simDate").textContent = shortDate(snap.today) + ` (+${snap.day})`;
   document.querySelectorAll("input[name=mode]").forEach(r => r.checked = r.value === (snap.mode || "direct"));
 }
 document.querySelectorAll("input[name=mode]").forEach(r => r.onchange = async () => { if (r.checked) { await api("/api/settings", { session_id: sid, submit_mode: r.value }); snap.mode = r.value; } });
 async function fastForward(days) {
   const r = await api("/api/fastforward", { session_id: sid, days }); takeResponse(r); $("#settings").hidden = true;
-  toast((lang === "ml" ? "+" + days + " ദിവസം" : "+" + days + " days") + " · " + L(snap.today));
+  toast((lang === "ml" ? "+" + days + " ദിവസം" : "+" + days + " days") + " · " + shortDate(snap.today));
   if (r.view) { showTab("talk"); addApp(view); render(); speakView(view); }
   else if (view) { view = { ...view, day: snap.day }; }
 }
@@ -685,8 +722,23 @@ async function readLetter(v, { force = false, slow = false } = {}) {
   }
   finish();
 }
+/* What the chatbot says after its question: the choices on the screen, so a person who cannot read them can still pick. */
+function optionsSpoken(v) {
+  const u = v?.ui || {}; let items = [], more = false;
+  if (u.kind === "ask") {
+    if (u.choices) items = u.choices.map(L);
+    else if (u.options) { items = u.options.items.map(L); more = !!u.options.more; }
+    (u.buttons || []).forEach(b => items.push(L(b)));
+  } else if (u.kind === "cards") items = u.cards.map(L);
+  else if (u.kind === "buttons") items = (u.buttons || []).map(L);
+  else if (u.kind === "yesno" && (u.yes || u.no)) items = [u.yes ? L(u.yes) : t("yes"), u.no ? L(u.no) : t("no")];
+  else if (v.stage === "idle" && u.kind === "idle" && !u.checklist) items = SITUATIONS.map(x => lang === "ml" ? x[2] : x[3]);
+  if (!items.length) return "";
+  return " " + t("options_are") + " " + items.join(". ") + "." + (more ? " " + t("or_more") : "");
+}
+const withOptions = (text, v) => text + optionsSpoken(v);
 /* One place that speaks a view: a letter is read line by line with highlighting, anything else as one piece. */
-const speakView = (v, o) => (v?.ui?.kind === "letter" && v.ui.letter?.read && !v.short) ? readLetter(v, o) : speak(spoken(v.reply), o);
+const speakView = (v, o) => (v?.ui?.kind === "letter" && v.ui.letter?.read && !v.short) ? readLetter(v, o) : speak(withOptions(spoken(v.reply), v), o);
 async function speak(text, { force = false } = {}) {
   if (!narrationOn && !force) return;
   stopPlayback();
@@ -786,7 +838,7 @@ function silenceTick() {
 function startWebSpeech() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return false;
-  sr = new SR(); sr.lang = "ml-IN"; sr.interimResults = true; sr.continuous = true;
+  sr = new SR(); sr.lang = lang === "en" ? "en-IN" : "ml-IN"; sr.interimResults = true; sr.continuous = true;
   sr.text = ""; sr.onresult = (e) => { let s = ""; for (const r of e.results) s += r[0].transcript + " "; sr.text = s.trim(); lastVoice = Date.now(); peak = Math.max(peak, 0.05); if (phase === "asked") { phase = "listening"; askedAt = 0; } $("#heard").textContent = t("heard") + ": " + sr.text; };
   sr.onerror = (e) => { if (["not-allowed", "service-not-allowed", "network", "audio-capture"].includes(e.error)) { sr.failed = e.error; micWhy = e.error; if (micState === "listening") finishListening("error"); } };
   sr.onend = () => { if (micState === "listening" && !sr.stopping) { try { sr.start(); } catch {} } };
@@ -819,6 +871,11 @@ function normalizePhone(raw) {
   if (d.length === 12 && d.startsWith("91")) d = d.slice(2); else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
   return /^[6-9]\d{9}$/.test(d) ? d : null;
 }
+function showAccount() {
+  const n = $("#acctWho"); if (!n) return;
+  n.textContent = account ? (account === "demo" ? t("demo_acct") : `${t("signed_as")} ••• ${account}`) : "";
+}
+function setAccount(a) { account = a || ""; store.set("acct", account); showAccount(); }
 function renderLoginText() { if (curNarr) $("#loginText").textContent = L(curNarr); }
 function loginSay(n) { curNarr = n; renderLoginText(); return narrate(n); }
 function showErr(n) { $("#loginErr").textContent = L(n); narrate(n); }
@@ -852,7 +909,7 @@ async function verifyCode() {
   const code = cbox.value.replace(/\D/g, ""); if (code.length !== 6) return showErr(N.badCode);
   try {
     const r = await api("/api/auth/verify", { phone, code });
-    wipePerson(); token = r.token; store.set("token", token); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; chatLog = [];
+    wipePerson(); setAccount(r.last3); token = r.token; store.set("token", token); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; chatLog = [];
     cbox.value = ""; pbox.value = ""; enterApp(true);
   } catch (e) {
     const er = e.body && e.body.error;
@@ -870,7 +927,7 @@ document.querySelectorAll(".js-listen-splash").forEach(b => b.onclick = listenNa
    and voice are the device's own preferences and stay. */
 function wipePerson() {
   try { Object.keys(localStorage).filter(k => k.startsWith("chat:")).forEach(k => localStorage.removeItem(k)); } catch {}
-  store.del("sid"); store.del("token");
+  store.del("sid"); store.del("token"); setAccount("");
   chatLog = []; lastN = -1; view = null; snap = {}; demoText = null;
   [pbox, cbox].forEach(b => { if (b) b.value = ""; }); phone = "";
 }
@@ -899,7 +956,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("#demoSheet").hi
 document.querySelectorAll("[data-who]").forEach(b => b.onclick = async () => {
   try {
     const r = await api("/api/auth/demo", { who: b.dataset.who });
-    wipePerson(); token = r.token; store.set("token", token); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; chatLog = []; demoText = null;
+    wipePerson(); setAccount("demo"); token = r.token; store.set("token", token); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; chatLog = []; demoText = null;
     enterApp("demo:" + b.dataset.who);
   } catch { toast(t("type_now")); }
 });
@@ -910,13 +967,13 @@ async function enterApp(fresh) {
   applyStatic(); render(); renderCases(); renderFamily();
   const last = [...chatLog].reverse().find(m => m.role !== "user");
   await narrate(String(fresh).startsWith("demo") ? (N.demoWho[String(fresh).split(":")[1]] || N.demoWho.fresh) : fresh ? N.welcome : N.welcomeBack);
-  if (view?.ui?.kind === "letter") speakView(view); else speak(last ? spoken(last) : spoken(view.reply));
+  if (view?.ui?.kind === "letter") speakView(view); else speak(withOptions(last ? spoken(last) : spoken(view.reply), view));
 }
 
 async function boot() {
   applySize(); applyStatic(); showTab("talk");
   if (token) {
-    try { const r = await api("/api/auth/me", null, "GET"); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; }
+    try { const r = await api("/api/auth/me", null, "GET"); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; if (r.last3) setAccount(r.last3); }
     catch { token = null; store.del("token"); }
   }
   applyStatic();

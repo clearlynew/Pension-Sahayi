@@ -25,14 +25,56 @@ def test_next_steps_is_always_on_a_chased_case_and_lists_what_applies():
     assert buttons(c)[0] == "appeal"                                    # the formal appeal is listed once its time has come
 
 
-def test_the_grievance_answer_gives_the_ksmart_steps_and_the_cm_system():
+def test_the_grievance_walks_through_the_ksmart_steps_one_at_a_time_then_gives_the_cm_system():
     c, cid = sent_complaint()
     c.say(None, action="next_steps", case_id=cid)
     c.say(None, action="pick", value="grievance")
+    assert c.stage == "guide_steps" and "checklist" not in c.view["ui"]           # instructions and "Done?", not a tick list
+    assert "Step 1 of 9" in c.view["reply"]["en"] and "Applying for other Person" in c.view["reply"]["en"]
+    assert c.view["ui"]["kind"] == "yesno" and c.view["ui"]["yes"]["en"] == "Done"
+    c.say(None, action="answer", value="yes")
+    assert "Step 2 of 9" in c.view["reply"]["en"] and "PGR & Complaints" in c.view["reply"]["en"]
+    c.say(None, action="back")                                                    # Back goes one step back
+    assert "Step 1 of 9" in c.view["reply"]["en"]
+    for _ in range(9):
+        c.say(None, action="answer", value="yes")
     en = c.view["reply"]["en"]
-    assert "Applying for other Person" in en and "Chief Minister" in en and "1076" in en and "15 days" in en and "docket" in en
-    steps = c.view["ui"]["checklist"]
-    assert len(steps) == 9 and "PGR & Complaints" in steps[1]["en"] and "Applying for other Person" in steps[4]["en"]
+    assert c.stage == "idle" and "Chief Minister" in en and "1076" in en and "15 days" in en and "docket" in en
+
+
+def test_a_step_that_cannot_be_done_ends_kindly_and_can_be_restarted_from_next_steps():
+    c, cid = sent_complaint()
+    c.say(None, action="next_steps", case_id=cid)
+    c.say(None, action="pick", value="grievance")
+    c.say(None, action="answer", value="no")
+    assert c.stage == "idle" and "Akshaya" in c.view["reply"]["en"]
+    c.say(None, action="next_steps", case_id=cid)
+    assert c.stage == "next_steps"
+
+
+def test_saying_no_to_a_draft_keeps_it_with_a_review_button_and_it_can_be_discarded():
+    c = Chat(); onboard(c)
+    finish_complaint(c)
+    c.say("no")                                                                   # "No, don't send": the draft stays
+    case = c.snap["cases"][0]
+    keys = [a["key"] for a in case["actions"]]
+    assert "review" in keys and "discard" in keys
+    assert [l["status"] for l in case["letters"]] == ["drafted"] and case["letters"][0]["body"]
+    c.say(None, action="open_letter", letter_id=case["letters"][0]["id"])         # and it opens again
+    assert c.stage == "letter_review" and c.view["ui"]["letter"]["body"]
+    c.say("no")
+    c.say(None, action="discard_letter", letter_id=c.snap["cases"][0]["letters"][0]["id"])
+    assert c.snap["cases"][0]["letters"] == []
+    keys = [a["key"] for a in c.snap["cases"][0]["actions"]]
+    assert "write" in keys                                                         # after discarding, a new letter can be written
+    c.say(None, action="start_letter", case_id=c.snap["cases"][0]["id"], kind="initial")
+    assert c.stage == "letter_review" and c.view["ui"]["letter"]["body"]
+
+
+def test_every_letter_of_a_case_is_in_the_snapshot_with_its_text_and_date():
+    c, cid = sent_complaint()
+    letter = c.snap["cases"][0]["letters"][0]
+    assert letter["status"] == "sent" and letter["body"] and letter["body_en"] and letter["date"]["en"] and letter["reference"].startswith("APP-LOCAL-")
 
 
 def test_legal_help_names_vayonanma_and_the_helpline_without_promising_eligibility():
@@ -71,3 +113,14 @@ def test_next_steps_after_the_last_formal_step_says_so():
     c.say(None, action="next_steps", case_id=cid)
     assert "Every step of the formal appeal chain has been used" in c.view["reply"]["en"] and "appeal" not in buttons(c)
     assert {"grievance", "rti", "legal"} <= set(buttons(c))
+
+
+def test_changing_the_name_by_voice_in_malayalam_works_and_the_name_stays_in_english_letters():
+    c = Chat(); onboard(c)
+    finish_complaint(c)
+    c.say(None, action="answer", value="change")
+    c.say("പേര് മേരി ജോസഫ് ആക്കൂ")                                                 # "make the name Mary Joseph", said in Malayalam
+    assert c.stage == "letter_review"
+    body = c.view["ui"]["letter"]["body"]
+    assert "Mary Joseph" in body and "മേരി ജോസഫ്" not in body and "പേര് മേരി" not in body
+    assert "Mary Joseph" in c.view["ui"]["letter"]["body_en"]

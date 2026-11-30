@@ -228,7 +228,8 @@ def clean_name(text: str) -> str | None:
             out.append(core)
     if not out or len(out) > 5 or any(w.strip(".") in _NOT_NAME for w in out):
         return None   # a remark or sentence, not a name
-    return " ".join(out)
+    from .translit_ml import to_latin_name
+    return to_latin_name(" ".join(out))          # names are always kept in English letters, even when said in Malayalam
 
 
 def parse_spelled(text: str) -> str | None:
@@ -529,7 +530,11 @@ def saved_chips(S: Sess) -> list[dict]:
         if v is None or k == "@greet":
             continue
         f = FIELDS[k]
-        out.append({"field": k, "label": {"ml": f.label[0], "en": f.label[1]}, "value": {"ml": v["ml"], "en": v["en"]},
+        shown = {"ml": v["ml"], "en": v["en"]}
+        if f.kind in ("dob", "deadline") and isinstance(v.get("v"), str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v["v"]):
+            d = date.fromisoformat(v["v"])           # a date is shown in numbers (the words are for speaking), like everywhere else on screen
+            shown = {"ml": str(d.year) if v.get("approx") else _short(d), "en": str(d.year) if v.get("approx") else _short(d)}
+        out.append({"field": k, "label": {"ml": f.label[0], "en": f.label[1]}, "value": shown,
                     "input": _input_type(f), "choices": _choices_ui(f) if f.kind == "choice" else None})
     return out
 
@@ -1037,7 +1042,7 @@ def run_interp(S: Sess, act: dict) -> dict | None:
 _RE_CANCEL = re.compile(r"start over|start again|cancel (this|everything|it all)|forget it|never ?mind|"
                         r"നിർത്തൂ|നിർത്ത്|ഒന്നും വേണ്ട|ആദ്യം മുതൽ|ഒഴിവാക്കൂ", re.I)
 CANCELLABLE = ("ask", "confirm", "letter_offer", "same_person", "letter_review", "letter_change", "classify_confirm", "cards",
-               "check_steps", "check_result", "check_to_case", "queue_offer", "proposal", "case_pick", "case_confirm")
+               "check_steps", "check_result", "check_to_case", "queue_offer", "proposal", "case_pick", "case_confirm", "guide_steps")
 
 
 def abandon(S: Sess) -> dict:
@@ -1437,8 +1442,7 @@ def on_letter_review(S: Sess, inp: dict) -> dict:
         return approve_letter(S)
     if yn == "change":
         return change_prompt(S)
-    if yn == "no":
-        db.update(S.c, "letters", S.ctx["letter_id"], status="cancelled")
+    if yn == "no":                         # not sent, but kept: it stays a draft, with a "Review draft" button on the case card
         return finish(S, ("ശരി, കത്ത് അയയ്ക്കുന്നില്ല. ഡ്രാഫ്റ്റ് സൂക്ഷിച്ചിട്ടുണ്ട്. അയയ്ക്കാൻ തോന്നുമ്പോൾ 'ആവശ്യങ്ങൾ' എന്ന പേജിൽ നിന്ന് തുറക്കാം.",
                           "Okay, I will not send it. The draft is kept; open it from the Cases page whenever you like."))
     return _unclear(S, inp.get("text", ""))
@@ -1739,10 +1743,13 @@ def act_mustering(S: Sess) -> dict:
           f"{S.prof('name')}'s Akshaya centre mustering slot request was submitted (simulated).")
     nml, nen = _w(S, d)
     dr = _mustering_drive(S)
-    return finish(S, (f"അക്ഷയ കേന്ദ്രത്തിൽ ആധാറും ഫോണുമായി പോയാൽ വിരലടയാളം കൊണ്ട് മസ്റ്ററിംഗ് ചെയ്യാം. സാധാരണ ഫീസ് ₹{tu.ml_number(fee)} ആണ്. {dr[0]} "
-                      f"ഏഴ് ദിവസം കഴിഞ്ഞ് {nml}-ന് ഞാൻ വീണ്ടും ചോദിക്കും.",
-                      f"Take your Aadhaar and phone to an Akshaya centre; mustering is done with your fingerprint. The usual fee is ₹{fee}. {dr[1]} "
-                      f"I will check back with you on {nen}."))
+    return finish_with_guide(
+        S, (f"മസ്റ്ററിംഗ് ചെയ്യാനുള്ള വഴി ഘട്ടം ഘട്ടമായി പറഞ്ഞുതരാം. സാധാരണ ഫീസ് ₹{tu.ml_number(fee)} ആണ്. {dr[0]}",
+            f"I will take you through mustering one step at a time. The usual fee is ₹{fee}. {dr[1]}"),
+        [{"ml": "ആധാർ കാർഡും ആധാറുമായി ബന്ധിപ്പിച്ച ഫോണും എടുത്തുവെക്കൂ.", "en": "Get your Aadhaar card and your Aadhaar-linked phone ready."},
+         {"ml": "അടുത്തുള്ള അക്ഷയ കേന്ദ്രത്തിൽ പോകൂ.", "en": "Go to the nearest Akshaya centre."},
+         {"ml": f"വിരലടയാളം കൊണ്ട് മസ്റ്ററിംഗ് ചെയ്യൂ, ഫീസ് ₹{tu.ml_number(fee)} നൽകൂ.", "en": f"Do the fingerprint mustering and pay the fee of ₹{fee}."}],
+        (f"നന്നായി! ഏഴ് ദിവസം കഴിഞ്ഞ് {nml}-ന് ഞാൻ വീണ്ടും ചോദിക്കും.", f"Well done! I will check back with you on {nen}."))
 
 
 def act_doorstep(S: Sess) -> dict:
@@ -1777,10 +1784,10 @@ def act_doorstep(S: Sess) -> dict:
           f"ഏഴ് ദിവസം കഴിഞ്ഞ് {nml}-ന് ഞാൻ ബാങ്കിൽ പോകാൻ ഓർമ്മിപ്പിക്കും.")
     en = (f"{why[1]} So the account must be linked to Aadhaar. You need four things: Aadhaar card, bank passbook, the bank-linked mobile phone, and a visit to the bank branch. "
           f"I will remind you to go on {nen}.")
-    v = finish(S, (ml, en))
-    v["ui"] = {"kind": "idle", "checklist": items}
-    S.ctx["last_view"] = copy.deepcopy(v)
-    return v
+    steps = [{"ml": f"{x['ml']} എടുത്തുവെക്കൂ." if i < 3 else "ബാങ്ക് ശാഖയിൽ പോയി അക്കൗണ്ട് ആധാറുമായി ബന്ധിപ്പിക്കാൻ പറയൂ.",
+              "en": f"Get your {x['en'].lower()} ready." if i < 3 else "Go to the bank branch and ask them to link the account to Aadhaar."} for i, x in enumerate(items)]
+    return finish_with_guide(S, (ml, en), steps, ("നന്നായി! അക്കൗണ്ട് ബന്ധിപ്പിച്ചു കഴിഞ്ഞാൽ പെൻഷൻ ബാങ്കിൽ വരും. വന്നില്ലെങ്കിൽ 'പെൻഷൻ വന്നോ?' എന്ന് ചോദിക്കൂ.",
+                                                    "Well done! Once the account is linked, the pension will reach your bank. If it does not, ask 'Has my pension come?'."))
 
 
 def act_document(S: Sess) -> dict:
@@ -1809,12 +1816,12 @@ def act_document(S: Sess) -> dict:
         late_en = "If the pension has already stopped, say 'my pension stopped' and I will write to the Secretary to restore it and consider any arrears due."
         rem_ml = (" " + " ".join(f"{tu.ml_number(n)} ദിവസം മുമ്പ്, {tu.ml_date(d)}-ന് ഞാൻ ഓർമ്മിപ്പിക്കും." for n, d in made)) if made else ""
         rem_en = (" " + " ".join(f"I will remind you {n} days before, on {tu.en_date(d)}." for n, d in made)) if made else ""
-        v = finish(S, (who_ml + steps_ml + late_ml + rem_ml, who_en + steps_en + late_en + rem_en))
-        v["ui"] = {"kind": "idle", "checklist": [{"ml": "വില്ലേജ് ഓഫീസിൽ നിന്ന് വരുമാന സർട്ടിഫിക്കറ്റ്", "en": "Income certificate from the Village Office"},
-                                                  {"ml": "അക്ഷയ കേന്ദ്രം വഴി സമർപ്പിക്കൽ", "en": "Submit it through an Akshaya centre"},
-                                                  {"ml": "പോർട്ടലിൽ (Pension Thirachil) സമർപ്പിച്ചത് ഉറപ്പാക്കൽ", "en": "Check on the portal (Pension Thirachil) that it shows"}]}
-        S.ctx["last_view"] = copy.deepcopy(v)
-        return v
+        return finish_with_guide(S, (who_ml + late_ml + rem_ml, who_en + late_en + rem_en),
+                                 [{"ml": "വില്ലേജ് ഓഫീസിൽ പോയി വരുമാന സർട്ടിഫിക്കറ്റ് വാങ്ങൂ.", "en": "Go to the Village Office and get the income certificate."},
+                                  {"ml": "അക്ഷയ കേന്ദ്രം വഴി അത് സമർപ്പിക്കൂ.", "en": "Submit it through an Akshaya centre."},
+                                  {"ml": "welfarepension.lsgkerala.gov.in-ൽ 'Pension Thirachil' നോക്കി സമർപ്പിച്ചത് കാണുന്നുണ്ടോ എന്ന് ഉറപ്പാക്കൂ.",
+                                   "en": "On welfarepension.lsgkerala.gov.in, open 'Pension Thirachil' and check that it shows as submitted."}],
+                                 ("നന്നായി! രേഖ സമർപ്പിച്ചു. ഇനി പ്രശ്നമൊന്നും ഇല്ല; ഞാൻ ഓർമ്മപ്പെടുത്തൽ അയയ്ക്കും.", "Well done! The document is submitted. Nothing more to do; I will still send the reminders."))
     if made:
         parts_ml = " ".join(f"{tu.ml_number(n)} ദിവസം മുമ്പ്, {tu.ml_date(d)}-ന്." for n, d in made)
         parts_en = " ".join(f"{n} days before, on {tu.en_date(d)}." for n, d in made)
@@ -1864,7 +1871,7 @@ def on_check_steps(S: Sess, inp: dict) -> dict:
         return finish(S, ("സാരമില്ല. ഒരു കുടുംബാംഗത്തിന്റെ സഹായത്തോടെയോ അക്ഷയ കേന്ദ്രത്തിൽ പോയോ ഇത് നോക്കാം. "
                           "ഏത് സമയത്തും എന്നോട് വീണ്ടും ചോദിക്കൂ.",
                           "That is fine. A family member or the Akshaya centre can check this with you. Ask me again at any time."))
-    return _unclear(S, inp.get("text", ""))
+    return _new_problem_during_steps(S, inp) or _unclear(S, inp.get("text", ""))
 
 
 def on_check_result(S: Sess, inp: dict) -> dict:
@@ -2145,6 +2152,14 @@ def go_back(S: Sess) -> dict:
             _feed(S, "flag", "ഡ്രാഫ്റ്റ് പിൻവലിച്ചു.", "The draft was withdrawn.", lid)
         S.ctx["tick"] = False
         return _reask_previous(S, S.ctx["case"] and PLANS[S.ctx["case"]["type"]][-1])
+    if st == "guide_steps" and S.ctx.get("guide"):
+        g = S.ctx["guide"]
+        if g["i"] > 0:
+            g["i"] -= 1
+            return guide_view(S)
+        S.ctx["guide"] = None
+        if S.ctx.get("ns_case"):
+            return next_steps_view(S, S.ctx["ns_case"])
     if st in ("check_steps",) and S.ctx.get("check_i", 0) > 0:
         S.ctx["check_i"] -= 1
         return check_step_view(S)
@@ -2171,7 +2186,7 @@ def case_undo(S: Sess, cid: int, what: str) -> dict:
 
 # ------------------------------------------------------------------ main entry
 LLM_YN = {"consent", "letter_review", "letter_offer", "same_person", "queue_offer", "proposal", "case_confirm", "check_steps",
-          "check_result", "check_to_case", "classify_confirm"}
+          "check_result", "check_to_case", "classify_confirm", "guide_steps"}
 STAGE_HANDLERS = {
     "consent": on_consent, "declined": on_declined, "ask": on_ask, "confirm": on_confirm, "idle": on_idle,
     "classify_confirm": on_classify_confirm, "cards": on_cards, "letter_offer": on_letter_offer,
@@ -2234,6 +2249,14 @@ def turn(c, sid: str, inp: dict) -> dict:
         return decorate(S, v)
     elif action == "open_letter":
         v = open_letter(S, int(inp["letter_id"]))
+        S.save()
+        return decorate(S, v)
+    elif action == "discard_letter":
+        L = db.row(S.c, "SELECT * FROM letters WHERE id=? AND session_id=?", int(inp["letter_id"]), S.id)
+        if L and L["status"] != "sent":
+            db.update(S.c, "letters", L["id"], status="cancelled")
+            _feed(S, "flag", "ഡ്രാഫ്റ്റ് ഒഴിവാക്കി.", "The draft was discarded.", L["id"])
+        v = finish(S, ("ശരി, ഡ്രാഫ്റ്റ് ഒഴിവാക്കി.", "Okay, the draft is discarded."))
         S.save()
         return decorate(S, v)
     elif action in ("next_steps", "ladder_info"):
@@ -2429,6 +2452,62 @@ _GRIEVANCE_STEPS_ML = [
     "സമർപ്പിച്ച് കിട്ടുന്ന അക്നോളജ്മെന്റ് സൂക്ഷിക്കൂ."]
 
 
+def finish_with_guide(S: Sess, statement: tuple, steps: list, outro: tuple) -> dict:
+    """End a case by explaining what happens next, then walking through the practical steps one at a time ("Done?"), not as a tick list.
+    If another problem is waiting in the queue, that offer comes first and the steps are only mentioned in the explanation."""
+    v = finish(S, statement)
+    if v["stage"] != "idle":
+        return v
+    return start_guide(S, [(x["ml"], x["en"]) for x in steps], (statement[0], statement[1]), outro)
+
+
+def start_guide(S: Sess, steps: list, intro: tuple, outro: tuple) -> dict:
+    """Walk through a list of instructions one at a time and ask "Done?" after each (the same way the status check does), instead of a tick list."""
+    S.ctx["guide"] = {"steps": steps, "i": 0, "intro": list(intro), "outro": list(outro)}
+    return guide_view(S)
+
+
+def guide_view(S: Sess) -> dict:
+    g = S.ctx["guide"]
+    i, n = g["i"], len(g["steps"])
+    ml, en = g["steps"][i]
+    pre_ml, pre_en = (g["intro"][0] + " ", g["intro"][1] + " ") if i == 0 else ("", "")
+    ml = f"{pre_ml}ഘട്ടം {tu.ml_number(i + 1)} / {tu.ml_number(n)}. {ml} കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' തൊടൂ."
+    en = f"{pre_en}Step {i + 1} of {n}. {en.rstrip('.')}. Tap 'Done' when you have finished."
+    return _v(S, ml, en, "guide_steps", {"kind": "yesno", "yes": {"ml": "കഴിഞ്ഞു", "en": "Done"}, "no": {"ml": "പറ്റുന്നില്ല", "en": "I can't"},
+                                         "progress": {"i": i + 1, "n": n}})
+
+
+def _new_problem_during_steps(S: Sess, inp: dict) -> dict | None:
+    """Someone in the middle of a step-by-step guide types a different problem instead of "Done": leave the guide and start that problem."""
+    text = inp.get("text", "")
+    if not text or len(text.split()) < 2:
+        return None
+    res = llm.classify(text)
+    if res["case_type"] != "unsupported" and res["confidence"] >= 0.75 and not res["unclear"]:
+        S.ctx["guide"] = None
+        return start_case(S, res["case_type"], res["slots"], text)
+    return None
+
+
+def on_guide_steps(S: Sess, inp: dict) -> dict:
+    g = S.ctx.get("guide")
+    yn = inp.get("yn")
+    if not g:
+        return _unclear(S, inp.get("text", ""))
+    if yn == "yes":
+        g["i"] += 1
+        if g["i"] < len(g["steps"]):
+            return guide_view(S)
+        S.ctx["guide"] = None
+        return finish(S, tuple(g["outro"]))
+    if yn in ("no", "change"):
+        S.ctx["guide"] = None
+        return finish(S, ("സാരമില്ല. ഒരു കുടുംബാംഗത്തിന്റെ സഹായത്തോടെയോ അക്ഷയ കേന്ദ്രത്തിൽ പോയോ ഇത് ചെയ്യാം. ഏത് സമയത്തും 'ഇനി എന്ത് ചെയ്യാം?' എന്നതിൽ നിന്ന് വീണ്ടും തുടങ്ങാം.",
+                          "That is fine. A family member or the Akshaya centre can help you with this. You can start again any time from 'Next steps'."))
+    return _new_problem_during_steps(S, inp) or _unclear(S, inp.get("text", ""))
+
+
 def next_steps_view(S: Sess, cid: int) -> dict:
     """What can be done next on a chased case: the formal appeal when its time has come, an appeal against a rejection, a grievance,
     an RTI application, free legal help. Always reachable, so nobody is left without a next move."""
@@ -2474,15 +2553,16 @@ def on_next_steps(S: Sess, inp: dict) -> dict:
         return create_letter(S, "appeal", cid, "rejection")
     if pick == "grievance":
         g = policy.value("grievance_cm")
-        v = finish(S, ("കെ-സ്മാർട്ടിലെ പൊതുജന പരാതി പരിഹാര സംവിധാനത്തിൽ (PGR) പരാതി നൽകാനുള്ള ഘട്ടങ്ങൾ താഴെ കാണാം. മകനോ മകളോ ആണ് നൽകുന്നതെങ്കിൽ 'Applying for other Person' തിരഞ്ഞെടുക്കാം. "
-                       f"ഇതിന് പുറമെ മുഖ്യമന്ത്രിയുടെ പൊതുജന പരാതി പരിഹാര സംവിധാനത്തിലും പരാതി നൽകാം: ഏകദേശം {tu.ml_number(g['decided_within_days'])} ദിവസത്തിനകം തീരുമാനം ഉണ്ടാകും, "
-                       f"ഡോക്കറ്റ് നമ്പറും രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പറും ഉപയോഗിച്ച് നില അറിയാം, ഹെൽപ്പ്ലൈൻ {tu.spoken_ref(g['helpline'])}. തൃപ്തിയില്ലെങ്കിൽ പഴയ ഡോക്കറ്റ് ചൂണ്ടിക്കാട്ടി വീണ്ടും പരാതി നൽകാം.",
-                       "The steps to file a grievance on K-SMART Public Grievance Redressal (PGR) are below. If a son or daughter files it, choose 'Applying for other Person'. "
-                       f"You can also use the Chief Minister's Public Grievance Redressal System: it decides in about {g['decided_within_days']} days, you can track it with the docket number and the registered mobile number, "
-                       f"and the helpline is {g['helpline']}. If you are not satisfied, file again quoting the earlier docket."))
-        v["ui"] = {"kind": "idle", "checklist": [{"ml": ml, "en": en} for ml, en in zip(_GRIEVANCE_STEPS_ML, policy.value("grievance_ksmart", "steps"))]}
-        S.ctx["last_view"] = copy.deepcopy(v)
-        return v
+        steps = [(ml, en[:1].upper() + en[1:]) for ml, en in zip(_GRIEVANCE_STEPS_ML, policy.value("grievance_ksmart", "steps"))]
+        intro = ("കെ-സ്മാർട്ടിലെ പൊതുജന പരാതി പരിഹാര സംവിധാനത്തിൽ (PGR) പരാതി നൽകാൻ ഞാൻ ഓരോ ഘട്ടമായി പറഞ്ഞുതരാം. മകനോ മകളോ ആണ് നൽകുന്നതെങ്കിൽ 'Applying for other Person' തിരഞ്ഞെടുക്കാം.",
+                 "I will take you through filing a grievance on K-SMART Public Grievance Redressal (PGR), one step at a time. If a son or daughter files it, choose 'Applying for other Person'.")
+        outro = ("പരാതി സമർപ്പിച്ചു, നന്നായി! കിട്ടിയ അക്നോളജ്മെന്റ് സൂക്ഷിക്കൂ. "
+                 f"ഇതിന് പുറമെ മുഖ്യമന്ത്രിയുടെ പൊതുജന പരാതി പരിഹാര സംവിധാനത്തിലും പരാതി നൽകാം: ഏകദേശം {tu.ml_number(g['decided_within_days'])} ദിവസത്തിനകം തീരുമാനം ഉണ്ടാകും, "
+                 f"ഡോക്കറ്റ് നമ്പറും രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പറും ഉപയോഗിച്ച് നില അറിയാം, ഹെൽപ്പ്ലൈൻ {tu.spoken_ref(g['helpline'])}. തൃപ്തിയില്ലെങ്കിൽ പഴയ ഡോക്കറ്റ് ചൂണ്ടിക്കാട്ടി വീണ്ടും പരാതി നൽകാം.",
+                 "The grievance is filed, well done! Keep the acknowledgement you received. "
+                 f"You can also use the Chief Minister's Public Grievance Redressal System: it decides in about {g['decided_within_days']} days, you can track it with the docket number and the registered mobile number, "
+                 f"and the helpline is {g['helpline']}. If you are not satisfied, file again quoting the earlier docket.")
+        return start_guide(S, steps, intro, outro)
     if pick == "legal":
         la = policy.value("legal_aid")
         return finish(S, (f"മുതിർന്ന പൗരന്മാർക്കായി കേരള സ്റ്റേറ്റ് ലീഗൽ സർവീസസ് അതോറിറ്റിക്ക് 'വയോനന്മ' എന്ന പദ്ധതിയുണ്ട്. നിങ്ങളുടെ ജില്ലാ ലീഗൽ സർവീസസ് അതോറിറ്റിയോട് അതിനെക്കുറിച്ച് ചോദിക്കാം. "
@@ -2495,6 +2575,7 @@ def on_next_steps(S: Sess, inp: dict) -> dict:
 
 
 STAGE_HANDLERS["next_steps"] = on_next_steps
+STAGE_HANDLERS["guide_steps"] = on_guide_steps
 
 
 def start_rti(S: Sess, parent_cid: int) -> dict:
@@ -2520,6 +2601,10 @@ def case_actions(S: Sess, cs: dict) -> list[dict]:
     for l in cs["letters"]:
         if l["status"] in ("drafted", "approved", "changes_requested"):
             add("review", "ഡ്രാഫ്റ്റ് നോക്കൂ", "Review draft", {"action": "open_letter", "letter_id": l["id"]}, True)
+            add("discard", "ഡ്രാഫ്റ്റ് ഒഴിവാക്കൂ", "Discard draft", {"action": "discard_letter", "letter_id": l["id"]}, confirm=True)
+    if st == "Drafted" and not cs["letters"] and cs["type"] in ("pension_stopped", "complaint", "rti_request"):
+        # the draft was discarded (or never finished): a new letter can be written from the details already saved
+        add("write", "കത്ത് തയ്യാറാക്കൂ", "Write the letter", {"action": "start_letter", "case_id": cid, "kind": "initial"}, True)
     if st == "Resolved":
         add("reopen", "വീണ്ടും തുറക്കൂ", "Reopen", {"action": "case_reopen", "case_id": cid})
         return out
@@ -2555,7 +2640,10 @@ def snapshot(c, sid: str) -> dict:
         cs["events"] = db.rows(c, "SELECT * FROM case_events WHERE case_id=? ORDER BY id", cs["id"])
         for e in cs["events"]:
             e["date"] = {"iso": S.day_date(e["day"] or 0).isoformat(), "ml": tu.ml_date(S.day_date(e["day"] or 0)), "en": tu.en_date(S.day_date(e["day"] or 0))}
-        cs["letters"] = db.rows(c, "SELECT id,kind,status,reference,flag_note,level,route FROM letters WHERE case_id=? ORDER BY id", cs["id"])
+        cs["letters"] = db.rows(c, "SELECT id,kind,status,reference,flag_note,level,route,body,body_en,created_day,sent_day FROM letters WHERE case_id=? AND status!='cancelled' ORDER BY id", cs["id"])
+        for l in cs["letters"]:             # every letter of the case, sent or draft, so the person can read it again any time
+            d = S.day_date((l["sent_day"] if l["sent_day"] is not None else l["created_day"]) or 0)
+            l["date"] = {"iso": d.isoformat(), "ml": tu.ml_date(d), "en": tu.en_date(d)}
     rem = db.rows(c, "SELECT * FROM reminders WHERE session_id=? ORDER BY due_day", sid)
     for r in rem:
         r["date"] = {"iso": S.day_date(r["due_day"]).isoformat(), "ml": tu.ml_date(S.day_date(r["due_day"])), "en": tu.en_date(S.day_date(r["due_day"]))}

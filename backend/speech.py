@@ -88,18 +88,11 @@ def stt(wav: bytes, mode: str | None = None, lang: str = "ml") -> str:
     that are mixed into Malayalam. The audio is forwarded and discarded; nothing is stored."""
     model = os.environ.get("SARVAM_STT_MODEL") or "saaras:v3"
     if lang == "en":
-        # English mode: English comes out as English, and Malayalam spoken here comes out in Latin letters ("Manglish"), the way a person
-        # would type it, so the same word rules handle it. Auto-detect + "translit" does that; if the service refuses that combination,
-        # fall back to plain English. Both settings can be changed with SARVAM_STT_EN_LANG / SARVAM_STT_EN_MODE.
-        try:
-            r = _client().speech_to_text.transcribe(file=("speech.wav", wav, "audio/wav"), model=model,
-                                                    mode=os.environ.get("SARVAM_STT_EN_MODE") or "translit",
-                                                    language_code=os.environ.get("SARVAM_STT_EN_LANG") or "unknown")
-            if (r.transcript or "").strip():
-                return r.transcript.strip()
-        except Exception:
-            pass
-        r = _client().speech_to_text.transcribe(file=("speech.wav", wav, "audio/wav"), model=model, mode="transcribe", language_code="en-IN")
+        # English mode listens for English only: what is said is written as English (en-IN, plain transcription). Malayalam is the other mode.
+        # Both settings can be changed with SARVAM_STT_EN_LANG / SARVAM_STT_EN_MODE.
+        r = _client().speech_to_text.transcribe(file=("speech.wav", wav, "audio/wav"), model=model,
+                                                mode=os.environ.get("SARVAM_STT_EN_MODE") or "transcribe",
+                                                language_code=os.environ.get("SARVAM_STT_EN_LANG") or "en-IN")
         return (r.transcript or "").strip()
     r = _client().speech_to_text.transcribe(
         file=("speech.wav", wav, "audio/wav"), model=model,

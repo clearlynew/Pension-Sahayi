@@ -85,3 +85,23 @@ def test_the_health_check_also_tests_the_change_request_job(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "k"); monkeypatch.delenv("LLM_PROVIDER", raising=False)
     r = llm.ping()
     assert r["ok"] and r["edit_ok"] is True and r["max_tokens"] >= 400
+
+
+def test_a_name_change_said_in_malayalam_or_typed_malayalam_is_understood():
+    from backend import edits
+    known = ["Mary", "Kodungallur Municipality"]
+    for said in ["പേര് മേരി ജോസഫ് ആക്കൂ", "പേര് മേരി ജോസഫ് എന്നാക്കണം", "മേരിയുടെ പേര് മേരി ജോസഫ് എന്ന് മാറ്റണം", "പേര് മാറ്റണം, മേരി ജോസഫ്",
+                 "അവസാനം പേര് മേരി ജോസഫ് എന്ന് മാറ്റൂ", "എന്റെ പേര് മേരി ജോസഫ് ആണ്"]:
+        r = edits.parse(said, known)
+        assert r and r["y"] == "മേരി ജോസഫ്" and not r["x"] and r["at_end"], said
+    r = edits.parse("ente peru Mary Josef ennu maattu", known)
+    assert r and r["y"] == "Mary Josef" and not r["x"]
+    assert edits.parse("പേര് മാറ്റണം", known) is None                              # no new name said: nothing to apply
+
+
+def test_names_are_always_kept_in_english_letters():
+    from backend.flow import clean_name
+    from backend.translit_ml import to_latin_name
+    assert to_latin_name("മേരി ജോസഫ്") == "Mary Joseph" and to_latin_name("ലക്ഷ്മി ദേവി") == "Lakshmi Devi" and to_latin_name("കുഞ്ഞമ്മ") == "Kunjamma"
+    assert to_latin_name("Hima P") == "Hima P"
+    assert clean_name("ഹിമ") == "Hima" and clean_name("my name is Hima") == "Hima"

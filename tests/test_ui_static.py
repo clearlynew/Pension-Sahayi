@@ -72,3 +72,21 @@ def test_fonts_are_served_from_the_app_and_allowed_by_the_security_policy():
         assert (STATIC / "fonts" / f).stat().st_size > 5000, f
     main = (STATIC.parent / "backend" / "main.py").read_text(encoding="utf8")
     assert "font-src 'self'" in main
+
+
+def test_sheets_close_with_a_cross_that_stays_at_the_top():
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    css = (STATIC / "style.css").read_text(encoding="utf8")
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    for ident in ("settingsClose", "demoClose"):
+        assert re.search(rf'<button id="{ident}" class="x-btn"', html), ident
+    assert ".sheet-bar{position:sticky;top:0" in css
+    assert 'e.target === $("#settings")' in js and 'e.target === $("#demoSheet")' in js       # a tap outside the card closes it
+
+
+def test_the_chatbot_reads_the_options_and_letters_can_be_viewed_again():
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    assert "function optionsSpoken" in js and "withOptions(spoken(v.reply), v)" in js        # choices are spoken after the question
+    assert 'id="letterSheet"' in html and 'id="allLetters"' in html and "function openLetterSheet" in js
+    assert 'class="set demo" open' in html                                                    # demo tools are visible, not hidden behind a closed fold

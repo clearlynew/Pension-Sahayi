@@ -51,7 +51,7 @@
 <!-- DEMO PEOPLE -->
 <div id="demoSheet" class="modal sheetm" role="dialog" aria-modal="true" aria-labelledby="demoH" hidden>
   <div class="modal-card sheetcard">
-    <h2 id="demoH" data-i="or_demo"></h2>
+    <div class="sheet-bar"><h2 id="demoH" data-i="try_demo"></h2><button id="demoClose" class="x-btn" type="button" aria-label="Close"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.8"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <p class="modal-body" data-i="demo_note"></p>
     <div class="persona-grid">
       <button class="persona" type="button" data-who="fresh"><span class="pav" aria-hidden="true">+</span><b data-i="p_fresh"></b><span data-i="p_fresh_d"></span></button>
@@ -59,14 +59,13 @@
       <button class="persona" type="button" data-who="rahul"><span class="pav" aria-hidden="true">R</span><b data-i="p_rahul"></b><span data-i="p_rahul_d"></span></button>
       <button class="persona" type="button" data-who="lakshmi"><span class="pav" aria-hidden="true">L</span><b data-i="p_lakshmi"></b><span data-i="p_lakshmi_d"></span></button>
     </div>
-    <button id="demoClose" class="btn" type="button" data-i="close"></button>
   </div>
 </div>
 
 <!-- PROFILE / SETTINGS SHEET -->
 <div id="settings" class="splash sheet-screen" role="dialog" aria-modal="true" aria-labelledby="settingsH" hidden>
   <div class="splash-card settings-card">
-    <h1 id="settingsH" data-i="settings_h"></h1>
+    <div class="sheet-bar"><h1 id="settingsH" data-i="settings_h"></h1><button id="settingsClose" class="x-btn" type="button" aria-label="Close"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.8"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <section class="set">
       <h2 data-i="voice_h"></h2>
       <div class="seg2" role="group" aria-label="Voice" data-group="voice">
@@ -87,13 +86,14 @@
     </section>
     <section class="set">
       <h2 data-i="acct_h2"></h2>
+      <p id="acctWho" class="acct-who"></p>
       <p class="note" data-i="logout_note"></p>
       <button id="logoutBtn" class="btn" type="button" data-i="logout"></button>
       <h2 data-i="priv_h"></h2>
       <p class="note" data-i="priv_note"></p>
       <button id="deleteBtn" class="btn danger" type="button" data-i="delete"></button>
     </section>
-    <details class="set demo">
+    <details class="set demo" open>
       <summary><b data-i="tools_h"></b></summary>
       <p class="note" data-i="reset_note"></p>
       <button id="resetBtn" class="btn" type="button" data-i="reset"></button>
@@ -110,7 +110,6 @@
         <label><input type="radio" name="mode" value="guided"> <span data-i="mode_guided"></span></label>
       </fieldset>
     </details>
-    <button id="settingsClose" class="btn primary xl" type="button" data-i="close"></button>
   </div>
 </div>
 
@@ -148,6 +147,14 @@
     </div>
     <button id="loginListen" class="listen-btn inline" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span data-i="listen"></span></button>
     <p class="note" data-i="login_note"></p>
+  </div>
+</div>
+
+<!-- LETTER VIEWER: any letter of any case, sent or draft -->
+<div id="letterSheet" class="modal sheetm" role="dialog" aria-modal="true" aria-labelledby="letterSheetTitle" hidden>
+  <div class="modal-card sheetcard letter-sheet">
+    <div class="sheet-bar"><h2 id="letterSheetTitle"></h2><button id="letterSheetClose" class="x-btn" type="button" aria-label="Close"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.8"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="letterSheetBody" class="letter-sheet-body"></div>
   </div>
 </div>
 
@@ -210,6 +217,8 @@
     <div class="side side-cases">
       <h2 data-i="rem_h"></h2>
       <div id="remList"></div>
+      <h2 data-i="letters_h"></h2>
+      <div id="allLetters"></div>
     </div>
   </section>
 
