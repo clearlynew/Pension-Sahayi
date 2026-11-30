@@ -82,6 +82,10 @@ const I = {
   type_now: ["ശബ്ദം പ്രവർത്തിക്കുന്നില്ല. ടൈപ്പ് ചെയ്യൂ.", "Speech is not working. Please type."],
   try_demo: ["ഡെമോ പരീക്ഷിക്കൂ", "Try the demo"],
   acct_demo_short: ["ഡെമോ", "Demo"],
+  fam_off_h: ["കുടുംബത്തെ അറിയിക്കുന്നത് ഓഫാണ്", "Family updates are off"],
+  fam_off_t: ["കുടുംബത്തെ അറിയിക്കേണ്ട എന്നാണ് നിങ്ങൾ തീരുമാനിച്ചത്, അതിനാൽ ഇവിടെ കാണിക്കാൻ ഒന്നുമില്ല. എപ്പോൾ വേണമെങ്കിലും ഇത് ഓണാക്കാം.",
+              "You chose not to keep family updated, so there is nothing to show here. You can turn it on at any time."],
+  fam_on_btn: ["കുടുംബത്തെ അറിയിക്കാൻ തുടങ്ങൂ", "Turn on family updates"],
   clock_reset: ["പുതുതായി തുടങ്ങാം", "Start over"],
   letters_h: ["കത്തുകൾ", "Letters"], view_btn: ["കാണൂ", "View"], ls_sent: ["അയച്ചു", "Sent"], ls_draft: ["ഡ്രാഫ്റ്റ്", "Draft"],
   lk_initial: ["ആദ്യ കത്ത്", "First letter"], lk_followup: ["ഓർമ്മപ്പെടുത്തൽ കത്ത്", "Follow-up letter"], lk_appeal: ["അപ്പീൽ", "Appeal"],
@@ -230,6 +234,8 @@ const N = {
   talk: { ml: "ഇത് സംസാര സ്ക്രീൻ. മൈക്കിൽ തൊട്ട് സംസാരിക്കാം, അല്ലെങ്കിൽ താഴെ എഴുതാം.", en: "This is the talk screen. Tap the microphone to speak, or type below." },
   cases: (n) => ({ ml: `ഇത് നിങ്ങളുടെ ആവശ്യങ്ങൾ. ഓരോ ആവശ്യത്തിന്റെയും അവസ്ഥ ഇവിടെ കാണാം. ${n ? n + " ആവശ്യങ്ങൾ ഉണ്ട്." : "ഇതുവരെ ആവശ്യങ്ങളില്ല."} താഴെ ഓർമ്മപ്പെടുത്തലുകൾ കാണാം. ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ മുകളിലെ ക്രമീകരണങ്ങളിൽ ഉണ്ട്.`,
     en: `These are your cases. You can see the status of each one here. ${n ? n + " cases." : "No cases yet."} Below them are your reminders. Log out, delete my data and the demo tools are in Settings at the top.` }),
+  familyOff: { ml: "കുടുംബത്തെ അറിയിക്കുന്നത് ഇപ്പോൾ ഓഫാണ്. വേണമെങ്കിൽ 'കുടുംബത്തെ അറിയിക്കാൻ തുടങ്ങൂ' എന്ന ബട്ടൺ തൊടൂ.",
+    en: "Family updates are off. If you want them, tap 'Turn on family updates'." },
   family: { ml: "ഇത് കുടുംബത്തിന് ലഭിക്കുന്ന വാട്സ്ആപ്പ് സന്ദേശങ്ങളുടെ മാതൃകയാണ്. കുടുംബത്തിന് കത്ത് കാണാം, പക്ഷേ അനുമതി നൽകാൻ പെൻഷൻകാരന് മാത്രമേ കഴിയൂ.",
     en: "This shows the WhatsApp messages the family gets. They can see the letter, but only the pensioner can approve it." },
   langML: { ml: "ഭാഷ മലയാളം ആക്കി.", en: "Language set to Malayalam." }, langEN: { ml: "ഭാഷ ഇംഗ്ലീഷ് ആക്കി.", en: "Language set to English." },
@@ -295,7 +301,7 @@ document.querySelectorAll(".js-theme").forEach(b => b.onclick = () => {
 applyTheme();
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   showTab(b.dataset.tab);
-  narrate(b.dataset.tab === "cases" ? casesNarr() : b.dataset.tab === "family" ? N.family : N.talk);
+  narrate(b.dataset.tab === "cases" ? casesNarr() : b.dataset.tab === "family" ? (snap.family ? N.family : N.familyOff) : N.talk);
 });
 const casesNarr = () => N.cases((snap.cases || []).filter(c => c.status !== "Resolved").length);
 $("#casesListen").onclick = () => speak(spoken(casesNarr()), { force: true });
@@ -303,7 +309,7 @@ $("#casesListen").onclick = () => speak(spoken(casesNarr()), { force: true });
 function listenHere() {
   const tab = document.body.dataset.tab || "talk";
   if (tab === "cases") return speak(spoken(casesNarr()), { force: true });
-  if (tab === "family") return speak(spoken(N.family), { force: true });
+  if (tab === "family") return speak(spoken(snap.family ? N.family : N.familyOff), { force: true });
   $("#replayBtn").onclick();
 }
 ["#listenBtn", "#talkListen", "#familyListen"].forEach(id => { const b = $(id); if (b) b.onclick = listenHere; });
@@ -466,6 +472,7 @@ function placesFor(view) {
   const f = view?.ui?.field || view?.ui?.chip?.field;
   const inp = $("#typeInput"); bindPlaces(inp);
   if (f === "local_body") inp.setAttribute("list", "placeList"); else inp.removeAttribute("list");
+  if (f === "family_phone") inp.setAttribute("inputmode", "tel"); else inp.removeAttribute("inputmode");       // a phone keypad for the family number
 }
 const SITUATIONS = [
   ["pension_stopped", "pause", "എന്റെ പെൻഷൻ നിന്നു", "My pension stopped"], ["mustering_due", "idcard", "മസ്റ്ററിംഗ് ചെയ്യണം", "Mustering is due"],
@@ -659,7 +666,9 @@ $("#deleteBtn").onclick = () => { $("#settings").hidden = true; showTab("talk");
 function renderFamily() {
   const feed = $("#waFeed"); if (!feed) return; feed.replaceChildren();
   $("#waTitle").textContent = $("#famTitle").textContent = (lang === "ml" ? "കുടുംബം · " : "Family · ") + (view?.first_name || "");
-  if (!snap.family) { feed.append(el("div", { class: "bub sys" }, t("fam_off"))); return; }
+  const off = !snap.family;                                        // family updates off: no simulated WhatsApp, an explanation and a switch instead
+  $("#tab-family").classList.toggle("fam-is-off", off); $("#famOff").hidden = !off;
+  if (off) return;
   let lastDay = null;
   (snap.feed || []).forEach(f => {
     const day = shortDate(f.date);
@@ -954,6 +963,7 @@ $("#logoutBtn").onclick = async () => {
   token = null; wipePerson(); await narrate(N.loggedOut); location.reload();
 };
 $("#clockReset").onclick = () => $("#resetBtn").click();
+$("#famOn").onclick = () => { showTab("talk"); turn({ action: "enable_family" }, { label: t("fam_on_btn") }); };
 $("#resetBtn").onclick = async () => {
   if (!(await ask({ icon: "reset", title: t("reset"), body: t("reset_ask"), ok: t("ok"), cancel: t("cancel_btn") }))) return;
   $("#settings").hidden = true;

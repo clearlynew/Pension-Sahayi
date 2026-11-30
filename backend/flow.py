@@ -55,9 +55,10 @@ APPROVE_Q = "ഇത് അയയ്ക്കട്ടെ? 'ശരി', 'മാ�
 APPROVE_Q_EN = "Shall I send this? Say 'yes', 'change' or 'no'."
 CONSENT_ML = ("നമസ്കാരം, ഞാൻ പെൻഷൻ സഹായി. നിങ്ങൾ പറയുന്ന പേര്, തദ്ദേശ സ്ഥാപനം, പെൻഷൻ വിവരങ്ങൾ, കത്തുകൾ എന്നിവ "
               "കത്തെഴുതാനും ഓർമ്മപ്പെടുത്താനും വേണ്ടി മാത്രം ഇവിടെ സൂക്ഷിക്കും. ആധാർ നമ്പറോ ഒടിപിയോ പാസ്‌വേഡോ ഞാൻ ചോദിക്കില്ല. "
-              "നിങ്ങൾ തന്നാൽ കുടുംബത്തിന്റെ വാട്സ്ആപ്പ് നമ്പറും സൂക്ഷിക്കും. 'എന്റെ വിവരങ്ങൾ മായ്ക്കൂ' എന്ന് പറഞ്ഞാൽ എല്ലാം മായ്ച്ചുകളയും. ഇതിന് സമ്മതമാണോ? 'അതെ' എന്ന് പറയൂ.")
+              "നിങ്ങൾ തന്നാൽ കുടുംബത്തിലെ ഒരാളുടെ മൊബൈൽ നമ്പറും സൂക്ഷിക്കും, നിങ്ങളുടെ കത്തുകളെക്കുറിച്ച് അവരെ അറിയിക്കാൻ വേണ്ടി. "
+              "'എന്റെ വിവരങ്ങൾ മായ്ക്കൂ' എന്ന് പറഞ്ഞാൽ എല്ലാം മായ്ച്ചുകളയും. ഇതിന് സമ്മതമാണോ? 'അതെ' എന്ന് പറയൂ.")
 CONSENT_EN = ("Hello, I am Pension Sahayi. The name, local body, pension details and letters you tell me are saved here only to "
-              "write letters and set reminders; if you give it, your family's WhatsApp number is saved too. I will never ask for your Aadhaar number, OTP or password. Say 'delete my data' "
+              "write letters and set reminders; if you give it, a family member's mobile number is saved too, so that they can be kept updated about your letters. I will never ask for your Aadhaar number, OTP or password. Say 'delete my data' "
               "and everything is erased. Do you agree? Say 'yes'.")
 SECRET_WARN = ("ആധാർ നമ്പറോ ഒടിപിയോ പാസ്‌വേഡോ ഞാൻ ചോദിക്കുകയോ സൂക്ഷിക്കുകയോ ചെയ്യില്ല. ഇത് ആരോടും പറയരുത്.",
                "I never ask for or keep an Aadhaar number, OTP or password. Do not share them with anyone.")
@@ -71,13 +72,23 @@ PLANS = {
     "complaint": ["office", "issue", "since_when", "desired_action", "@complaint_letter"],
     "rti_request": ["@rti_letter"],               # started from Next steps (start_rti), never by a question plan
 }
-ONBOARD = ["role", "name", "local_body", "family_ok", "@greet"]
-PROFILE_FIELDS = ["role", "name", "local_body", "family_ok"]
+ONBOARD = ["role", "name", "local_body", "family_ok", "family_cc", "family_phone", "@greet"]
+PROFILE_FIELDS = ["role", "name", "local_body", "family_ok", "family_cc", "family_phone"]
 OPEN_STATUSES = ("Submitted", "Waiting", "Escalated")
 
 
 def base_today() -> date:
     return date.fromisoformat(os.environ["PS_TODAY"]) if os.environ.get("PS_TODAY") else date.today()
+
+
+# country names (English, Malayalam, typed Malayalam) people say instead of the code: where Kerala families live abroad
+_COUNTRY_CODES = [
+    (("india", "ഇന്ത്യ", "indya", "bharat"), "91"), (("uae", "u.a.e", "emirates", "dubai", "abu dhabi", "sharjah", "യുഎഇ", "ദുബായ്", "ദുബൈ", "അബുദാബി", "ഷാർജ"), "971"),
+    (("saudi", "riyadh", "jeddah", "സൗദി", "റിയാദ്", "ജിദ്ദ"), "966"), (("qatar", "doha", "ഖത്തർ", "ദോഹ"), "974"), (("kuwait", "കുവൈത്ത്", "കുവൈറ്റ്"), "965"),
+    (("oman", "muscat", "ഒമാൻ", "മസ്കറ്റ്"), "968"), (("bahrain", "ബഹ്റൈൻ", "ബഹ്‌റൈൻ"), "973"), (("singapore", "സിംഗപ്പൂർ"), "65"), (("malaysia", "മലേഷ്യ"), "60"),
+    (("australia", "ഓസ്ട്രേലിയ"), "61"), (("new zealand", "ന്യൂസിലൻഡ്"), "64"), (("germany", "ജർമ്മനി"), "49"), (("italy", "ഇറ്റലി"), "39"),
+    (("united kingdom", "england", "britain", "uk", "ബ്രിട്ടൻ", "ഇംഗ്ലണ്ട്", "യുകെ"), "44"), (("america", "usa", "united states", "അമേരിക്ക", "യുഎസ്"), "1"), (("canada", "കാനഡ"), "1"),
+]
 
 
 # ------------------------------------------------------------------ fields
@@ -113,6 +124,16 @@ FIELDS: dict[str, Field] = {f.id: f for f in [
     Field("family_ok", "profile", "choice", ("കുടുംബത്തെ അറിയിക്കൽ", "Keep family updated"),
           ("നിങ്ങളുടെ മകനെയോ മകളെയോ വിവരങ്ങൾ അറിയിക്കട്ടെ?", "Can I keep your son or daughter updated?"),
           [_c("yes", "അതെ, അറിയിക്കാം", "Yes, keep them updated", "@yes"), _c("no", "വേണ്ട", "No", "@no")]),
+    Field("family_cc", "profile", "countrycode", ("രാജ്യത്തിന്റെ കോഡ്", "Country code"),
+          ("കുടുംബത്തിലെ ഒരാളെ അറിയിക്കാൻ അവരുടെ മൊബൈൽ നമ്പർ വേണം. ആദ്യം ആ നമ്പർ ഏത് രാജ്യത്തുള്ളതാണ്? രാജ്യത്തിന്റെ കോഡ് പറയൂ, ഇന്ത്യയ്ക്ക് 91. അല്ലെങ്കിൽ രാജ്യത്തിന്റെ പേര് പറഞ്ഞാലും മതി. വേണ്ടെങ്കിൽ 'വേണ്ട' എന്ന് പറയൂ.",
+           "To keep a family member updated I need their mobile number. First, which country is it from? Tell me the country code, for example 91 for India, or just the country name. Say 'skip' if you would rather not."),
+          optional=True),
+    Field("family_phone", "profile", "phone", ("കുടുംബാംഗത്തിന്റെ നമ്പർ", "Family member's number"),
+          lambda S: (("ഇനി മൊബൈൽ നമ്പർ പറയൂ, രാജ്യത്തിന്റെ കോഡ് ഇല്ലാതെ" + (". ഇന്ത്യയിലെ നമ്പറിന് പത്ത് അക്കം" if (S.ctx["profile"].get("family_cc") or {}).get("v") == "91" else "")
+                      + ". വേണ്ടെങ്കിൽ 'വേണ്ട' എന്ന് പറയൂ.",
+                      "Now the mobile number, without the country code" + (". An Indian number has ten digits" if (S.ctx["profile"].get("family_cc") or {}).get("v") == "91" else "")
+                      + ". Say 'skip' if you would rather not.")),
+          optional=True),
     Field("pension_type", "case", "choice", ("പെൻഷൻ", "Pension"),
           ("ഏത് പെൻഷനാണ് നിന്നുപോയത്? ഉദാഹരണം: വാർദ്ധക്യ, വിധവ, ഭിന്നശേഷി, ഫിഷറീസ്.",
            "Which pension has stopped? For example old age, widow, disability, fisheries."),
@@ -334,6 +355,32 @@ def parse_field(S, f: Field, text: str, spelled: bool = False):
         if k == "deadline" and d < today:
             return {"error": ("ആ തീയതി കഴിഞ്ഞുപോയി. ഇനി വരുന്ന ഒരു തീയതി പറയൂ.", "That date has already passed. Please tell me a date that is still to come.")}
         return _val(d.isoformat(), tu.ml_date(d), tu.en_date(d))
+    if k == "countrycode":
+        t = text.lower()
+        for names, code in _COUNTRY_CODES:
+            if any(n in t for n in names):
+                return _val(code, f"+{code}", f"+{code}")
+        words = re.split(r"[\s,.\-+]+", tu.to_ascii_digits(text).strip())
+        dmap = {w: str(i) for i, w in enumerate(tu.DIGITS_ML)}
+        dmap.update({w: str(i) for i, w in enumerate(tu.DIGITS_EN)})
+        digits = re.sub(r"\D", "", "".join(dmap.get(w.lower(), w) for w in words if w.lower() not in ("plus", "code", "country", "കോഡ്", "പ്ലസ്")))
+        if re.fullmatch(r"[1-9]\d{0,2}", digits):
+            return _val(digits, f"+{digits}", f"+{digits}")
+        return {"error": ("രാജ്യത്തിന്റെ കോഡ് മനസ്സിലായില്ല. ഉദാഹരണത്തിന് ഇന്ത്യയ്ക്ക് 91, യുഎഇയ്ക്ക് 971. അല്ലെങ്കിൽ രാജ്യത്തിന്റെ പേര് പറയൂ.",
+                          "I did not catch the country code. For example 91 for India, 971 for the UAE, or say the country name.")}
+    if k == "phone":
+        cc = (S.ctx["profile"].get("family_cc") or {}).get("v") or "91"
+        words = re.split(r"[\s,.\-]+", tu.to_ascii_digits(text).strip())
+        dmap = {w: str(i) for i, w in enumerate(tu.DIGITS_ML)}
+        dmap.update({w: str(i) for i, w in enumerate(tu.DIGITS_EN)})
+        digits = re.sub(r"\D", "", "".join(dmap.get(w.lower(), w) for w in words))
+        digits = digits[1:] if digits.startswith("0") else digits           # a leading 0 is only the dialling prefix at home
+        ok = bool(re.fullmatch(r"[6-9]\d{9}", digits)) if cc == "91" else 6 <= len(digits) <= 11
+        if ok:
+            shown = f"{digits[:5]} {digits[5:]}" if len(digits) == 10 else digits
+            return _val(digits, shown, shown)
+        return {"error": ("ഇത് ശരിയായ മൊബൈൽ നമ്പർ പോലെ തോന്നുന്നില്ല. രാജ്യത്തിന്റെ കോഡ് ഇല്ലാതെ, ഇന്ത്യയിലെ നമ്പറാണെങ്കിൽ പത്ത് അക്കം ഒന്നുകൂടി പറയാമോ? വേണ്ടെങ്കിൽ 'വേണ്ട' എന്ന് പറയൂ.",
+                          "That does not look like a mobile number. Could you say it once more, without the country code (ten digits for India)? Say 'skip' if you would rather not.")}
     if k == "ref":
         words = re.split(r"[\s,]+", tu.to_ascii_digits(text).strip())
         dmap = {w: str(i) for i, w in enumerate(tu.DIGITS_ML)}
@@ -724,7 +771,11 @@ def ask_field(S: Sess, fid: str, prefix: tuple | None = None) -> dict:
 def confirm_candidate(S: Sess, fid: str, val: dict, prefix: tuple | None = None) -> dict:
     f = FIELDS[fid]
     S.ctx.update(cur=fid, cand=val, fails=0)
-    if f.kind == "name":
+    if f.kind == "countrycode" and val.get("v"):
+        ml, en = f"{f.label[0]}: പ്ലസ് {tu.spoken_ref(val['v'])}. ശരിയാണോ?", f"{f.label[1]}: plus {tu.spoken_ref(val['v'], 'en')}. Is that right?"
+    elif f.kind == "phone" and val.get("v"):
+        ml, en = f"{f.label[0]}: {tu.spoken_ref(val['v'])}. ശരിയാണോ?", f"{f.label[1]}: {tu.spoken_ref(val['v'], 'en')}. Is that right?"
+    elif f.kind == "name":
         ml, en = f"{val['ml']}, ശരിയാണോ?", f"{val['en']}, is that right?"
     elif fid == "extra_note":
         ml, en = f"ഇത് കത്തിൽ ചേർക്കട്ടെ: '{val['ml']}'?", f"Shall I add this to the letter: '{val['en']}'?"
@@ -918,6 +969,10 @@ def advance(S: Sess) -> dict:
         f = FIELDS[sid]
         if f.scope == "profile" and S.ctx["profile"].get(sid):
             continue
+        if sid in ("family_cc", "family_phone") and (S.ctx["profile"].get("family_ok") or {}).get("v") != "yes":
+            continue                                       # nobody to keep updated: no number to ask for
+        if sid == "family_phone" and not (S.ctx["profile"].get("family_cc") or {}).get("v"):
+            continue                                       # no country code (skipped): no number either
         if sid == "dob_passbook" and (S.ctx["case"]["slots"].get("dob_aadhaar") or {}).get("v") is None:
             continue
         if f.scope == "case" and S.ctx["case"]["slots"].get(sid):
@@ -2341,6 +2396,16 @@ def turn(c, sid: str, inp: dict) -> dict:
         ctx["last_view"] = lv
         S.save()
         return decorate(S, lv)
+    elif action == "enable_family":
+        if S.ctx["stage"] != "idle":                  # not in the middle of a question or a letter
+            lv = copy.deepcopy(S.ctx["last_view"])
+            lv["reply"] = {"ml": "ആദ്യം ഇപ്പോഴത്തെ കാര്യം പൂർത്തിയാക്കൂ, എന്നിട്ട് ഇത് ഓണാക്കാം.", "en": "Please finish what we are doing first, then turn this on."}
+            return decorate(S, lv)
+        S.ctx["profile"]["family_ok"] = _val("yes", "അതെ, അറിയിക്കാം", "Yes, keep them updated")
+        S.ctx["plan"] = ["family_cc", "family_phone"]     # whatever is already known is skipped
+        v = advance(S)
+        S.save()
+        return decorate(S, v)
     elif action == "edit_saved":
         v = begin_edit(S, inp["field"], str(inp.get("value", "")))
         S.save()

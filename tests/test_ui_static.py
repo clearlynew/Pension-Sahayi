@@ -108,3 +108,12 @@ def test_a_moved_demo_clock_is_shown_on_every_screen_with_a_way_back():
 def test_a_phone_number_is_spelled_out_in_english_so_every_voice_can_read_it():
     js = (STATIC / "app.js").read_text(encoding="utf8")
     assert "const digitsEN = (d) => [...d].map(x => DIG_EN[+x] ?? x).join" in js
+
+
+def test_the_family_tab_hides_the_simulated_chat_when_family_updates_are_off():
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    css = (STATIC / "style.css").read_text(encoding="utf8")
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    assert 'id="famOff"' in html and 'id="famOn"' in html
+    assert "#tab-family.fam-is-off .phone" in css and 'classList.toggle("fam-is-off", off)' in js
+    assert '{ action: "enable_family" }' in js and "familyOff" in js

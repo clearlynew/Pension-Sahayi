@@ -59,6 +59,11 @@ def onboard(chat, role="pensioner", family="അതെ"):
     chat.say("Mary Thomas"); chat.say("yes")
     chat.say("Kodungallur"); chat.say("yes")
     chat.say(family); v = chat.say("അതെ")
+    if chat.view["ui"].get("field") == "family_cc":         # only asked when family are to be kept updated; skipped here (so no number is asked either)
+        assert "country code" in chat.view["reply"]["en"] and chat.view["ui"]["optional"]
+        v = chat.say("skip")
+        if chat.stage == "confirm":
+            v = chat.say("yes")
     assert v["reply"]["ml"] == "നമസ്കാരം. പെൻഷനുമായി ബന്ധപ്പെട്ട് എന്താണ് പ്രശ്നം?"
 
 
