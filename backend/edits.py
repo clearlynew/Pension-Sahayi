@@ -17,7 +17,7 @@ _EN_PLAIN = re.compile(r"\b(?:change|replace|correct|edit|update|make|fix)\b\s+(
 _EN_BARE_FROM = re.compile(r"\bfrom\s+(?P<x>.+?)\s+to\s+(?P<y>.+)$", re.I | re.S)         # "the name from Mary to Kunjumol Mary"
 _EN_INSTEAD = re.compile(r"\b(?:write|put|use)\s+(?P<y>.+?)\s+instead of\s+(?P<x>.+)$", re.I | re.S)
 # Malayalam: "X മാറ്റി Y ആക്കൂ", "X എന്നത് Y എന്നാക്കൂ", "X-ന് പകരം Y"; typed: "X maatti Y aakku"
-_ML = re.compile(r"(?P<x>.+?)\s*(?:എന്നത്|എന്ന് ഉള്ളത്|മാറ്റി|ന് പകരം|-ന് പകരം)\s*(?P<y>.+?)\s*(?:ആക്കൂ|ആക്കു|ആക്ക്|ആക്കിക്കോളൂ|ആക്കിക്കോ|ആക്കണം|ആക്കുക|എന്നാക്കൂ|എന്ന് ആക്കൂ|എന്ന് എഴുതൂ|എന്ന് മാറ്റൂ|ആക്കിയാൽ മതി)\s*$", re.S)
+_ML = re.compile(r"(?P<x>.+?)\s*(?:എന്നത്|എന്ന് ഉള്ളത്|മാറ്റി|ന് പകരം|-ന് പകരം)\s*(?P<y>.+?)\s*(?:ആക്കൂ|ആക്കു|ആക്ക്|ആക്കിക്കോളൂ|ആക്കിക്കോ|ആക്കണം|ആക്കുക|എന്നാക്കണം|എന്നാക്കി|എന്നാക്ക്|എന്നാക്കൂ|എന്ന് ആക്കൂ|എന്ന് എഴുതൂ|എന്ന് മാറ്റൂ|ആക്കിയാൽ മതി)\s*$", re.S)
 # "ലക്ഷ്മി ദേവി മാറ്റി ലക്ഷ്മി" (no closing verb): only a guess, so it is marked loose and must find X in the letter to count
 _ML_LOOSE = re.compile(r"^(?P<x>\S+(?:\s+\S+)?)\s+(?:മാറ്റി|മാറ്റിയിട്ട്)\s+(?P<y>\S+(?:\s+\S+){0,2})\s*$", re.S)
 _FILLER = re.compile(r"^(?:വെറും|ഒണ്ലി|ജസ്റ്റ്|just|only|simply|plain)\s+", re.I)
@@ -31,7 +31,7 @@ _EN_SIGN = re.compile(r"(?:\bsign(?:ed|ature)?\b|name (?:at|in) the end|name at 
 
 # "പേര് മേരി ജോസഫ് ആക്കൂ", "പേര് മാറ്റണം, മേരി ജോസഫ്", "മേരിയുടെ പേര് മേരി ജോസഫ് എന്ന് മാറ്റണം"; typed: "peru Mary Josef aakku": says WHAT the name should be, not what it was
 _NAME_WORD = r"(?:പേരിനെ|പേരിൽ|പേര്|പേരു|പേരും)"
-_CLOSE = r"(?:എന്നാക്കണം|എന്നാക്കൂ|എന്നാക്കി|എന്ന് മാറ്റണം|എന്ന് മാറ്റൂ|എന്ന് മാറ്റുക|എന്ന് ആക്കൂ|എന്ന് ആക്കണം|എന്ന് എഴുതൂ|എന്ന് എഴുതണം|എന്ന് വേണം|എന്ന്|ആക്കൂ|ആക്കു|ആക്കണം|ആക്കുക|ആക്കി|ആക്കിയാൽ മതി|ആക്കിക്കോ|ആക്കിക്കോളൂ|ആയിരിക്കണം|ആകണം|ആണ്|മതി)"
+_CLOSE = r"(?:എന്നാക്കണം|എന്നാക്കൂ|എന്നാക്കി|എന്നാക്ക്|എന്നാകണം|എന്നാണ്|എന്ന് മാറ്റണം|എന്ന് മാറ്റൂ|എന്ന് മാറ്റുക|എന്ന് ആക്കൂ|എന്ന് ആക്കണം|എന്ന് എഴുതൂ|എന്ന് എഴുതണം|എന്ന് വേണം|എന്ന്|ആക്കൂ|ആക്കു|ആക്കണം|ആക്കുക|ആക്കി|ആക്കിയാൽ മതി|ആക്കിക്കോ|ആക്കിക്കോളൂ|ആയിരിക്കണം|ആകണം|ആണ്|മതി)"
 _ML_NAME_AFTER = re.compile(r"^(?:ഇനി\s+|പക്ഷേ\s+|അപ്പോൾ\s+)?(?:\S+(?:യുടെ|ന്റെ|ടെ)\s+|എന്റെ\s+)?" + _NAME_WORD + r"\s*(?:മാറ്റണം|മാറ്റൂ|മാറ്റുക|മാറ്റി)?\s*[,:]?\s*(?P<y>.+?)\s*" + _CLOSE + r"(?:\s*(?:മാറ്റൂ|മാറ്റണം|മാറ്റുക|ആക്കൂ|ആക്കണം|എഴുതൂ|എഴുതണം))?\s*[.!]?$", re.S)
 _ML_NAME_VERB = re.compile(r"^(?:\S+(?:യുടെ|ന്റെ|ടെ)\s+|എന്റെ\s+)?" + _NAME_WORD + r"\s*(?:മാറ്റണം|മാറ്റൂ|മാറ്റുക|മാറ്റി)\s*[,:]?\s*(?P<y>.+?)\s*[.!]?$", re.S)
 _MG_NAME = re.compile(r"^(?:ini\s+|ente\s+|pensionerude\s+)*(?:peru|per|name)\s+(?:maattanam|maattu|maatti)?\s*(?P<y>.+?)\s+(?:ennu|ennaakku|enn|aakku|aakkanam|aakkoo|akku|aanu|maattu|maattanam|vendam)(?:\s+(?:maattu|maattanam|aakku|aakkanam|ezhuthu))?\s*[.!]?$", re.I | re.S)
@@ -46,7 +46,7 @@ def _name_request(t: str, at_end_said: bool) -> dict | None:
         if m:
             y = _clean(m.group("y")).strip(_QUOTES)
             y = re.sub(r"\s+(?:എന്ന്|ennu)$", "", y, flags=re.I).strip(_QUOTES)
-            if y and 0 < len(y.split()) <= 5 and not re.search(_NAME_WORD, y):
+            if y and 0 < len(y.split()) <= 5 and not re.search(_NAME_WORD, y) and not re.search(r"മാറ്റി|പകരം|എന്നത്|maatti", y):
                 return {"x": "", "y": y, "at_end": True}
     return None
 
@@ -175,6 +175,7 @@ _X_TAIL = re.compile(r"\s+(?:sorry|please|actually|really)$", re.I)
 def _clean_x(x: str) -> str:
     """The old value without "the name" in front of it or "sorry" after it."""
     x = _clean(x)
+    x = re.sub(r"^(?:പേരിനെ|പേരിൽ|പേര്|പേരു)\s+", "", x)
     x = _X_TAIL.sub("", _X_NOUN.sub("", x)).strip()
     return x
 
@@ -193,6 +194,7 @@ def parse(text: str, known: list[str] | None = None) -> dict | None:
     t = (text or "").strip()
     if not t:
         return None
+    t = t.replace("ൻറ", "ന്റ").replace("ൺട", "ണ്ട")
     t = _en_words(t)
     t = _fix_typos(_unglue(t))
     at_end_said = bool(_END.search(t))

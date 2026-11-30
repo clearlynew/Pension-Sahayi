@@ -43,7 +43,7 @@ The terminal prints what is and is not available when it starts (voices, languag
 On the home screen pick one of the four **demo cards** (no sign-in). Each card gives you your **own private copy**, so nothing you do affects anyone else. Cards are
 the quickest route; the normal phone-number sign-in is described at the end of this section.
 
-### 1. A pensioner's pension has stopped (card: **Start fresh**)
+### 1. A pensioner's pension has stopped (card: **Example · Mary**)
 
 Mary, a fisheries-pension holder in Kodungallur, has stopped receiving her pension.
 
@@ -84,7 +84,7 @@ the full history and the three letters, and try **⚙ Settings → Demo tools �
 
 ### 5. The other situations
 
-From **Start fresh** tap the cards (or speak):
+From **Example · Mary** tap the cards (or speak):
 - **Mustering is due.** If you can reach an Akshaya centre, it explains the fingerprint mustering, the usual fee and the 2026 drive dates. If you cannot (health problems), it writes a request to the Secretary to verify eligibility and arrange mustering at home through Akshaya, then tells you to book it.
 - **Home delivery ended.** It explains the 27 July 2026 order (pension now goes to the Aadhaar-linked bank account; only completely bedridden people are exempt) and asks whether the account is linked and whether the person is bedridden. Bedridden: ask the pension section. Not linked: the bank-visit steps, walked through one at a time, and a reminder.
 - **A document is due.** Reminders 14 and 3 days before the deadline. For the income certificate it gives the real steps (Village Office, Akshaya centre, then check on the portal) and says what to do if the pension has already stopped.

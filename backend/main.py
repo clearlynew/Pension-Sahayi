@@ -228,7 +228,7 @@ def auth_verify(body: dict = Body(...)):
 
 @app.post("/api/auth/demo")
 def auth_demo(body: dict = Body(default={})):
-    """One-tap demo, no phone number or code. who = "fresh" (an example pensioner with no history) or "mary" / "rahul" / "lakshmi"
+    """One-tap demo, no phone number or code. who = "fresh" (an example pensioner, Mary, already filled in, with no history) or "mary" / "rahul" / "lakshmi"
     (that person's ready-made history). Each tap makes a PRIVATE copy, so visitors never share or disturb each other's demo.
     (An older form, {"scenario": ...}, starts a fresh pensioner who has already said that situation.)"""
     who = str(body.get("who", "")).lower()
@@ -317,11 +317,13 @@ def fastforward(request: Request, body: dict = Body(...)):
         S = _S(c, body.get("session_id", ""), request)
         S.off += days
         events = flow.process_time(S)
+        summary = flow.time_summary(S, days, events)
         v = flow.deliver_proposal(S)
         if v:
             S.ctx["turns"] += 1          # same reason as in family_flag
+            v["reply"] = {"ml": summary["ml"] + " " + v["reply"]["ml"], "en": summary["en"] + " " + v["reply"]["en"]}     # say what changed, then the first thing due
         S.save()
-        return {"events": events, "view": flow.decorate(S, v) if v else None, **flow.snapshot(c, S.id)}
+        return {"events": events, "summary": summary, "view": flow.decorate(S, v) if v else None, **flow.snapshot(c, S.id)}
 
 
 @app.post("/api/family/flag")

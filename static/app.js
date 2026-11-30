@@ -49,7 +49,7 @@ const I = {
   wa_letter: ["കത്ത് (ഡ്രാഫ്റ്റ്)", "Letter (draft)"], wa_tap: ["കാണാൻ തൊടൂ", "Tap to view"], wa_you: ["പെൻഷൻ സഹായി", "Pension Sahayi"],
   demo_note: ["ഒരാളെ തിരഞ്ഞെടുക്കൂ. ലോഗിൻ വേണ്ട. ഓരോ തവണയും നിങ്ങൾക്ക് സ്വന്തമായ ഒരു പകർപ്പ് കിട്ടും, അതിനാൽ എന്ത് ചെയ്താലും മറ്റുള്ളവരെ ബാധിക്കില്ല. എല്ലാ ആളുകളും വിവരങ്ങളും സാങ്കൽപ്പികമാണ്.",
              "Pick a person. No sign-in needed. You get your own private copy each time, so nothing you do affects anyone else. All people and details are made up."],
-  p_fresh: ["തുടക്കം മുതൽ", "Start fresh"], p_fresh_d: ["ഒരു ഉദാഹരണ പെൻഷൻകാരി, ചരിത്രമില്ല. പ്രശ്നം പറഞ്ഞ് തുടങ്ങാം.", "An example pensioner with no history. Tell it a problem and go from the start."],
+  p_fresh: ["ഉദാഹരണം · മേരി", "Example · Mary"], p_fresh_d: ["മേരിയുടെ വിവരങ്ങൾ നിറച്ചിട്ടുണ്ട്, ആവശ്യങ്ങളൊന്നുമില്ല. പ്രശ്നം പറഞ്ഞ് തുടങ്ങാം.", "Mary's details are already filled in and there are no cases yet. Tell it a problem and go from the start."],
   p_mary: ["മേരി · പെൻഷൻകാരി", "Mary · pensioner"], p_mary_d: ["ഫിഷറീസ് പെൻഷൻ മുടങ്ങി, കത്ത് അയച്ച് 19 ദിവസം. ഫോളോ-അപ്പ് കത്ത് തയ്യാർ.", "Fisheries pension stopped, letter sent 19 days ago. A follow-up is due."],
   p_rahul: ["രാഹുൽ · സഹായി", "Rahul · caregiver"], p_rahul_d: ["അമ്മ കുഞ്ഞമ്മയ്ക്ക് വേണ്ടി. മസ്റ്ററിംഗ് അപേക്ഷയും ഒരു ഡ്രാഫ്റ്റ് പരാതിയും.", "Helping his mother Kunjamma. A mustering request and a draft complaint."],
   p_lakshmi: ["ലക്ഷ്മി · പരാതി", "Lakshmi · complaint"], p_lakshmi_d: ["പരാതി അപ്പീൽ വരെ എത്തി; പഴയ ഒരു ആവശ്യം പരിഹരിച്ചു.", "A complaint taken all the way to an appeal, plus one resolved case."],
@@ -81,6 +81,8 @@ const I = {
   no_audio: ["ശബ്ദം ലഭ്യമല്ല - എഴുത്ത് വായിക്കൂ", "Audio unavailable - please read the text"],
   type_now: ["ശബ്ദം പ്രവർത്തിക്കുന്നില്ല. ടൈപ്പ് ചെയ്യൂ.", "Speech is not working. Please type."],
   try_demo: ["ഡെമോ പരീക്ഷിക്കൂ", "Try the demo"],
+  acct_demo_short: ["ഡെമോ", "Demo"],
+  clock_reset: ["പുതുതായി തുടങ്ങാം", "Start over"],
   letters_h: ["കത്തുകൾ", "Letters"], view_btn: ["കാണൂ", "View"], ls_sent: ["അയച്ചു", "Sent"], ls_draft: ["ഡ്രാഫ്റ്റ്", "Draft"],
   lk_initial: ["ആദ്യ കത്ത്", "First letter"], lk_followup: ["ഓർമ്മപ്പെടുത്തൽ കത്ത്", "Follow-up letter"], lk_appeal: ["അപ്പീൽ", "Appeal"],
   no_letters: ["ഇതുവരെ കത്തുകളില്ല.", "No letters yet."], signed_as: ["ലോഗിൻ ചെയ്തത്", "Signed in as"], demo_acct: ["ഡെമോ അക്കൗണ്ട്", "Demo account"],
@@ -138,9 +140,13 @@ const ic = (name, size = 22) => {
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
                 set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 
-try { if (localStorage.getItem("token")) document.getElementById("splash").hidden = true; } catch {}      // someone already signed in goes straight to the app, with no flash of the home page
+const visit = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
 let account = store.get("acct") || "";                      // who is signed in: the last three digits of the number, or "demo"
 let lang = store.get("lang") || "ml", sid = store.get("sid"), token = store.get("token"), view = null, snap = {}, busy = false;
+/* A demo account is throw-away: it lasts for this visit only. Coming back later (a new tab or browser session) starts at the home page, so a demo
+   left over from last time is never mistaken for a new account. A real number stays signed in, so "your cases stay saved" holds. */
+if (account === "demo" && !visit.get("demo")) { token = null; sid = null; }
+try { if (token) document.getElementById("splash").hidden = true; } catch {}      // someone already signed in goes straight to the app, with no flash of the home page
 const t = (k) => I[k][lang === "ml" ? 0 : 1];
 const L = (o) => (o && (o[lang] ?? o.ml)) || "";
 const authHeaders = () => (token ? { Authorization: "Bearer " + token } : {});
@@ -617,6 +623,15 @@ function renderCases() {
         ...c.letters.slice().reverse().map(l => letterRow(l))) : "",
       (c.actions || []).some(a => a.key === "appeal") ? el("div", { class: "note" }, t("appeal_hint")) : ""));
   });
+  /* The demo clock can be moved ahead (Settings > Demo tools). While it is, say so on every screen, because dates the app works out ("7 December" with no year,
+     "3 days left") are measured from THAT date, not from the real one. */
+  const ahead = snap.day || 0, bar = $("#clockBar");
+  if (bar) {
+    bar.hidden = !ahead || !snap.today;
+    if (ahead && snap.today) $("#clockText").textContent = lang === "ml"
+      ? `ഡെമോ ക്ലോക്ക് ${ahead} ദിവസം മുന്നിലാണ്: ആപ്പിലെ ഇന്നത്തെ തീയതി ${shortDate(snap.today)}.`
+      : `Demo clock is ${ahead} day${ahead === 1 ? "" : "s"} ahead: today in the app is ${shortDate(snap.today)}.`;
+  }
   const ll = $("#allLetters"); ll.replaceChildren();
   const all = cs.flatMap(c => (c.letters || []).map(l => ({ l, title: lang === "ml" ? c.title_ml : c.title_en })));
   all.sort((a, b) => (b.l.date?.iso || "").localeCompare(a.l.date?.iso || "") || b.l.id - a.l.id);
@@ -633,7 +648,7 @@ function renderCases() {
 document.querySelectorAll("input[name=mode]").forEach(r => r.onchange = async () => { if (r.checked) { await api("/api/settings", { session_id: sid, submit_mode: r.value }); snap.mode = r.value; } });
 async function fastForward(days) {
   const r = await api("/api/fastforward", { session_id: sid, days }); takeResponse(r); $("#settings").hidden = true;
-  toast((lang === "ml" ? "+" + days + " ദിവസം" : "+" + days + " days") + " · " + shortDate(snap.today));
+  toast(r.summary ? L(r.summary) : (lang === "ml" ? "+" + days + " ദിവസം" : "+" + days + " days") + " · " + shortDate(snap.today), 9000);
   if (r.view) { showTab("talk"); addApp(view); render(); speakView(view); }
   else if (view) { view = { ...view, day: snap.day }; }
 }
@@ -872,6 +887,8 @@ function normalizePhone(raw) {
   return /^[6-9]\d{9}$/.test(d) ? d : null;
 }
 function showAccount() {
+  const chip = $("#acctChip");
+  if (chip) { chip.hidden = !account; chip.textContent = account === "demo" ? t("acct_demo_short") : `••• ${account}`; }
   const n = $("#acctWho"); if (!n) return;
   n.textContent = account ? (account === "demo" ? t("demo_acct") : `${t("signed_as")} ••• ${account}`) : "";
 }
@@ -936,6 +953,7 @@ $("#logoutBtn").onclick = async () => {
   try { await api("/api/auth/logout", {}); } catch {}
   token = null; wipePerson(); await narrate(N.loggedOut); location.reload();
 };
+$("#clockReset").onclick = () => $("#resetBtn").click();
 $("#resetBtn").onclick = async () => {
   if (!(await ask({ icon: "reset", title: t("reset"), body: t("reset_ask"), ok: t("ok"), cancel: t("cancel_btn") }))) return;
   $("#settings").hidden = true;
@@ -956,7 +974,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("#demoSheet").hi
 document.querySelectorAll("[data-who]").forEach(b => b.onclick = async () => {
   try {
     const r = await api("/api/auth/demo", { who: b.dataset.who });
-    wipePerson(); setAccount("demo"); token = r.token; store.set("token", token); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; chatLog = []; demoText = null;
+    wipePerson(); setAccount("demo"); visit.set("demo", "1"); token = r.token; store.set("token", token); sid = r.session_id; store.set("sid", sid); view = r.view; snap = r; chatLog = []; demoText = null;
     enterApp("demo:" + b.dataset.who);
   } catch { toast(t("type_now")); }
 });

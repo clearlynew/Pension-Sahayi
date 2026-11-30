@@ -370,3 +370,17 @@ def test_caregiver_without_the_tick_gets_the_reason_not_the_whole_letter_again()
         assert v["short"] is True and v["ui"]["tick_needed"] is True and v["reply"]["en"] == "Before sending, please tick 'The pensioner agrees'."
     s(action="tick", value=True)
     assert s(text="yes").get("reference", "").startswith("APP-LOCAL-")           # ticked: it sends
+
+
+def test_a_new_phone_number_starts_empty_and_only_the_demo_cards_come_prefilled(client=None):
+    from fastapi.testclient import TestClient
+    from backend.main import app
+    c = TestClient(app)
+    r = c.post("/api/auth/verify", json={"phone": "9444444444", "code": "123456"}).json()
+    assert r["view"]["stage"] == "consent" and r["cases"] == [] and not r["view"].get("saved")      # nothing carried over, nothing filled in
+    r2 = c.post("/api/auth/verify", json={"phone": "9555555555", "code": "123456"}).json()
+    assert r2["session_id"] != r["session_id"] and r2["cases"] == [] and not r2["view"].get("saved")
+    d = c.post("/api/auth/demo", json={"who": "fresh"}).json()                                       # the "Example · Mary" demo card is the one that comes filled in
+    assert [x["field"] for x in d["view"]["saved"]][:2] == ["role", "name"] and d["cases"] == []
+    m = c.post("/api/auth/demo", json={"who": "mary"}).json()
+    assert len(m["cases"]) >= 1                                                                      # and only the named demo people come with history

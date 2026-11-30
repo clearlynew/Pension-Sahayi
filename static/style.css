@@ -465,3 +465,15 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 
 .modal-card.sheetcard{text-align:left}
 .letter-sheet-body{text-align:left}
+
+.acct-chip{flex:none;height:30px;padding:0 10px;border-radius:15px;background:var(--hdr-ctl);color:var(--hdr-fg);font-size:14px;font-weight:700;display:inline-flex;align-items:center;letter-spacing:.02em}
+@media (max-width:899px){.acct-chip{display:none}}
+@media (min-width:900px){.acct-chip{order:1}}
+
+.clock-bar{flex:none;display:flex;align-items:center;justify-content:center;gap:.8rem;flex-wrap:wrap;padding:.45rem 1rem;background:var(--hl-bg);color:var(--hl-fg);box-shadow:inset 0 -1.5px 0 var(--hl-ring);font-size:.8rem;font-weight:700;line-height:1.35;text-align:center}
+.clock-btn{min-height:34px;padding:0 .9rem;border-radius:999px;box-shadow:inset 0 0 0 1.5px currentColor;font-weight:700;font-size:.8rem}
+.clock-btn:hover{background:rgba(0,0,0,.08)}
+@media (min-width:900px){
+  body{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"clk clk clk" "hdr hdr hdr" "nav main side" "nav mic side"}
+  .clock-bar{grid-area:clk}
+}

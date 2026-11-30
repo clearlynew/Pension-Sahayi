@@ -1445,6 +1445,9 @@ def on_letter_review(S: Sess, inp: dict) -> dict:
     if yn == "no":                         # not sent, but kept: it stays a draft, with a "Review draft" button on the case card
         return finish(S, ("ശരി, കത്ത് അയയ്ക്കുന്നില്ല. ഡ്രാഫ്റ്റ് സൂക്ഷിച്ചിട്ടുണ്ട്. അയയ്ക്കാൻ തോന്നുമ്പോൾ 'ആവശ്യങ്ങൾ' എന്ന പേജിൽ നിന്ന് തുറക്കാം.",
                           "Okay, I will not send it. The draft is kept; open it from the Cases page whenever you like."))
+    txt = inp.get("text") or ""
+    if txt and edits.parse(txt, _letter_values(S)[0]):          # "my name is Hima", "change X to Y", said while the letter is on screen
+        return on_letter_change(S, inp)
     return _unclear(S, inp.get("text", ""))
 
 
@@ -1524,11 +1527,23 @@ def apply_letter_edit(S: Sess, req: dict) -> list[str]:
             prof["name"] = _val(newname)
             done.append(f"the name at the end is now '{newname}'")
         return done
-    for fid in ("aadhaar_name", "passbook_name"):                       # names: only when the whole name was meant
-        if whole(slots.get(fid)):
-            slots[fid] = _val(newname); done.append(f"{fid.replace('_', ' ')} is now '{newname}'")
-    if whole(name):
-        prof["name"] = _val(newname); done.append(f"the name at the end is now '{newname}'")
+    def one_word(v):
+        """"Change Mary to Hima" for the name "Mary Thomas": the one word that was said is replaced and the rest of the name stays."""
+        if isinstance(v, dict) and isinstance(v.get("v"), str) and len(v["v"].split()) > 1 and len(x.split()) == 1:
+            toks = v["v"].split()
+            for i, t in enumerate(toks):
+                if _name_match(x, t):
+                    toks[i] = newname
+                    return _val(" ".join(toks))
+        return None
+
+    for fid in ("aadhaar_name", "passbook_name"):                       # names: the whole name, or one word of it
+        new = _val(newname) if whole(slots.get(fid)) else one_word(slots.get(fid))
+        if new:
+            slots[fid] = new; done.append(f"{fid.replace('_', ' ')} is now '{new['v']}'")
+    new = _val(newname) if whole(name) else one_word(name)
+    if new:
+        prof["name"] = new; done.append(f"the name at the end is now '{new['v']}'")
     lb = prof.get("local_body")
     if isinstance(lb, dict) and (whole(lb) or (places.resolve(x) or {}).get("body", {}).get("full_en") == lb.get("v")):
         new = places.value(y) or _val(y)
@@ -1570,11 +1585,35 @@ def _letter_values(S: Sess) -> tuple[list[str], dict]:
     return known, details
 
 
+_KEEP = re.compile(r"\b(nothing|no changes?|no more|fine|good|ok|okay|correct|perfect|all right|alright|that'?s all|leave it|keep it|no need|looks right)\b|"
+                  r"ഒന്നുമില്ല|ഒന്നും വേണ്ട|മാറ്റമില്ല|മാറ്റം വേണ്ട|കുഴപ്പമില്ല|ശരിയാണ്|ഒക്കെ|ഓക്കേ|ശരിയാ", re.I)
+_SEND = re.compile(r"\b(send|submit)\b|അയയ്ക്ക|അയക്ക|സബ്മിറ്റ്", re.I)
+
+
+def _keep_or_send(text: str) -> str | None:
+    """At "what should be changed?": "nothing", "it's fine", "letter is fine, send it" mean no change (and the last one means send), not text to add."""
+    t = (text or "").strip()
+    if not t or len(t.split()) > 9:
+        return None
+    if _SEND.search(t) and (_KEEP.search(t) or re.fullmatch(r"(?i)\s*(?:please\s+)?(?:send|submit)(?: it| the letter)?(?: now| please)?\s*[.!]?", t)):
+        return "send"
+    if _KEEP.search(t) and not re.search(r"\b(change|replace|add|instead)\b|മാറ്റി|ചേർക്ക", t, re.I):
+        return "keep"
+    return None
+
+
 def on_letter_change(S: Sess, inp: dict) -> dict:
     if inp.get("pick") == "keep" or (inp.get("yn") == "no" and not inp.get("text", "").strip("വേണ്ട nNoO .")):
         return letter_view(S)
     known, details = _letter_values(S)
-    req = edits.parse(inp.get("text") or "", known) or (llm.parse_edit(inp["text"], details) if inp.get("text") and len(inp["text"].split()) >= 3 else None)
+    req = edits.parse(inp.get("text") or "", known)
+    if not req:
+        k = _keep_or_send(inp.get("text") or "")
+        if k == "send":
+            return on_letter_review(S, {"yn": "yes", "text": inp.get("text", "")})
+        if k == "keep":
+            return letter_view(S, ("ശരി, കത്തിൽ മാറ്റമില്ല.", "Okay, no change to the letter."))
+    req = req or (llm.parse_edit(inp["text"], details) if inp.get("text") and len(inp["text"].split()) >= 3 else None)
     if req:                                           # "change X to Y": do it, instead of pasting the sentence into the letter
         done = apply_letter_edit(S, req)
         if not done and req.get("loose"):             # "X മാറ്റി Y" with no closing verb was only a guess: treat it as a note
@@ -2007,11 +2046,78 @@ def process_time(S: Sess) -> list[dict]:
             db.update(S.c, "cases", c["id"], level_proposed=1)
             S.ctx["proposals"].append({"kind": "appeal", "case_id": c["id"], "days": el})
             events.append({"kind": "appeal", "case_id": c["id"]})
+    said: set = set()
     for r in db.rows(S.c, "SELECT * FROM reminders WHERE session_id=? AND fired=0 AND due_day<=?", S.id, S.off):
         db.update(S.c, "reminders", r["id"], fired=1)
-        S.ctx["proposals"].append({"kind": "reminder", "text_ml": r["text_ml"], "text_en": r["text_en"], "case_id": r["case_id"]})
-        events.append({"kind": "reminder", "case_id": r["case_id"]})
+        text_ml, text_en = r["text_ml"], r["text_en"]
+        dl = _document_deadline(S, r["case_id"])
+        if dl:                                          # a "3 days left" reminder read after the deadline must not still say "3 days left"
+            text_ml, text_en = _deadline_text(S, *dl)
+            db.update(S.c, "reminders", r["id"], text_ml=text_ml, text_en=text_en)
+            S.ctx.setdefault("deadline_told", [])
+            if (r["case_id"], text_en) in said:
+                continue                                # two reminders that now say the same thing: say it once
+            said.add((r["case_id"], text_en))
+            if dl[2] < S.today():
+                S.ctx["deadline_told"] = list(set(S.ctx["deadline_told"]) | {r["case_id"]})
+        S.ctx["proposals"].append({"kind": "reminder", "text_ml": text_ml, "text_en": text_en, "case_id": r["case_id"]})
+        events.append({"kind": "deadline" if dl and dl[2] < S.today() else "reminder", "case_id": r["case_id"]})
+    for c in db.rows(S.c, "SELECT * FROM cases WHERE session_id=? AND type='document_due' AND status!='Resolved'", S.id):
+        dl = _document_deadline(S, c["id"])
+        told = S.ctx.setdefault("deadline_told", [])
+        if dl and dl[2] < S.today() and c["id"] not in told:       # the date went by without a reminder to say so: say it now
+            told.append(c["id"])
+            ml, en = _deadline_text(S, *dl)
+            S.ctx["proposals"].append({"kind": "reminder", "text_ml": ml, "text_en": en, "case_id": c["id"]})
+            events.append({"kind": "deadline", "case_id": c["id"]})
     return events
+
+
+def _document_deadline(S: Sess, case_id) -> tuple | None:
+    """(document, ...) for a document-due case: its name in both languages and the deadline date, else None."""
+    c = db.row(S.c, "SELECT type, slots FROM cases WHERE id=?", case_id) if case_id else None
+    if not c or c["type"] != "document_due":
+        return None
+    sl = json.loads(c["slots"] or "{}")
+    try:
+        return sl["document"], sl["deadline"], date.fromisoformat(sl["deadline"]["v"])
+    except (KeyError, ValueError, TypeError):
+        return None
+
+
+def _deadline_text(S: Sess, doc: dict, _dl: dict, d: date) -> tuple[str, str]:
+    """What is true today about a document's deadline, in both languages."""
+    left = (d - S.today()).days
+    if left > 0:
+        return (f"{doc['ml']} സമർപ്പിക്കാൻ {tu.ml_number(left)} ദിവസം കൂടി മാത്രം.", f"Only {left} days left to submit: {doc['en']}.")
+    if left == 0:
+        return (f"{doc['ml']} സമർപ്പിക്കാനുള്ള അവസാന ദിവസം ഇന്നാണ്.", f"Today is the last day to submit: {doc['en']}.")
+    return (f"{doc['ml']} സമർപ്പിക്കാനുള്ള അവസാന തീയതി ({_short(d)}) കഴിഞ്ഞു. സമർപ്പിച്ചിട്ടുണ്ടെങ്കിൽ 'രേഖ സമർപ്പിച്ചു' തൊടൂ; ഇല്ലെങ്കിൽ ഉടൻ ഓഫീസിൽ പോയി ഇനി എന്ത് ചെയ്യണമെന്ന് ചോദിക്കൂ.",
+            f"The deadline to submit {doc['en']} ({_short(d)}) has passed. If you have submitted it, tap 'Document submitted'; if not, go to the office now and ask what to do.")
+
+
+def time_summary(S: Sess, days: int, events: list[dict]) -> dict:
+    """One short note after the demo clock moves: how far, and everything that became due, so nothing happens silently."""
+    d = _short(S.today())
+    ml = [f"{tu.ml_number(days)} ദിവസം കഴിഞ്ഞു ({d})."]
+    en = [f"{days} day{'s' if days != 1 else ''} later ({d})."]
+    for e in events:
+        c = db.row(S.c, "SELECT title_ml, title_en FROM cases WHERE id=?", e.get("case_id")) if e.get("case_id") else None
+        if not c:
+            if e["kind"] == "reminder":
+                ml.append("ഒരു ഓർമ്മപ്പെടുത്തൽ വന്നു."); en.append("A reminder came.")
+            continue
+        if e["kind"] == "reminder":
+            ml.append(f"'{c['title_ml']}': ഓർമ്മപ്പെടുത്തൽ വന്നു."); en.append(f"'{c['title_en']}': a reminder came.")
+        elif e["kind"] == "followup":
+            ml.append(f"'{c['title_ml']}': ഓർമ്മപ്പെടുത്തൽ കത്ത് എഴുതാൻ സമയമായി."); en.append(f"'{c['title_en']}': time for a follow-up letter.")
+        elif e["kind"] == "appeal":
+            ml.append(f"'{c['title_ml']}': ഔപചാരിക അപ്പീൽ തുറന്നു."); en.append(f"'{c['title_en']}': the formal appeal is open.")
+        elif e["kind"] == "deadline":
+            ml.append(f"'{c['title_ml']}': അവസാന തീയതി കഴിഞ്ഞു."); en.append(f"'{c['title_en']}': the deadline has passed.")
+    if len(en) == 1:
+        ml.append("പുതുതായി ഒന്നും ചെയ്യാനായിട്ടില്ല."); en.append("Nothing new is due yet.")
+    return {"ml": " ".join(ml), "en": " ".join(en)}
 
 
 def deliver_proposal(S: Sess) -> dict | None:
@@ -2360,7 +2466,7 @@ def new_demo_session(c, user_id: int, scenario: str) -> tuple[str, dict, str]:
 
 
 def new_fresh_demo_session(c, user_id: int) -> tuple[str, dict]:
-    """The "Start fresh" demo card: an example pensioner (Mary, Kodungallur) with consent given and no history, waiting for the problem."""
+    """The "Example · Mary" demo card: an example pensioner (Mary, Kodungallur) with consent given and no history, waiting for the problem."""
     sid = new_session(c, user_id)
     S = Sess(c, sid)
     S.consent = json.dumps({"given": True, "at": S.today().isoformat(), "how": "demo"})
@@ -2432,6 +2538,11 @@ def next_step(S: Sess, cs: dict, rem: list[dict]) -> dict:
             return out(f"ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു. ഔപചാരിക ഒന്നാം അപ്പീൽ {opens}-ന് തുറക്കും.", f"Follow-up sent. The formal first appeal opens on {opens}.")
         d = _short(S.day_date(cs["submitted_day"] + 15))
         return out(f"മറുപടിക്കായി കാത്തിരിക്കുന്നു. {d}-ന് ഞാൻ വീണ്ടും നോക്കും.", f"Waiting for a reply. I will check again on {d}.")
+    if cs["type"] == "document_due":
+        dl = _document_deadline(S, cs["id"])
+        if dl and dl[2] < S.today():
+            ml, en = _deadline_text(S, *dl)
+            return out(ml, en, True)
     coming = sorted((r for r in rem if r["case_id"] == cs["id"] and not r["fired"]), key=lambda r: r["due_day"])
     if coming:
         r = coming[0]; d = _short(S.day_date(r["due_day"]))

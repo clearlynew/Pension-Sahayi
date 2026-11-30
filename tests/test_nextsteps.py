@@ -124,3 +124,25 @@ def test_changing_the_name_by_voice_in_malayalam_works_and_the_name_stays_in_eng
     body = c.view["ui"]["letter"]["body"]
     assert "Mary Joseph" in body and "മേരി ജോസഫ്" not in body and "പേര് മേരി" not in body
     assert "Mary Joseph" in c.view["ui"]["letter"]["body_en"]
+
+
+def test_in_the_letter_change_step_nothing_or_its_fine_means_no_change_and_send_means_send():
+    c = Chat(); onboard(c)
+    finish_complaint(c)
+    before = c.view["ui"]["letter"]["body"]
+    c.say(None, action="answer", value="change")
+    c.say("nothing")                                                              # not "Shall I add 'nothing' to the letter?"
+    assert c.stage == "letter_review" and c.view["ui"]["letter"]["body"] == before
+    c.say(None, action="answer", value="change")
+    c.say("letter is fine send it")                                               # means: no change, and send
+    assert c.stage != "letter_change" and c.snap["cases"][0]["letters"][0]["status"] == "sent"
+
+
+def test_malayalam_name_changes_in_the_forms_people_actually_say_them():
+    c = Chat(); onboard(c)
+    finish_complaint(c)
+    c.say(None, action="answer", value="change")
+    c.say("പേര് മേരി മാറ്റി ഹിമ എന്നാക്ക്")                                        # "name: change Mary to Hima"
+    assert c.stage == "letter_review" and "Hima" in c.view["ui"]["letter"]["body"]
+    c.say("എൻറെ പേര് ഹിമ പി എന്നാണ്")                                               # said while the letter is on screen: "my name is Hima P"
+    assert c.stage == "letter_review" and "Hima P" in c.view["ui"]["letter"]["body"]

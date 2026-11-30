@@ -97,3 +97,37 @@ def test_the_status_check_has_the_five_portal_steps():
     joined = " ".join(en for _, en in flow.CHECK_STEPS)
     assert "Pension Thirachil" in joined and "Aadhaar number" in joined and "code" in joined and "Search" in joined
     assert "type it on the portal only" in joined
+
+
+def test_skipping_past_a_document_deadline_says_it_has_passed_instead_of_days_left():
+    from tests.test_options import ff
+    c = Chat(); onboard(c)
+    c.say("I need an income certificate deadline")
+    c.say(None, action="pick", value="income") if c.view["ui"].get("options") else c.say("income certificate")
+    if c.stage == "confirm":
+        c.say("yes")
+    c.say("15 December 2026"); c.say("yes")
+    for _ in range(3):
+        c.say(None, action="answer", value="yes")
+    r = ff(c, 45)                                                                  # well past 15 December
+    assert "deadline" in r["summary"]["en"].lower() and r["summary"]["ml"]
+    said = r["view"]["reply"]["en"]
+    assert "has passed" in said and "Only 3 days left" not in said and "Only 14 days left" not in said
+    case = next(x for x in r["cases"] if x["type"] == "document_due")
+    assert "has passed" in case["next"]["en"] and case["next"]["needs_you"]       # the card says what to do now
+    r2 = ff(c, 3)
+    assert not any(e["kind"] == "deadline" for e in r2["events"])                  # said once, not on every skip
+
+
+def test_skipping_to_a_reminder_gives_the_days_left_that_are_true_that_day():
+    from tests.test_options import ff
+    c = Chat(); onboard(c)
+    c.say("I need an income certificate deadline")
+    c.say(None, action="pick", value="income") if c.view["ui"].get("options") else c.say("income certificate")
+    if c.stage == "confirm":
+        c.say("yes")
+    c.say("15 December 2026"); c.say("yes")
+    for _ in range(3):
+        c.say(None, action="answer", value="yes")
+    r = ff(c, 1)
+    assert "Nothing new is due yet" in r["summary"]["en"] or "later" in r["summary"]["en"]

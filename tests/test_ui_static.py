@@ -90,3 +90,16 @@ def test_the_chatbot_reads_the_options_and_letters_can_be_viewed_again():
     assert "function optionsSpoken" in js and "withOptions(spoken(v.reply), v)" in js        # choices are spoken after the question
     assert 'id="letterSheet"' in html and 'id="allLetters"' in html and "function openLetterSheet" in js
     assert 'class="set demo" open' in html                                                    # demo tools are visible, not hidden behind a closed fold
+
+
+def test_a_demo_login_does_not_outlive_the_visit_and_the_account_is_shown():
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    assert 'if (account === "demo" && !visit.get("demo"))' in js and 'visit.set("demo", "1")' in js
+    assert 'id="acctChip"' in html and "Example · Mary" in js
+
+
+def test_a_moved_demo_clock_is_shown_on_every_screen_with_a_way_back():
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    assert 'id="clockBar"' in html and 'id="clockReset"' in html and "Demo clock is" in js
