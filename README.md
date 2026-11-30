@@ -199,7 +199,7 @@ ID shows up at once (it only answers from your own machine or network).
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q          # 173 tests, no keys or network needed
+pytest -q          # 176 tests, no keys or network needed
 ```
 
 About 6,100 lines of Python in `backend/`, 1,500 lines of front end in `static/`, and 2,100 lines of tests. The tests drive whole journeys through the
@@ -213,8 +213,11 @@ runs them and builds the image on every push.
 
 ## Limits and licences
 
-- The offline Piper voices (`voices/`) are from the MIT-licensed Piper collection; their training-data licence is unconfirmed (see
-  `voices/README.md`). The Malayalam voice is understandable but not natural; Sarvam is the natural option.
+- The offline Piper voices (`voices/`) are an offline fallback for the prototype only. Piper itself is MIT-licensed, but the voices carry their training-data
+  licences: three of the four are fine-tuned from the Blizzard-2013-based "lessac" voice (research use only), and `hfc_male` is CC BY-NC-SA (non-commercial).
+  They must be replaced (Sarvam's licensed voice, or a CC BY voice) before any commercial use; details in `voices/README.md`. The Malayalam voice is
+  understandable but not natural; Sarvam is the natural option.
+- The fonts in `static/fonts/` (Noto Sans Malayalam and Atkinson Hyperlegible) are under the SIL Open Font License 1.1 and are served from the app itself, so the screen looks the same offline.
 - The Malayalam wording and the name dictionary (`backend/translit_ml.py`) were written for this prototype and should be reviewed by a native speaker.
 - The place list comes from Wikidata (CC0) plus six corporations added by hand (`backend/data/README.md`); check it against the official list.
 - Voice input without a Sarvam key works only in Chrome and Edge (their built-in speech recognition, which needs the internet); in other browsers use typing. Real microphone behaviour varies by browser and device.

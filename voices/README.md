@@ -19,3 +19,21 @@ How they were chosen: ten Piper English voices were each asked to say the app's 
 offline speech recogniser (PocketSphinx) and scored by word errors. Amy (female) and hfc_male were the clearest; the first male
 choice (ryan) was clearly worse, and speaking too fast made words blur. The pace for each voice is `SLOWNESS_EN` in `backend/voice.py`
 (>1 = slower). This is a proxy for a human ear, so listen and adjust.
+
+## Licences: read before any commercial use
+
+Checked against each voice's model card (https://huggingface.co/rhasspy/piper-voices). This is a reading of public text, not legal advice.
+
+| Voice | Dataset and licence on its model card | Trained from |
+|---|---|---|
+| `ml_IN-meera-medium`, `ml_IN-arjun-medium` | Indic TTS Malayalam corpus, licence "See URL", not confirmed | fine-tuned from the English **lessac** voice |
+| `en_US-hfc_male-medium` | Hi-Fi Captain, **CC BY-NC-SA 4.0 (non-commercial)** | fine-tuned from **lessac** |
+| `en_US-amy-medium` | Mycroft Mimic3 voices, licence "See URL" | fine-tuned from the Hi-Fi TTS voice (CC BY 4.0, LibriVox recordings) |
+
+The **lessac** voice comes from the Blizzard 2013 data, whose licence limits the "Materials" to research purposes and excludes commercial use,
+including voice-synthesis products. Three of our four voices are fine-tuned from it, so they should be treated as **research and prototype only**.
+Models trained only on LibriTTS (CC BY 4.0, public-domain LibriVox recordings) would allow commercial use with attribution, but none of the
+voices above is one of those.
+
+What this means here: the Piper voices are only the offline fallback. In a real launch they are replaced by Sarvam's licensed voice
+(or by CC BY voices such as a LibriTTS-trained Piper voice for English). Nothing in the app depends on them.

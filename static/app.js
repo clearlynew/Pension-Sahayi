@@ -81,11 +81,12 @@ const I = {
   letter_meaning: ["🌐 ഇംഗ്ലീഷിൽ എന്താണ് പറയുന്നത്", "🌐 What this letter says (English)"],
   no_audio: ["ശബ്ദം ലഭ്യമല്ല - എഴുത്ത് വായിക്കൂ", "Audio unavailable - please read the text"],
   type_now: ["ശബ്ദം പ്രവർത്തിക്കുന്നില്ല. ടൈപ്പ് ചെയ്യൂ.", "Speech is not working. Please type."],
+  try_demo: ["ഡെമോ പരീക്ഷിക്കൂ", "Try the demo"],
   confirm_del: ["എല്ലാ വിവരങ്ങളും മായ്ക്കണോ?", "Erase all your data?"], restart: ["വീണ്ടും തുടങ്ങാം", "Start again"],
 };
 const STATUS = { Drafted: ["ഡ്രാഫ്റ്റ്", "Drafted"], Submitted: ["സമർപ്പിച്ചു", "Submitted"], Waiting: ["കാത്തിരിക്കുന്നു", "Waiting"],
   Escalated: ["അപ്പീൽ നൽകി", "Escalated"], Resolved: ["പരിഹരിച്ചു", "Resolved"] };
-const ICON = { Drafted: "📝", Submitted: "📤", Waiting: "⏳", Escalated: "⚠️", Resolved: "✅" };
+const ICON = { Drafted: "doc", Submitted: "send", Waiting: "hourglass", Escalated: "warn", Resolved: "check" };
 
 const $ = (s, r = document) => r.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -97,9 +98,44 @@ const el = (tag, attrs = {}, ...kids) => {
   kids.flat().forEach(c => n.append(c instanceof Node ? c : document.createTextNode(c ?? "")));
   return n;
 };
+/* Line icons in the design's one style (24px grid, rounded strokes); ic(name, size) returns an element that can sit in a button or a card. */
+const ICONS = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2.5"/>',
+  mute: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',
+  speaker: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+  pencil: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  arrow: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+  doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+  hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
+  send: '<path d="M3 11l18-8-8 18-2-8z"/>',
+  warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',
+  scale: '<path d="M12 4v16M7 20h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  printer: '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+  logout: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
+  reset: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>',
+  home: '<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.6 1.7-2.4 3-2.4s2.5.8 3 2.4M15 10h3M15 14h3"/>',
+  pause: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+  megaphone: '<path d="M3 10v4h3l8 4V6L6 10zM18 9a4 4 0 0 1 0 6"/>',
+  whatsapp: '<path d="M4 20l1.4-4.2A8 8 0 1 1 8.2 18.6z"/><path d="M9 9c0 3 3 6 6 6l1.2-1.4-2-1-1 .6c-1-.4-1.8-1.2-2.2-2.2l.6-1-1-2z"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+};
+const ic = (name, size = 22) => {
+  const n = document.createElement("span"); n.className = "ico";
+  n.innerHTML = `<svg class="i" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`; return n;
+};
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
                 set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
 
+try { if (localStorage.getItem("token")) document.getElementById("splash").hidden = true; } catch {}      // someone already signed in goes straight to the app, with no flash of the home page
 let lang = store.get("lang") || "ml", sid = store.get("sid"), token = store.get("token"), view = null, snap = {}, busy = false;
 const t = (k) => I[k][lang === "ml" ? 0 : 1];
 const L = (o) => (o && (o[lang] ?? o.ml)) || "";
@@ -117,12 +153,12 @@ const api = async (path, body, method = "POST") => {
 function onAuthLost() { token = null; wipePerson(); showLogin(); }
 /* In-page pop-up that replaces the browser's confirm() / prompt(): same look as the rest of the app, in the chosen language.
    Resolves true/false for a question, or the typed text (or null) when `input` is given. */
-function ask({ icon = "❔", title, body = "", ok, cancel, danger = false, input = null, single = false }) {
+function ask({ icon = "help", title, body = "", ok, cancel, danger = false, input = null, single = false }) {
   return new Promise(resolve => {
     const d = $("#dialog"), card = d.firstElementChild, inp = $("#dlgInput");
     const prevFocus = document.activeElement;
     card.classList.toggle("danger", danger);
-    $("#dlgIcon").textContent = icon; $("#dlgTitle").textContent = title || t("sure_h"); $("#dlgBody").textContent = body; $("#dlgBody").hidden = !body;
+    $("#dlgIcon").replaceChildren(ICONS[icon] ? ic(icon, 30) : icon); $("#dlgTitle").textContent = title || t("sure_h"); $("#dlgBody").textContent = body; $("#dlgBody").hidden = !body;
     $("#dlgOk").textContent = ok || t("ok"); $("#dlgCancel").textContent = cancel || t("cancel_btn");
     $("#dlgCancel").hidden = single; $(".modal-actions", d).classList.toggle("single", single);
     inp.hidden = input === null; inp.value = ""; if (input !== null) inp.placeholder = input;
@@ -144,7 +180,7 @@ const digitsML = (d) => [...d].map(x => DIG_ML[+x] ?? x).join(", ");
 const DIG_EN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const digitsEN = (d) => [...d].join(" ");
 let narrationOn = store.get("narr") !== "off", gestured = false, queuedNarr = null, lastNarr = null;
-const ev_target_is_lang = (e) => !!(e && e.target && e.target.closest && e.target.closest("[data-lang],#langBtn"));
+const ev_target_is_lang = (e) => !!(e && e.target && e.target.closest && e.target.closest("[data-lang],.js-lang"));
 /* Browsers only allow sound after a tap, so a screen shown before the first tap is spoken at the first tap. */
 ["pointerdown", "keydown", "touchstart"].forEach(name => addEventListener(name, (ev) => {
   if (gestured) return; gestured = true;
@@ -196,20 +232,20 @@ function applyStatic() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i]").forEach(n => n.textContent = t(n.dataset.i));
   document.querySelectorAll("[data-ph]").forEach(n => n.placeholder = t(n.dataset.ph));
-  $("#langBtn").textContent = lang === "ml" ? "EN" : "മല";
+  document.querySelectorAll(".js-lang").forEach(b => b.textContent = lang === "ml" ? "EN" : "മല");
   document.querySelectorAll(".seg2 button[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeChoice === themeChoice));
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === voiceGender));
   $("#splashText").textContent = view?.resumed ? t("resume_splash") : t("splash");
-  $("#startBtn").textContent = t("start"); $("#splashNote").textContent = t("splash_note");
-  $("#voiceBtn").textContent = narrationOn ? "🔊 " + t("voice_on") : "🔇 " + t("voice_off"); $("#voiceBtn").setAttribute("aria-pressed", narrationOn);
+  $("#startLbl").textContent = t("start"); $("#splashNote").textContent = t("splash_note");
+  $("#voiceBtn").replaceChildren(ic(narrationOn ? "speaker" : "mute", 22), narrationOn ? t("voice_on") : t("voice_off")); $("#voiceBtn").setAttribute("aria-pressed", narrationOn);
   if (!$("#login").hidden) renderLoginText();
   setMicState(micState);
 }
 const sizes = [18, 20, 24, 28, 32]; let sizeI = Math.min(4, Math.max(0, +(store.get("size") ?? 1)));
 function applySize() { document.documentElement.style.setProperty("--fs", sizes[sizeI] + "px"); store.set("size", sizeI); }
-$("#sizeUp").onclick = () => { sizeI = Math.min(4, sizeI + 1); applySize(); narrate(N.bigger); };
-$("#sizeDown").onclick = () => { sizeI = Math.max(0, sizeI - 1); applySize(); narrate(N.smaller); };
+document.querySelectorAll(".js-size-up").forEach(b => b.onclick = () => { sizeI = Math.min(4, sizeI + 1); applySize(); narrate(N.bigger); });
+document.querySelectorAll(".js-size-down").forEach(b => b.onclick = () => { sizeI = Math.max(0, sizeI - 1); applySize(); narrate(N.smaller); });
 $("#voiceBtn").onclick = () => {
   narrationOn = !narrationOn; store.set("narr", narrationOn ? "on" : "off"); applyStatic();
   if (narrationOn) speak(t("voice_on"), { force: true }); else { stopPlayback(); toast(t("voice_off")); }
@@ -222,7 +258,7 @@ function setLang(l) {
   else narrate(l === "ml" ? N.langML : N.langEN);
   if (sid) api("/api/settings", { session_id: sid, lang }).catch(() => {});
 }
-$("#langBtn").onclick = () => setLang(lang === "ml" ? "en" : "ml");
+document.querySelectorAll(".js-lang").forEach(b => b.onclick = () => setLang(lang === "ml" ? "en" : "ml"));
 document.querySelectorAll(".seg2 button[data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
 /* ---- settings: voice, theme, narration */
 let themeChoice = store.get("theme") || "auto", voiceGender = store.get("voice") || "female";
@@ -235,9 +271,14 @@ document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => {
   voiceGender = b.dataset.voice; store.set("voice", voiceGender); applyStatic();
   speak(spoken({ ml: "ഇതാണ് എന്റെ ശബ്ദം. ഞാൻ നിങ്ങളെ സഹായിക്കാം.", en: "This is my voice. I am here to help you." }), { force: true });        // a short sample of the voice just chosen
 });
-$("#settingsBtn").onclick = () => { $("#settings").hidden = false; narrate({ ml: "ഇത് ക്രമീകരണങ്ങൾ. ശബ്ദം, രൂപം, ഭാഷ, ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ ഇവിടെ ഉണ്ട്.", en: "These are the settings: voice, look, language, log out, delete my data and the demo tools." }); };
+$("#profileBtn").onclick = () => { $("#settings").hidden = false; narrate({ ml: "ഇത് ക്രമീകരണങ്ങൾ. ശബ്ദം, രൂപം, ഭാഷ, ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ ഇവിടെ ഉണ്ട്.", en: "These are the settings: voice, look, language, log out, delete my data and the demo tools." }); };
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#settings").hidden && $("#dialog").hidden) $("#settingsClose").click(); });
 $("#settingsClose").onclick = () => { $("#settings").hidden = true; stopPlayback(); };
+/* the sun button flips between light and dark (from "auto" it flips away from whatever the device is showing); the full Auto / Light / Dark choice is in Settings */
+document.querySelectorAll(".js-theme").forEach(b => b.onclick = () => {
+  const dark = themeChoice === "dark" || (themeChoice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  themeChoice = dark ? "light" : "dark"; store.set("theme", themeChoice); applyTheme();
+});
 applyTheme();
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   showTab(b.dataset.tab);
@@ -245,11 +286,20 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
 });
 const casesNarr = () => N.cases((snap.cases || []).filter(c => c.status !== "Resolved").length);
 $("#casesListen").onclick = () => speak(spoken(casesNarr()), { force: true });
+/* "Listen" always reads the screen you are on: the last thing said in the chat (or the letter), the cases summary, or the family page. */
+function listenHere() {
+  const tab = document.body.dataset.tab || "talk";
+  if (tab === "cases") return speak(spoken(casesNarr()), { force: true });
+  if (tab === "family") return speak(spoken(N.family), { force: true });
+  $("#replayBtn").onclick();
+}
+["#listenBtn", "#talkListen", "#familyListen"].forEach(id => { const b = $(id); if (b) b.onclick = listenHere; });
 /* The bar with the microphone floats over the bottom of the page; keep the end of the page (the end of a letter!) clear of it. */
 try { const mb = $("#micBar"); new ResizeObserver(() => document.documentElement.style.setProperty("--mic-h", (mb.offsetHeight + 24) + "px")).observe(mb); } catch {}
 function showTab(name) {
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
   document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== "tab-" + name);
+  document.body.dataset.tab = name;
   $("#micBar").hidden = name !== "talk";
 }
 
@@ -325,7 +375,7 @@ function render() {
 function pill(c, onedit) {
   return el("div", { class: "chip" },
     el("div", {}, el("small", {}, L(c.label)), L(c.value)),
-    el("button", { class: "edit", "aria-label": t("edit"), onclick: onedit }, "✎"));
+    el("button", { class: "edit", "aria-label": t("edit"), onclick: onedit }, ic("pencil", 20)));
 }
 function renderSaved() {
   const box = $("#saved"); box.replaceChildren();
@@ -335,9 +385,9 @@ function renderPending() {
   const b = $("#pendingBar");
   const attn = (snap.attention || []).length;
   b.hidden = !((view.pending > 0 || attn > 0) && view.stage === "idle");
-  if (view.pending > 0) b.replaceChildren(el("b", {}, "🔔 " + t("pending") + (view.pending > 1 ? ` (${view.pending})` : "")),
+  if (view.pending > 0) b.replaceChildren(el("b", {}, ic("bell", 22), t("pending") + (view.pending > 1 ? ` (${view.pending})` : "")),
     el("button", { class: "btn primary", onclick: () => turn({ action: "next_proposal" }) }, t("hear")));
-  else b.replaceChildren(el("b", {}, `🔔 ${attn} ${t("attn")}`), el("button", { class: "btn primary", onclick: () => showTab("cases") }, t("see")));      // something on the Cases page needs the person
+  else b.replaceChildren(el("b", {}, ic("bell", 22), `${attn} ${t("attn")}`), el("button", { class: "btn primary", onclick: () => showTab("cases") }, t("see")));      // something on the Cases page needs the person
 }
 /* The letter is always written in Malayalam (it goes to a Kerala office). Anyone who cannot read it gets the same letter in
    English: open by default when the app is in English, one tap away when it is in Malayalam. */
@@ -345,14 +395,14 @@ const letterLines = (text) => text.split("\n").map((ln, i) => el("div", { class:
 const STEP_NAME = [["ഒന്നാം അപ്പീൽ", "First appeal"], ["രണ്ടാം അപ്പീൽ", "Second appeal"], ["റിവിഷൻ ഹർജി", "Revision petition"]];
 const stepName = (n) => (STEP_NAME[Math.min(Math.max(n, 1), 3) - 1] || STEP_NAME[0])[lang === "ml" ? 0 : 1];
 function levelPill(Lt) {
-  if (Lt.route === "rejection") return el("span", { class: "pill" }, lang === "ml" ? "⚖ കളക്ടർക്ക് അപ്പീൽ" : "⚖ Collector appeal");
+  if (Lt.route === "rejection") return el("span", { class: "pill" }, lang === "ml" ? "കളക്ടർക്ക് അപ്പീൽ" : "Collector appeal");
   const n = Lt.level || 0; if (!n) return "";
-  return el("span", { class: "pill" }, "⚖ " + stepName(n));
+  return el("span", { class: "pill" }, stepName(n));
 }
 function letterBlocks(L, id = "letterBody", head = false) {
   const paper = el("div", { class: "letter", id, "data-blk": "ml" }, ...letterLines(L.body));
   const official = head ? el("div", { class: "sheet" }, el("div", { class: "sheet-head" },
-    el("span", {}, "✉ " + t("letter_h") + " · " + t("sim")), levelPill(L)), paper) : paper;
+    el("span", {}, ic("mail", 18), t("letter_h") + " · " + t("sim")), levelPill(L)), paper) : paper;
   if (!L.body_en) return [official];
   const meaning = el("details", { class: "letter-en", open: lang === "en" },
     el("summary", {}, el("b", {}, t("letter_meaning"))), el("div", { class: "letter", "data-blk": "en" }, ...letterLines(L.body_en)));
@@ -381,7 +431,7 @@ function renderLetter() {
   if (!u || !u.letter || (u.kind !== "letter" && !u.show_letter)) return;       // the letter stays on screen while the person says what to change
   box.append(el("div", { class: "letter-wrap" },
     ...letterBlocks(u.letter, "letterBody", true),
-    u.letter.flag_note ? el("div", { class: "card" }, "⚠ " + u.letter.flag_note) : ""));
+    u.letter.flag_note ? el("div", { class: "card" }, ic("warn", 20), " " + u.letter.flag_note) : ""));
 }
 /* Tap-only path: the six situations are always on the screen when nothing is being asked, so nobody has to know what to say. */
 /* Local-body autocomplete: whenever the app asks for the panchayat / municipality / corporation, typing shows Kerala's real names. */
@@ -405,13 +455,13 @@ function placesFor(view) {
   if (f === "local_body") inp.setAttribute("list", "placeList"); else inp.removeAttribute("list");
 }
 const SITUATIONS = [
-  ["pension_stopped", "💔", "എന്റെ പെൻഷൻ നിന്നു", "My pension stopped"], ["mustering_due", "🪪", "മസ്റ്ററിംഗ് ചെയ്യണം", "Mustering is due"],
-  ["doorstep_ended", "🏠", "വീട്ടിൽ എത്തിക്കുന്നത് നിന്നു", "Home delivery ended"], ["document_due", "📄", "ഒരു രേഖ സമർപ്പിക്കണം", "A document is due"],
-  ["pension_check", "❓", "പെൻഷൻ വന്നോ?", "Has my pension come?"], ["complaint", "📢", "പരാതി നൽകണം", "Make a complaint"]];
+  ["pension_stopped", "pause", "എന്റെ പെൻഷൻ നിന്നു", "My pension stopped"], ["mustering_due", "idcard", "മസ്റ്ററിംഗ് ചെയ്യണം", "Mustering is due"],
+  ["doorstep_ended", "home", "വീട്ടിൽ എത്തിക്കുന്നത് നിന്നു", "Home delivery ended"], ["document_due", "doc", "ഒരു രേഖ സമർപ്പിക്കണം", "A document is due"],
+  ["pension_check", "help", "പെൻഷൻ വന്നോ?", "Has my pension come?"], ["complaint", "megaphone", "പരാതി നൽകണം", "Make a complaint"]];
 function situationCards() {
   return el("div", { class: "situations" }, el("div", { class: "note" }, t("sit_h")), el("div", { class: "cards" }, SITUATIONS.map(([v, icon, ml, en]) =>
     el("button", { class: "card", type: "button", onclick: () => turn({ action: "pick", value: v }, { label: lang === "ml" ? ml : en }) },
-       el("span", { "aria-hidden": "true", class: "sit-icon" }, icon), lang === "ml" ? ml : en))));
+       el("span", { "aria-hidden": "true", class: "sit-icon" }, ic(icon, 26)), lang === "ml" ? ml : en))));
 }
 function renderUI() {
   const box = $("#ui"); box.replaceChildren(); $("#editBox").hidden = true;
@@ -423,7 +473,7 @@ function renderUI() {
   const backBtn = () => el("button", { class: "btn ghost backbtn", onclick: say(t("back"), { action: "back" }) }, t("back"));
   if (view.stage === "idle" && u.kind === "idle" && !u.checklist) box.append(situationCards());
   if (u.kind === "yesno") box.append(yn(u.yes ? L(u.yes) : t("yes"), u.no ? L(u.no) : t("no")));
-  if (u.link) box.append(el("a", { class: "btn", href: u.link, target: "_blank", rel: "noopener" }, "🔗 welfarepension.lsgkerala.gov.in"));
+  if (u.link) box.append(el("a", { class: "btn", href: u.link, target: "_blank", rel: "noopener" }, ic("link", 20), "welfarepension.lsgkerala.gov.in"));
   if (u.kind === "confirm") {
     const c = u.chip;
     box.append(pill(c, () => openEdit(c, v => turn({ action: "edit", value: v }, { label: t("edit") + ": " + v }))), yn(t("yes"), t("no")));
@@ -454,10 +504,10 @@ function renderUI() {
       el("button", { class: "btn", onclick: say(t("change"), { action: "answer", value: "change" }) }, t("change"))),
       el("button", { class: "btn danger", onclick: say(t("cancel"), { action: "answer", value: "no" }) }, t("cancel")), backBtn(),
       el("div", { class: "tools-row" },
-        ...(u.letter.read ? [el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true }) }, "🔊 " + t("read_again")),
-                             el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true, slow: true }) }, "🐢 " + t("read_slow"))] : []),
-        el("button", { class: "chipbtn", type: "button", onclick: () => printLetter(u.letter) }, "🖨 " + t("print_btn")),
-        el("button", { class: "chipbtn", type: "button", onclick: () => whatsappLetter(u.letter) }, "💬 " + t("wa_btn"))));
+        ...(u.letter.read ? [el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true }) }, ic("speaker", 20), t("read_again")),
+                             el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true, slow: true }) }, ic("clock", 20), t("read_slow"))] : []),
+        el("button", { class: "chipbtn", type: "button", onclick: () => printLetter(u.letter) }, ic("printer", 20), t("print_btn")),
+        el("button", { class: "chipbtn", type: "button", onclick: () => whatsappLetter(u.letter) }, ic("whatsapp", 20), t("wa_btn"))));
   }
   if (u.checklist) box.append(el("div", { class: "opts-h" }, t("check_h")), el("div", { class: "check" }, u.checklist.map((i, n) => {
     const key = "chat:chk:" + sid + ":" + n;                       // the ticks are only a reminder for the person; they are kept on this device and sent nowhere
@@ -513,23 +563,24 @@ function renderCases() {
   const cs = snap.cases || [];
   const open = cs.filter(c => c.status !== "Resolved").length;
   $("#caseBadge").hidden = !open; $("#caseBadge").textContent = open;
-  if (!cs.length) list.append(el("div", { class: "empty card" }, el("span", { class: "big", "aria-hidden": "true" }, "📭"), t("no_cases")));
+  if (!cs.length) list.append(el("div", { class: "empty card" }, ic("doc", 44), t("no_cases")));
   cs.forEach(c => {
     // The buttons come from the server, so their wording fits the situation (pension received / document submitted / mustering done ...).
     const acts = (c.actions || []).map(a => {
       const label = lang === "ml" ? a.ml : a.en;
       const go = async () => {
-        if (a.confirm && !(await ask({ icon: "❔", title: t("sure_h"), body: label + "?", ok: t("ok"), cancel: t("cancel_btn") }))) return;
+        if (a.confirm && !(await ask({ icon: "help", title: t("sure_h"), body: label + "?", ok: t("ok"), cancel: t("cancel_btn") }))) return;
         showTab("talk"); turn(a.do, { label });
       };
-      return el("button", { class: "btn" + (a.primary || a.key === "review" ? " primary" : ""), onclick: go }, (({ review: "📝 ", appeal: "⚖ ", followup: "✉ ", replied: "📨 ", done: "✅ ", next_steps: "🧭 " })[a.key] || (a.key.startsWith("done_") ? "✅ " : "")) + label);
+      const icon = ({ review: "doc", appeal: "scale", followup: "send", replied: "chat", done: "check", next_steps: "compass" })[a.key] || (a.key.startsWith("done_") ? "check" : "");
+      return el("button", { class: "btn" + (a.primary || a.key === "review" ? " primary" : ""), onclick: go }, icon ? ic(icon, 22) : "", label);
     });
     list.append(el("div", { class: "card case" },
       el("div", { class: "case-head" }, el("b", {}, lang === "ml" ? c.title_ml : c.title_en),
-        el("span", { class: "status st-" + c.status }, ICON[c.status] + " " + STATUS[c.status][lang === "ml" ? 0 : 1])),
+        el("span", { class: "status st-" + c.status }, ic(ICON[c.status], 18), STATUS[c.status][lang === "ml" ? 0 : 1])),
       progress(c),
-      c.next ? el("div", { class: "next" + (c.next.needs_you ? " needs" : "") }, (c.next.needs_you ? "🔔 " : "➡ ") + (lang === "ml" ? c.next.ml : c.next.en)) : "",
-      c.reference ? el("div", { class: "note" }, el("span", { class: "tag" }, t("sim")), " " + refLabel(c.reference) + ": " + c.reference) : "",
+      c.next ? el("div", { class: "next" + (c.next.needs_you ? " needs" : "") }, ic(c.next.needs_you ? "bell" : "arrow", 20), el("span", {}, lang === "ml" ? c.next.ml : c.next.en)) : "",
+      c.reference ? el("div", { class: "refline" }, el("span", { class: "tag" }, t("sim")), refLabel(c.reference) + ": " + c.reference) : "",
       el("ul", { class: "timeline" }, c.events.map(e => el("li", {}, `${shortDate(e.date)}: ${lang === "ml" ? e.note_ml : e.note_en}`))),
       el("div", { class: "case-acts" }, acts),
       (c.actions || []).some(a => a.key === "appeal") ? el("div", { class: "note" }, t("appeal_hint")) : ""));
@@ -537,8 +588,8 @@ function renderCases() {
   const rl = $("#remList"); rl.replaceChildren();
   const rems = snap.reminders || [];
   if (!rems.length) rl.append(el("p", { class: "note" }, t("no_rem")));
-  rems.forEach(r => rl.append(el("div", { class: "card", style: "margin-bottom:.5rem" },
-    (r.fired ? "✔ " : "🔔 ") + shortDate(r.date), el("br"), lang === "ml" ? r.text_ml : r.text_en)));
+  rems.forEach(r => rl.append(el("div", { class: "card rem" }, el("span", { class: "pen" }, ic(r.fired ? "check" : "bell", 22)),
+    el("div", {}, el("b", {}, shortDate(r.date)), lang === "ml" ? r.text_ml : r.text_en))));
   if (snap.today) $("#simDate").textContent = L(snap.today) + ` (+${snap.day})`;
   document.querySelectorAll("input[name=mode]").forEach(r => r.checked = r.value === (snap.mode || "direct"));
 }
@@ -555,7 +606,7 @@ $("#deleteBtn").onclick = () => { $("#settings").hidden = true; showTab("talk");
 /* ------------------------------------------------------------ simulated WhatsApp family view */
 function renderFamily() {
   const feed = $("#waFeed"); if (!feed) return; feed.replaceChildren();
-  $("#waTitle").textContent = (lang === "ml" ? "കുടുംബം · " : "Family · ") + (view?.first_name || "");
+  $("#waTitle").textContent = $("#famTitle").textContent = (lang === "ml" ? "കുടുംബം · " : "Family · ") + (view?.first_name || "");
   if (!snap.family) { feed.append(el("div", { class: "bub sys" }, t("fam_off"))); return; }
   let lastDay = null;
   (snap.feed || []).forEach(f => {
@@ -578,7 +629,7 @@ function renderFamily() {
   requestAnimationFrame(() => { feed.scrollTop = feed.scrollHeight; });
 }
 async function flagMistake(letterId) {
-  const note = await ask({ icon: "⚠", title: t("flag_h"), body: t("flag_ask"), input: t("flag_ask"), ok: t("flag_send"), cancel: t("cancel_btn") });
+  const note = await ask({ icon: "warn", title: t("flag_h"), body: t("flag_ask"), input: t("flag_ask"), ok: t("flag_send"), cancel: t("cancel_btn") });
   if (note == null) return;
   const r = await api("/api/family/flag", { session_id: sid, letter_id: letterId, note }); takeResponse(r);
   if (r.view) { showTab("talk"); addApp(view); render(); speakView(view); } else toast("✔");
@@ -680,7 +731,7 @@ const SILENCE_MS = 6000, GRACE_MS = 4000;
 function setMicState(s) {
   micState = s; const b = $("#micBtn"); if (!b) return;
   b.classList.toggle("listening", s === "listening"); b.classList.toggle("speaking", s === "speaking");
-  $("#micIcon").textContent = s === "listening" ? "⏹" : s === "speaking" ? "🔇" : "🎤";
+  $("#micIcon").replaceChildren(ic(s === "listening" ? "stop" : s === "speaking" ? "mute" : "mic", 32));
   $("#micState").textContent = { idle: t("tap_to_speak"), listening: t("listening"), speaking: t("speaking"), thinking: t("thinking") }[s] || "";
   b.setAttribute("aria-label", $("#micState").textContent);
 }
@@ -811,7 +862,9 @@ async function verifyCode() {
 $("#codeGo").onclick = verifyCode;
 pbox.addEventListener("keydown", e => { if (e.key === "Enter") $("#phoneNext").click(); });
 cbox.addEventListener("keydown", e => { if (e.key === "Enter") verifyCode(); });
-$("#loginListen").onclick = $("#splashListen").onclick = () => { if (lastNarr) speak(spoken(lastNarr), { force: true }); };
+const listenNarr = () => { if (lastNarr) speak(spoken(lastNarr), { force: true }); };
+$("#loginListen").onclick = $("#splashListen").onclick = listenNarr;
+document.querySelectorAll(".js-listen-splash").forEach(b => b.onclick = listenNarr);
 /* Everything that belongs to one person lives in this browser only for as long as they are signed in. Signing out, switching to another
    account or losing the login wipes it, so the next person never sees the last person's chat or details. Language, text size, theme
    and voice are the device's own preferences and stay. */
@@ -822,12 +875,12 @@ function wipePerson() {
   [pbox, cbox].forEach(b => { if (b) b.value = ""; }); phone = "";
 }
 $("#logoutBtn").onclick = async () => {
-  if (!(await ask({ icon: "🚪", title: t("logout"), body: t("logout_ask"), ok: t("logout"), cancel: t("cancel_btn") }))) return;
+  if (!(await ask({ icon: "logout", title: t("logout"), body: t("logout_ask"), ok: t("logout"), cancel: t("cancel_btn") }))) return;
   try { await api("/api/auth/logout", {}); } catch {}
   token = null; wipePerson(); await narrate(N.loggedOut); location.reload();
 };
 $("#resetBtn").onclick = async () => {
-  if (!(await ask({ icon: "↺", title: t("reset"), body: t("reset_ask"), ok: t("ok"), cancel: t("cancel_btn") }))) return;
+  if (!(await ask({ icon: "reset", title: t("reset"), body: t("reset_ask"), ok: t("ok"), cancel: t("cancel_btn") }))) return;
   $("#settings").hidden = true;
   try {
     const r = await api("/api/demo/reset", {});
@@ -838,6 +891,11 @@ $("#resetBtn").onclick = async () => {
 };
 
 let demoText = null;
+const closeDemo = () => { $("#demoSheet").hidden = true; };
+$("#demoBtn").onclick = () => { $("#demoSheet").hidden = false; narrate(N.demoSheet); };
+$("#demoClose").onclick = closeDemo;
+$("#demoSheet").addEventListener("click", e => { if (e.target === $("#demoSheet")) closeDemo(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("#demoSheet").hidden) closeDemo(); });
 document.querySelectorAll("[data-who]").forEach(b => b.onclick = async () => {
   try {
     const r = await api("/api/auth/demo", { who: b.dataset.who });
@@ -846,7 +904,7 @@ document.querySelectorAll("[data-who]").forEach(b => b.onclick = async () => {
   } catch { toast(t("type_now")); }
 });
 async function enterApp(fresh) {
-  $("#splash").hidden = true; $("#login").hidden = true;
+  $("#splash").hidden = true; $("#login").hidden = true; closeDemo();
   showTab("talk"); loadLog();
   if (!chatLog.length) { if (demoText) { chatLog.push({ role: "user", text: demoText }); saveLog(); demoText = null; } addApp(view); }
   applyStatic(); render(); renderCases(); renderFamily();
@@ -862,6 +920,7 @@ async function boot() {
     catch { token = null; store.del("token"); }
   }
   applyStatic();
+  if (token && view) return enterApp(false);                        // signed in: straight to Talk (the home page is for people who are signed out)
   $("#splash").hidden = false;
   narrate(N.splash());
 }

@@ -52,8 +52,8 @@ TTS_MAX_CHARS = _env_int("TTS_MAX_CHARS", 4000)
 MAX_BODY = 100_000                                           # JSON bodies; audio uploads are allowed 5 MB
 _hits: dict[str, list[float]] = {}
 
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       "font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self' data: blob:; "
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+       "font-src 'self'; img-src 'self' data:; media-src 'self' data: blob:; "
        "connect-src 'self' wss://platform-api.wisprflow.ai; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 HEADERS = {"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
            "Referrer-Policy": "no-referrer", "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",

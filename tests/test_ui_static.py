@@ -39,3 +39,36 @@ def test_account_and_demo_tools_live_in_settings_not_in_the_cases_tab():
     settings = html[html.index('id="settings"'):html.index('id="login"')]
     for ident in ("logoutBtn", "deleteBtn", "resetBtn", "simDate", 'name="mode"'):
         assert ident in settings and ident not in cases, ident
+
+
+def _ids_in_html():
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    return set(re.findall(r'\bid="([^"]+)"', html)), html
+
+
+def test_every_element_the_script_reaches_for_exists_in_the_page():
+    """A renamed or removed element would leave its button dead without any error showing: every fixed #id and .js- hook used by app.js must be in the page."""
+    ids, html = _ids_in_html()
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    code = re.sub(r"/\*.*?\*/", "", js, flags=re.S)
+    wanted = set(re.findall(r'\$\("#([A-Za-z][\w-]*)"', code)) | set(re.findall(r'getElementById\("([^"]+)"\)', code))
+    dynamic = {"printArea"}                                   # created by the script when it prints
+    assert wanted - ids - dynamic == set(), "app.js uses ids the page does not have"
+    hooks = set(re.findall(r'["\'`]\.(js-[\w-]+)', code))
+    assert hooks and all(f'{h}' in html for h in hooks), "a .js- hook has no element"
+
+
+def test_each_tab_has_its_button_and_its_screen():
+    _, html = _ids_in_html()
+    for name in ("talk", "cases", "family"):
+        assert f'data-tab="{name}"' in html and f'id="tab-{name}"' in html
+
+
+def test_fonts_are_served_from_the_app_and_allowed_by_the_security_policy():
+    css = (STATIC / "style.css").read_text(encoding="utf8")
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    assert "fonts.googleapis" not in html and "fonts.gstatic" not in html, "no call to Google Fonts"
+    for f in re.findall(r'url\("/static/fonts/([^"]+)"\)', css):
+        assert (STATIC / "fonts" / f).stat().st_size > 5000, f
+    main = (STATIC.parent / "backend" / "main.py").read_text(encoding="utf8")
+    assert "font-src 'self'" in main
