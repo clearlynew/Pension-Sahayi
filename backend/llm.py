@@ -43,8 +43,10 @@ _KW = {
                         # the general shape: a negative near a verb of receiving ("did not come", "have not got", "never received")
                         r"(not|n'?t|never)\s+(yet\s+|been\s+)?(got|get|getting|received|receive|come|came|coming|paid|credited|arrived)", r"no (money|payment|amount)", r"\bdelay(ed|s)?\b", r"\bmissing\b",
                         r"(not|n'?t|never).{0,20}\b(give|gave|giving|pay|paid|send|sent)\b.{0,20}pension"],
-    "mustering_due": [r"മസ്റ്റർ", r"മസ്റ്ററ", r"muster", r"life certificate", r"ജീവൻ പ്രമാണ", r"വാർഷിക", r"mast(e|a)ring", r"mustar", r"life (verification|proof)", r"jeevan ?pram", r"prove .{0,12}alive|\balive\b", r"biometric|finger ?print", r"(annual|yearly|every year).{0,25}(verification|mustering|check)"],
-    "doorstep_ended": [r"വീട്ടിലെത്ത", r"വീട്ടിൽ എത്ത", r"വീട്ടിൽ (വന്ന്|തരു|കൊണ്ട)", r"ഡോർ ?സ്റ്റെപ്", r"door ?step", r"home delivery", r"deliver(y|ed) (at|to) (my )?home",
+    "mustering_due": [r"ജീവൻ ?രേഖ", r"jeevan ?rekha", r"മസ്റ്റർ", r"മസ്റ്ററ", r"muster", r"life certificate", r"ജീവൻ പ്രമാണ", r"വാർഷിക", r"mast(e|a)ring", r"mustar", r"life (verification|proof)", r"jeevan ?pram", r"prove .{0,12}alive|\balive\b", r"biometric|finger ?print", r"(annual|yearly|every year).{0,25}(verification|mustering|check)"],
+    "doorstep_ended": [r"ഹോം ?ഡെലിവറി", r"home ?delivari", r"വീട്ടിൽ.{0,25}(എത്തിക്ക|എത്തിച്ച|എത്തിച്ചു)", r"veett?il.{0,25}(kitt|vann|thar|ethikk|ethicch)",
+                       r"ബാങ്കിൽ പോ.{0,25}പെൻഷ(ൻ|ന്)", r"പെൻഷ(ൻ|ന്).{0,25}ബാങ്കിൽ പോ", r"(go|going|have to go|visit).{0,18}\bbank\b.{0,30}pension", r"pension.{0,30}\b(go|going|visit)\b.{0,18}\bbank\b",
+                       r"വീട്ടിലെത്ത", r"വീട്ടിൽ എത്ത", r"വീട്ടിൽ (വന്ന്|തരു|കൊണ്ട)", r"ഡോർ ?സ്റ്റെപ്", r"door ?step", r"home delivery", r"deliver(y|ed) (at|to) (my )?home",
                        r"cooperative", r"സഹകരണ", r"ബാങ്കിലേക്ക്", r"bank transfer", r"veetil(e)? (vann|etti|thar)",
                        # the general shape: bringing / delivering / used to come, with home, house or door
                        r"(bring|bringing|brought|deliver|delivering|used to come|came to).{0,30}\b(home|house|door)", r"(home|house|door).{0,30}(bring|bringing|brought|deliver)",
@@ -52,12 +54,12 @@ _KW = {
                        r"(society|co-?operative|agent|collector).{0,40}(coming|bring|deliver|visit)", r"(handed|hand|handing).{0,15}\b(home|house|door)", r"(earlier|before|used to).{0,25}\b(home|house|door)\b"],
     "document_due": [r"സർട്ടിഫിക്കറ്റ്", r"വരുമാന", r"certificate", r"document", r"രേഖ", r"deadline", r"അവസാന തീയതി",
                      r"സമർപ്പിക്കണ", r"submit", r"sarttifikk?att", r"income cert"],
-    "pension_check": [r"വന്നോ", r"എത്തിയോ", r"has my pension", r"pension come", r"(check|know|see|find out|whether|if|was|is) .*credited", r"credited\?", r"തിരച്ചിൽ", r"thirachil",
+    "pension_check": [r"സ്റ്റാറ്റസ്", r"ലിസ്റ്റിൽ.{0,20}(പേര്|ഉണ്ടോ)", r"പേരുണ്ടോ", r"(my )?name.{0,15}(on|in) the (pension )?list", r"വന്നോ", r"എത്തിയോ", r"has my pension", r"pension come", r"(check|know|see|find out|whether|if|was|is) .*credited", r"credited\?", r"തിരച്ചിൽ", r"thirachil",
                       r"കിട്ടിയോ", r"vann?(o|oo|u o|ille)\b", r"kittiy?(o|oo)\b", r"(did|has|have) .*pension .*(come|arrive|reach|credit)", r"pension .*(arrived|reached)\b.*\?",
                       r"\b(is|was|has|have|did)\b.{0,14}\bpension\b.{0,14}\b(paid|come|came|credited|arrive|arrived)", r"\bcheck (my )?pension\b", r"\bpension (status|paid)\b",
                       r"\b(did|has|have|is|was)\b.{0,12}\b(money|amount|payment)\b.{0,12}\b(come|came|credited|paid|arrive|arrived|in)\b",
                       r"\b(see|know|check|find out|tell me|let me know)\b\s+(if|whether).{0,25}\b(pension|money).{0,18}\b(paid|come|came|credited|arrived)"],
-    "complaint": [r"പരാതി", r"complain", r"മോശം", r"officer", r"ഓഫീസർ", r"ഉദ്യോഗസ്ഥ", r"പെരുമാറ്റ", r"ആരും ശ്രദ്ധി", r"parath?i", r"paraath?i",
+    "complaint": [r"തള്ളി", r"നിരസിച്ച", r"reject(ed)?\b", r"പരാതി", r"complain", r"മോശം", r"officer", r"ഓഫീസർ", r"ഉദ്യോഗസ്ഥ", r"പെരുമാറ്റ", r"ആരും ശ്രദ്ധി", r"parath?i", r"paraath?i",
                   r"nobody (replies|responds|helps|listens)", r"(no|not) (reply|response|responding|replying)", r"മറുപടി (തരുന്നില്ല|ഇല്ല|കിട്ടുന്നില്ല)", r"ശ്രദ്ധിക്കുന്നില്ല", r"മോശമായി", r"പെരുമാറി", r"against the (secretary|officer|clerk|office)", r"\brude\b", r"misbehav|behav(ed|iour)", r"\b(insult|shout|ignor)\w*", r"unhappy|not happy|dissatisfied|\bstaff\b", r"refus(ed|al)", r"(won'?t|will not|didn'?t|did not|not) (help|listen|respond|reply)"],
 }
 
@@ -74,6 +76,8 @@ def rule_classify(text: str) -> dict:
     second, second_n = ranked[1]
     if second in ("pension_stopped", "document_due") and top not in ("pension_stopped", "document_due") and second_n == top_n:
         second_n = top_n - 1                       # a tie with a generic word group is not a real tie
+    if top == "doorstep_ended" and second == "pension_stopped":
+        second_n = 0                               # "home delivery stopped" says "stopped" about the delivery, not about a second problem
     if top_n == 0:
         return {"case_type": "unsupported", "confidence": 0.3, "unclear": True, "slots": {}, "reply_ml": ""}
     conf = 0.9 if top_n > second_n else 0.6

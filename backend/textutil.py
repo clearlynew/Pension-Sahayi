@@ -287,15 +287,25 @@ def script_check(text: str) -> str:
 # ---------------------------------------------------------------- dates
 _MONTH_KEYS = {
     1: ("january", "jan", "janavari", "januvari", "ജനുവരി", "ജനു"), 2: ("february", "feb", "pharavari", "februvari", "ഫെബ്രുവരി", "ഫെബ്"),
-    3: ("march", "mar", "മാർച്ച്", "മാർച്"), 4: ("april", "apr", "eppril", "epril", "aprl", "ഏപ്രിൽ", "ഏപ്രില"),
-    5: ("may", "mey", "മേയ്", "മെയ്", "മേയ"), 6: ("june", "jun", "joon", "ജൂൺ"),
-    7: ("july", "jul", "julai", "julay", "ജൂലൈ", "ജൂലായ്"), 8: ("august", "aug", "agast", "agasthu", "ogast", "ഓഗസ്റ്റ്", "ആഗസ്റ്റ്", "ഓഗസ്റ"),
-    9: ("september", "sep", "sept", "septhambar", "septambar", "sepmbar", "സെപ്റ്റംബർ", "സെപ്തംബർ", "സെപ്റ്റ"),
-    10: ("october", "oct", "okthobar", "oktobar", "okto", "ഒക്ടോബർ", "ഒക്ടോ"),
-    11: ("november", "nov", "nombar", "novambar", "നവംബർ", "നവം"), 12: ("december", "dec", "disambar", "decambar", "ഡിസംബർ", "ഡിസം"),
+    3: ("march", "mar", "മാർച്ച", "മാർച്"), 4: ("april", "apr", "eppril", "epril", "aprl", "ഏപ്രിൽ", "ഏപ്രില", "ഏപ്രി"),
+    5: ("may", "mey", "മേയ്", "മെയ്", "മേയ", "മെയ"), 6: ("june", "jun", "joon", "ജൂൺ", "ജൂണ"),
+    7: ("july", "jul", "julai", "julay", "ജൂലൈ", "ജൂലായ്", "ജൂലായ"), 8: ("august", "aug", "agast", "agasthu", "ogast", "ഓഗസ്റ്റ്", "ആഗസ്റ്റ്", "ഓഗസ്റ"),
+    9: ("september", "sep", "sept", "septhambar", "septambar", "sepmbar", "സെപ്റ്റംബർ", "സെപ്തംബർ", "സെപ്റ്റ", "സെപ്തം"),
+    10: ("october", "oct", "okthobar", "oktobar", "okto", "ഒക്ടോബർ", "ഒക്ടോ", "ഒക്ടോബ"),
+    11: ("november", "nov", "nombar", "novambar", "നവംബർ", "നവം", "നവംബ"), 12: ("december", "dec", "disambar", "decambar", "ഡിസംബർ", "ഡിസം", "ഡിസംബ"),
 }
+_OLD_CHILLU = (("ന്\u200d", "ൻ"), ("ല്\u200d", "ൽ"), ("ര്\u200d", "ർ"), ("ള്\u200d", "ൾ"), ("ണ്\u200d", "ൺ"))
+
+
+def _plain_ml(w: str) -> str:
+    """The old way of writing a chillu (consonant + virama + ZWJ) -> the one-character form, and no joiners: the same word is typed several ways."""
+    for a, b in _OLD_CHILLU:
+        w = w.replace(a, b)
+    return w.replace("\u200d", "").replace("\u200c", "")
+
+
 def month_of(word: str) -> int | None:
-    w = word.lower().strip(" ,.")
+    w = _plain_ml(word.lower().strip(" ,."))
     for m, keys in _MONTH_KEYS.items():
         if any(w.startswith(k) if len(k) > 3 or not k.isascii() else w == k or w.startswith(k) and len(w) <= 4 for k in keys):
             return m
@@ -383,6 +393,13 @@ def _ml_phrases() -> dict[str, int]:
             for glued, plain in _ML_UNGLUE.items():           # "ഇരുപത്തിയഞ്ച്" is also said as two words, "ഇരുപത്തി അഞ്ച്"
                 if "ത്തി" + glued in w:
                     d[w.replace("ത്തി" + glued, "ത്തി " + plain)] = n
+        _short_units = {1: "ത്തൊന്ന്", 2: "ത്തിരണ്ട്", 3: "ത്തിമൂന്ന്", 4: "ത്തിനാല്", 5: "ത്തഞ്ച്", 6: "ത്താറ്", 7: "ത്തേഴ്", 8: "ത്തെട്ട്", 9: "ത്തൊമ്പത്"}
+        short_of = {t_ * 10 + u_: tw[:-2] + sw for t_, tw in _TENS.items() if t_ <= 8 for u_, sw in _short_units.items()}
+        for n in range(21, 2101):                             # the shortened way people say it: 25 "ഇരുപത്തഞ്ച്", 55 "അമ്പത്തഞ്ച്", 31 "മുപ്പത്തൊന്ന്", also at the end of a year
+            if n % 100 in short_of:
+                full, last = ml_number(n), ml_number(n % 100)
+                if full.endswith(last):
+                    d.setdefault(full[:-len(last)] + short_of[n % 100], n)
         for w, n in list(d.items()):                          # "മുപ്പതാം തീയതി", "മുപ്പതിന്", "1950-ൽ" / "അമ്പതിൽ": the number word with an ending
             if w and (w[-1] == "്" or w[-1] in "ൽൺൻർൾ") and n <= 2100:
                 stem = w[:-1]
@@ -614,7 +631,14 @@ def parse_month(text: str, today: date | None = None) -> tuple[str, str, str] | 
             mo += 12
             y -= 1
         return f"{y}-{mo:02d}", f"{MONTHS_ML[mo - 1]} {y}", f"{MONTHS_EN[mo - 1]} {y}"
-    words = re.findall(r"[^\W\d_]+", t)
+    if re.search(r"this month|current month|ee ?masam|ഈ ?മാസം|ഇപ്പോഴത്തെ മാസം", t):
+        mo = today.month
+        return f"{today.year}-{mo:02d}", f"{MONTHS_ML[mo - 1]} {today.year}", f"{MONTHS_EN[mo - 1]} {today.year}"
+    m = re.search(r"(?<!\d)(1[0-2]|0?[1-9])\s*[/\-.]\s*(20\d\d)(?!\d)", t)                 # "3/2026", "03-2026"
+    if m:
+        mo, y = int(m[1]), int(m[2])
+        return f"{y}-{mo:02d}", f"{MONTHS_ML[mo - 1]} {y}", f"{MONTHS_EN[mo - 1]} {y}"
+    words = re.findall(r"[^\s\d,./:;!?()\-+']+", _plain_ml(t))                                  # whole words: Malayalam vowel signs are not word breaks
     mo = next((month_of(w) for w in words if month_of(w)), None)
     if mo:
         ym = re.search(r"(20\d\d)", t)

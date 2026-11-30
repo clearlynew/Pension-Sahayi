@@ -38,10 +38,32 @@ _MG_NAME = re.compile(r"^(?:ini\s+|ente\s+|pensionerude\s+)*(?:peru|per|name)\s+
 _MG_NAME_VERB = re.compile(r"^(?:ente\s+|pensionerude\s+)?(?:peru|per)\s+(?:maattanam|maattu|maatti)\s*[,:]?\s*(?P<y>.+?)\s*[.!]?$", re.I | re.S)
 
 
+# English: "change the name to Mary Joseph", "make the name Hima P", "my name is Hima", "the name should be Hima"
+_EN_NAME_SET = re.compile(r"^(?:please\s+|can you\s+|could you\s+|i want(?: you)? to\s+|i'?d like(?: you)? to\s+)*(?:change|make|set|put|write|update|correct)\s+(?:the\s+|my\s+)?(?:name|signature)\s*(?:to|as|into|be|:)?\s*(?P<y>[A-Za-z][A-Za-z.' -]{0,40})$", re.I)
+_EN_NAME_IS = re.compile(r"^(?:no,?\s*|sorry,?\s*|actually,?\s*|please\s+)*(?:my|the|his|her)?\s*(?:full\s+|correct\s+|real\s+)?name\s*(?:is|should be|must be|has to be|needs to be|will be|should say|should read|'s)\s+(?P<y>[A-Za-z][A-Za-z.' -]{0,40})$", re.I)
+_NOT_A_NAME = re.compile(r"\b(from|instead|with|replace|to|and|wrong|incorrect|different|missing|mistake|mistaken|spelled|spelt|misspelled|not|correct|right|same|fine|ok|okay|there|here|this|that)\b", re.I)
+# Malayalam: "ഒപ്പിന്റെ ഭാഗത്ത് ഹിമ എന്ന് മതി" (in the signature, Hima is enough)
+_ML_SIGN = re.compile(r"^(?:ഒപ്പിന്റെ ഭാഗത്ത്|ഒപ്പിന്റെ സ്ഥാനത്ത്|ഒപ്പിൽ|ഒപ്പ്|അവസാനത്തെ പേര്|താഴെ പേര്)\s*[,:]?\s*(?P<y>.+?)\s*(?:എന്ന് മതി|എന്ന് ആക്കൂ|എന്ന് ആക്കണം|എന്ന് എഴുതൂ|എന്ന് വേണം|എന്നാക്കൂ|ആക്കൂ|ആക്കണം|എന്ന്|മതി)\s*[.!]?$")
+
+
+_EN_END_TO = re.compile(r"^(?:please\s+|can you\s+|could you\s+|i want(?: you)? to\s+)*(?:change|make|set|put|write|update)\s+(?:it\s+)?(?:to|as|into)\s+(?P<y>[A-Za-z][A-Za-z.' -]{0,40})$", re.I)
+
+
+def _en_name_fallback(t: str, at_end_said: bool) -> dict | None:
+    """Last resort for English, after the reader that knows the letter's own values has had its turn (it replaces the name everywhere it appears)."""
+    for rx in (_EN_NAME_SET, _EN_NAME_IS) + ((_EN_END_TO,) if at_end_said else ()):      # "change the name at the end to X": "the name at the end" was already cut out
+        m = rx.search(t.strip())
+        if m:
+            y = _clean(m.group("y")).strip(_QUOTES)
+            if y and 0 < len(y.split()) <= 4 and not _NOT_A_NAME.search(y):
+                return {"x": "", "y": y, "at_end": True}
+    return None
+
+
 def _name_request(t: str, at_end_said: bool) -> dict | None:
     t = _END.sub(" ", t)
     t = re.sub(r"\s+", " ", t).strip(" ,;")
-    for rx in (_ML_NAME_AFTER, _ML_NAME_VERB, _MG_NAME, _MG_NAME_VERB):
+    for rx in (_ML_SIGN, _ML_NAME_AFTER, _ML_NAME_VERB, _MG_NAME, _MG_NAME_VERB):
         m = rx.search(t)
         if m:
             y = _clean(m.group("y")).strip(_QUOTES)
@@ -241,6 +263,9 @@ def parse(text: str, known: list[str] | None = None) -> dict | None:
     g = _grounded(t, known, at_end_said)
     if g:
         return g
+    en = _en_name_fallback(t, at_end_said)
+    if en:
+        return en
     m = _ML_LOOSE.search(t)
     if m:
         x, y = _clean(m.group("x")), _clean(m.group("y"))

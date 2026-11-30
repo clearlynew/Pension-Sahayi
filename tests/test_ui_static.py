@@ -117,3 +117,9 @@ def test_the_family_tab_hides_the_simulated_chat_when_family_updates_are_off():
     assert 'id="famOff"' in html and 'id="famOn"' in html
     assert "#tab-family.fam-is-off .phone" in css and 'classList.toggle("fam-is-off", off)' in js
     assert '{ action: "enable_family" }' in js and "familyOff" in js
+
+
+def test_small_phone_header_rules_and_big_radio_buttons_exist():
+    css = (STATIC / "style.css").read_text(encoding="utf8")
+    assert "@media (max-width:380px)" in css and "@media (max-width:340px)" in css and ".t-listen span{display:none}" in css
+    assert ".modes input{width:32px;height:32px" in css

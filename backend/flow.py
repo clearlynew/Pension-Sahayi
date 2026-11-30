@@ -164,7 +164,8 @@ FIELDS: dict[str, Field] = {f.id: f for f in [
           ("നിങ്ങളുടെ പെൻഷൻ ആധാറുമായി ബന്ധിപ്പിച്ച ബാങ്ക് അക്കൗണ്ടിൽ എത്തുന്നുണ്ടോ?",
            "Does your pension reach a bank account linked to Aadhaar?"),
           [_c("unsure", "അറിയില്ല", "Not sure", [r"അറിയില്ല", r"not sure", r"don'?t know", r"ഉറപ്പില്ല", r"arriyilla"]),
-           _c("yes", "അതെ, എത്തുന്നുണ്ട്", "Yes, it reaches", "@yes"), _c("no", "ഇല്ല, എത്തുന്നില്ല", "No, it does not", "@no")]),
+           _c("yes", "അതെ, എത്തുന്നുണ്ട്", "Yes, it reaches", "@yes"), _c("no", "ഇല്ല, എത്തുന്നില്ല", "No, it does not",
+              ["@no", r"ബന്ധിപ്പിച്ചിട്ടില്ല", r"ബന്ധിപ്പിച്ചില്ല", r"ലിങ്ക് ചെയ്തിട്ടില്ല", r"ലിങ്ക് ചെയ്തില്ല", r"not linked", r"isn'?t linked", r"hasn'?t been linked", r"haven'?t linked", r"not yet linked"])]),
     Field("bedridden", "case", "choice", ("പൂർണ്ണമായും കിടപ്പിലാണ്", "Completely bedridden"),
           ("പെൻഷൻ വാങ്ങുന്ന ആൾ പൂർണ്ണമായും കിടപ്പിലാണോ?", "Is the pensioner completely bedridden?"),
           [_c("yes", "അതെ, കിടപ്പിലാണ്", "Yes, bedridden", "@yes"), _c("no", "അല്ല", "No", "@no")]),
@@ -281,12 +282,13 @@ def _val(v, ml=None, en=None):
 
 def parse_choice(f: Field, text: str) -> dict | None:
     t = text.lower()
-    for c in f.choices:
-        if isinstance(c["kw"], list) and any(re.search(p, t) for p in c["kw"]):
+    for c in f.choices:                                        # a choice's words may include "@yes" / "@no" (a plain yes or no) along with its own phrases
+        if isinstance(c["kw"], list) and any(re.search(p, t) for p in c["kw"] if not p.startswith("@")):
             return _val(c["key"], c["ml"], c["en"])
     yn = tu.yes_no(text)
     for c in f.choices:
-        if (c["kw"] == "@yes" and yn == "yes") or (c["kw"] == "@no" and yn == "no"):
+        marks = c["kw"] if isinstance(c["kw"], list) else [c["kw"]]
+        if ("@yes" in marks and yn == "yes") or ("@no" in marks and yn == "no"):
             return _val(c["key"], c["ml"], c["en"])
     return None
 
@@ -1208,7 +1210,8 @@ def start_case(S: Sess, ctype: str, slots: dict, heard: str = "") -> dict:
         pre.setdefault("month_stopped", heard)
     queued = (slots or {}).get("_queued") or []
     if heard and not queued:
-        second = [k for k, p in llm._KW.items() if k != ctype and sum(1 for x in p if re.search(x, heard.lower())) > 0]
+        second = [k for k, p in llm._KW.items() if k != ctype and not (ctype == "doorstep_ended" and k == "pension_stopped")      # "home delivery stopped" is not a second problem
+                  and sum(1 for x in p if re.search(x, heard.lower())) > 0]
         queued = second[:1] if ctype in CASE_META and second and llm.rule_classify(heard)["case_type"] == ctype else []
     for q in queued:
         if q in CASE_META and q != ctype and q not in S.ctx["queue"]:

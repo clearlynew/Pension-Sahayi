@@ -483,3 +483,22 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 .fam-off-card h2{margin:0}.fam-off-card p{margin:0;color:var(--body);line-height:1.6}
 #tab-family.fam-is-off .phone,#tab-family.fam-is-off .fam-copy,#tab-family.fam-is-off .mob-note{display:none}
 @media (min-width:900px){#tab-family.fam-is-off .fam-main{justify-content:center}}
+
+/* ---------- small phones (360px and 320px wide): the header's second row must fit, in Malayalam too ---------- */
+@media (max-width:380px){
+  .top{padding:12px 12px 14px}
+  .top-r1,.top-r2{gap:8px}
+  .sizegrp button{width:46px}
+  .listen-btn.t-listen{padding:0 12px 0 10px;font-size:18px;gap:6px}
+  .hb{width:46px}
+  .t-title{font-size:clamp(15px,5vw,22px)}
+}
+@media (max-width:340px){
+  .t-listen span{display:none}
+  .listen-btn.t-listen{padding:0 12px;width:48px;justify-content:center}
+  .sizegrp button{width:40px}
+  .splash.home{padding:16px 14px 20px}
+}
+/* the two "how a letter is sent" choices: a big round button and the whole row is the tap target */
+.modes label{display:flex;align-items:center;gap:.7rem;min-height:52px;padding:.2rem .6rem;cursor:pointer;line-height:1.35}
+.modes input{width:32px;height:32px;flex:none}
