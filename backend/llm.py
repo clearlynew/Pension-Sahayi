@@ -131,14 +131,22 @@ def validate(d: dict | None) -> dict | None:
 _THINKING = re.compile(r"gpt-oss|deepseek-r1|\br1\b|reason|think|\bo[13]\b|qwq", re.I)
 
 
+def _timeout() -> float:
+    """Seconds to wait for the model (LLM_TIMEOUT, default 12, 5 to 60). Slower models, such as Amazon Nova Pro on Bedrock, may need more."""
+    try:
+        return max(5.0, min(float(os.environ.get("LLM_TIMEOUT") or 12), 60.0))
+    except ValueError:
+        return 12.0
+
+
 def _max_tokens(boost: int = 1) -> int:
     """Reply size limit. LLM_MAX_TOKENS wins; otherwise 400, or 1500 for models that think before answering (their thinking counts against
     the limit, so a small one cuts the answer off). A retry after an unusable reply doubles it (up to 4000)."""
     model = os.environ.get("LLM_MODEL") or os.environ.get("BEDROCK_MODEL_ID") or ""
     try:
-        base = int(os.environ.get("LLM_MAX_TOKENS") or (1500 if _THINKING.search(model) else 400))
+        base = int(os.environ.get("LLM_MAX_TOKENS") or (1500 if _THINKING.search(model) else 800))   # Malayalam takes many tokens per word
     except ValueError:
-        base = 400
+        base = 800
     return max(100, min(base * boost, 4000))
 
 
@@ -147,7 +155,7 @@ def _call_anthropic(text: str, system: str | None = None, boost: int = 1) -> str
         "https://api.anthropic.com/v1/messages",
         headers={"x-api-key": os.environ["ANTHROPIC_API_KEY"], "anthropic-version": "2023-06-01", "content-type": "application/json"},
         json={"model": (os.environ.get("LLM_MODEL") or "claude-haiku-5-5"), "max_tokens": _max_tokens(boost), "system": system or SYSTEM_PROMPT,
-              "messages": [{"role": "user", "content": text[:1000]}]}, timeout=12)
+              "messages": [{"role": "user", "content": text[:1000]}]}, timeout=_timeout())
     r.raise_for_status()
     return "".join(b.get("text", "") for b in r.json().get("content", []))
 
@@ -159,7 +167,7 @@ def _call_groq(text: str, system: str | None = None, boost: int = 1) -> str:
         headers={"Authorization": "Bearer " + os.environ["GROQ_API_KEY"]},
         json={"model": (os.environ.get("LLM_MODEL") or "llama-3.3-70b-versatile"), "temperature": 0, "max_tokens": _max_tokens(boost),
               "response_format": {"type": "json_object"},
-              "messages": [{"role": "system", "content": system or SYSTEM_PROMPT}, {"role": "user", "content": text[:1000]}]}, timeout=12)
+              "messages": [{"role": "system", "content": system or SYSTEM_PROMPT}, {"role": "user", "content": text[:1000]}]}, timeout=_timeout())
     r.raise_for_status()
     return r.json()["choices"][0]["message"]["content"]
 
@@ -168,7 +176,9 @@ def _call_bedrock(text: str, system: str | None = None, boost: int = 1) -> str:
     """AWS Bedrock Converse API (uses your AWS credits). Set BEDROCK_MODEL_ID to a model or inference-profile
     id enabled in your account/region; credentials come from the usual AWS env vars / profile."""
     import boto3  # lazy: only needed for this provider
-    client = boto3.client("bedrock-runtime", region_name=(os.environ.get("AWS_REGION") or "us-east-1"))
+    from botocore.config import Config
+    client = boto3.client("bedrock-runtime", region_name=(os.environ.get("AWS_REGION") or "us-east-1"),
+                          config=Config(read_timeout=_timeout(), connect_timeout=5, retries={"max_attempts": 1}))
     out = client.converse(
         modelId=os.environ["BEDROCK_MODEL_ID"], system=[{"text": system or SYSTEM_PROMPT}],
         messages=[{"role": "user", "content": [{"text": text[:1000]}]}],
@@ -319,6 +329,46 @@ def parse_edit(text: str, details: dict | None = None) -> dict | None:
         return {"x": str(d.get("x") or "").strip(), "y": d["y"].strip(), "at_end": bool(d.get("at_end")), "loose": True}
     except Exception as e:
         log.warning("LLM edit parsing failed (%s: %s)", type(e).__name__, str(e)[:200])
+    return None
+
+
+LETTER_REQUEST_PROMPT = """A pensioner in Kerala is reviewing a formal letter to a government office and told you, in their own words, what they want done to it
+(it may be Malayalam, English, or Malayalam typed in English letters). You are given the letter's own details after "LETTER DETAILS".
+Decide which one it is and reply with ONLY JSON:
+1. REPLACE a word or phrase that is in the letter: {"op": "replace", "x": "<existing text, copied exactly from the details, or empty if they mean the name at the end / signature>", "y": "<new text only>", "at_end": true|false}
+2. ADD something to the letter (a fact, a request, a remark, or a question they want the office to look into): {"op": "add", "en": "<English>", "ml": "<Malayalam>"}  (write the English first)
+   Write ml and en as the same one or two short, polite, formal sentences in the first person, as they would appear in the letter.
+   Turn instructions and questions into statements or requests ("also mention X" -> say X; "could Y also be the problem?" -> "Y may also be a reason; please check it").
+   Use ONLY what they said or clearly meant. Never invent names, dates, numbers or facts. No greetings or sign-off.
+3. Neither (nothing to change, or you cannot tell what they want): {"op": "none"}
+Examples:
+"change Mary to Mary Joseph at the end" -> {"op": "replace", "x": "Mary", "y": "Mary Joseph", "at_end": true}
+"mention that my husband died last year" -> {"op": "add", "ml": "എന്റെ ഭർത്താവ് കഴിഞ്ഞ വർഷം മരിച്ചു.", "en": "My husband passed away last year."}
+"birth date difference could also be the problem right?" -> {"op": "add", "ml": "ജനനത്തീയതിയിലെ വ്യത്യാസവും കാരണമാകാം; ദയവായി പരിശോധിക്കണം.", "en": "The difference in the birth date may also be a reason; please check it."}
+"it's fine" -> {"op": "none"}"""
+
+
+def letter_request(text: str, details: dict | None = None) -> dict | None:
+    """The model's reading of what the person wants done to the letter: a replacement, an addition worded in both languages, or neither.
+    None when there is no model, it fails, or it cannot tell (the word rules then have the last word)."""
+    prov = provider()
+    if not prov or not (text or "").strip():
+        return None
+    ctx = "; ".join(f"{k}: {v}" for k, v in (details or {}).items() if v)
+    try:
+        d = _ask_json(prov, f"LETTER DETAILS: {ctx or 'none'}\nSAID: {text[:400]}", LETTER_REQUEST_PROMPT) or {}
+    except Exception as e:
+        log.warning("LLM letter request failed (%s: %s)", type(e).__name__, str(e)[:200])
+        return None
+    op = d.get("op")
+    if op == "replace" and isinstance(d.get("y"), str) and d["y"].strip() and len(d["y"]) <= 80:
+        return {"op": "replace", "x": str(d.get("x") or "").strip(), "y": d["y"].strip(), "at_end": bool(d.get("at_end")), "loose": True}
+    if op == "add":
+        ml, en = d.get("ml"), d.get("en")
+        if isinstance(en, str) and 0 < len(en.strip()) <= 500 and re.search(r"[A-Za-z]", en):
+            good_ml = isinstance(ml, str) and 0 < len(ml.strip()) <= 500 and re.search(r"[\u0d00-\u0d7f]", ml)
+            return {"op": "add", "ml": ml.strip() if good_ml else None, "en": en.strip()}      # a weaker model may fail the Malayalam line: the caller copes
+    log.info("LLM letter request: no usable change (%s)", str(d)[:120])
     return None
 
 

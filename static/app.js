@@ -212,12 +212,12 @@ function narrate(n) {
 const N = {
   splash: () => ({ ml: "നമസ്കാരം. ഇത് പെൻഷൻ സഹായി. പെൻഷൻ കാര്യങ്ങളിൽ ഞാൻ സഹായിക്കും. ഭാഷ മാറ്റാൻ മുകളിലെ ബട്ടണുകൾ ഉപയോഗിക്കാം. തുടങ്ങാൻ 'തുടങ്ങാം' എന്ന ബട്ടണിൽ തൊടൂ.",
     en: "Hello. This is Pension Sahayi. I help with pension matters. Use the buttons to change the language. Tap Start to begin." }),
-  phone: () => ({ ml: "ലോഗിൻ ചെയ്യാൻ നിങ്ങളുടെ മൊബൈൽ നമ്പർ നൽകൂ. പത്ത് അക്കം മതി, 91 വേണ്ട. നിങ്ങളെ തിരിച്ചറിയാൻ മാത്രം നമ്പറിന്റെ ഒരു സുരക്ഷിത രൂപം സൂക്ഷിക്കും.",
-    en: "To sign in, enter your mobile number: ten digits, without 91. Only a scrambled form of the number is kept, to recognise you." }),
-  confirm: (p) => ({ ml: `${digitsML(p)}. ഈ നമ്പർ ശരിയാണോ? ശരിയാണെങ്കിൽ 'ശരി, കോഡ് അയയ്ക്കൂ' എന്നതിൽ തൊടൂ.`,
-    en: `${digitsEN(p)}. Is this number correct? If so, tap "Yes, send the code".` }),
-  codeSms: () => ({ ml: "ഇത് ഒരു മാതൃകാ പതിപ്പാണ്, അതിനാൽ ശരിക്കുള്ള എസ്എംഎസ് പോകുന്നില്ല. ഏതെങ്കിലും ആറ് അക്കം നൽകിയാൽ മതി.",
-    en: "This is a prototype, so no real SMS is sent. Enter any six digits." }),
+  phone: () => ({ ml: "ലോഗിൻ ചെയ്യാൻ നിങ്ങളുടെ മൊബൈൽ നമ്പർ നൽകൂ. പത്ത് അക്കം മതി, 91 വേണ്ട. മൈക്കിൽ തൊട്ട് നമ്പർ പറയാം, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യാം. നിങ്ങളെ തിരിച്ചറിയാൻ മാത്രം നമ്പറിന്റെ ഒരു സുരക്ഷിത രൂപം സൂക്ഷിക്കും.",
+    en: "To sign in, tap the microphone and say your mobile number, or type it: ten digits, without 91. Only a scrambled form of the number is kept, to recognise you." }),
+  confirm: (p) => ({ ml: `${digitsML(p)}. ഈ നമ്പർ ശരിയാണോ? മൈക്കിൽ തൊട്ട് ശരി എന്നോ അല്ല എന്നോ പറയാം, അല്ലെങ്കിൽ ബട്ടണിൽ തൊടാം.`,
+    en: `${digitsEN(p)}. Is this number correct? Tap the microphone and say yes or no, or tap a button.` }),
+  codeSms: () => ({ ml: "ഇത് ഒരു മാതൃകാ പതിപ്പാണ്, അതിനാൽ ശരിക്കുള്ള എസ്എംഎസ് പോകുന്നില്ല. ഏതെങ്കിലും ആറ് അക്കം നൽകിയാൽ മതി. മൈക്കിൽ തൊട്ട് പറയാം.",
+    en: "This is a prototype, so no real SMS is sent. Say or type any six digits." }),
   demoWho: {
     fresh: { ml: "ഇത് ഒരു ഡെമോ ആണ്. ഒരു ഉദാഹരണ പെൻഷൻകാരിയുടെ വിവരങ്ങൾ ഞാൻ നിറച്ചിട്ടുണ്ട്. പ്രശ്നം പറയൂ, അല്ലെങ്കിൽ താഴെയുള്ള ഒരു ബട്ടണിൽ തൊടൂ.", en: "This is a demo with an example pensioner. Tell me the problem, or tap one of the buttons below." },
     mary: { ml: "മേരിയുടെ ഡെമോ തുറന്നു. അവരുടെ കത്ത് അയച്ച് ദിവസങ്ങളായി.", en: "Mary's demo is open. Her letter was sent days ago." },
@@ -226,6 +226,8 @@ const N = {
   demoSheet: { ml: "ഒരാളെ തിരഞ്ഞെടുക്കൂ. തുടക്കം മുതൽ തുടങ്ങാം, അല്ലെങ്കിൽ മേരി, രാഹുൽ, ലക്ഷ്മി എന്നിവരിൽ ഒരാളെ തുറക്കാം. ലോഗിൻ വേണ്ട.", en: "Pick a person. You can start fresh, or open Mary, Rahul or Lakshmi, who already have history. No sign-in needed." },
   acct: { ml: "ഈ നമ്പർ നിറച്ചു. അടുത്തത് എന്നതിൽ തൊടൂ.", en: "Number filled in. Tap Next." },
   badPhone: { ml: "നമ്പർ ശരിയല്ല. പത്ത് അക്കം നൽകൂ.", en: "That number is not right. Enter ten digits." },
+  noHear: { ml: "കേൾക്കാൻ കഴിഞ്ഞില്ല. മൈക്കിൽ തൊട്ട് വീണ്ടും പറയൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.", en: "I could not hear that. Tap the microphone and say it again, or type it." },
+  yesNo: { ml: "ശരി എന്നോ അല്ല എന്നോ പറയൂ.", en: "Please say yes or no." },
   slow: { ml: "കുറച്ച് സെക്കൻഡ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ.", en: "Please wait a few seconds and try again." },
   badCode: { ml: "ആറ് അക്കം നൽകൂ.", en: "Enter all six digits." },
   network: { ml: "ഇപ്പോൾ ബന്ധപ്പെടാൻ കഴിയുന്നില്ല. ഒന്നുകൂടി ശ്രമിക്കൂ.", en: "Cannot connect right now. Please try again." },
@@ -810,8 +812,12 @@ function setMicState(s) {
   $("#micIcon").replaceChildren(ic(s === "listening" ? "stop" : s === "speaking" ? "mute" : "mic", 32));
   $("#micState").textContent = { idle: t("tap_to_speak"), listening: t("listening"), speaking: t("speaking"), thinking: t("thinking") }[s] || "";
   b.setAttribute("aria-label", $("#micState").textContent);
+  const lm = $("#loginMic");
+  if (lm) { lm.classList.toggle("listening", s === "listening"); $("#loginMicIcon").replaceChildren(ic(s === "listening" ? "stop" : "mic", 28)); $("#loginMicText").textContent = $("#micState").textContent; }
 }
-$("#micBtn").onclick = async () => {
+const loginOpen = () => !$("#login").hidden;
+const typeInstead = () => { if (loginOpen()) (step === "code" ? cbox : pbox).focus({ preventScroll: true }); else openType(); };
+$("#loginMic").onclick = $("#micBtn").onclick = async () => {
   if (playing) { stopPlayback(); return; }        // a tap during a reply stops playback
   if (micState === "listening") return finishListening("tap");
   if (busy) return;
@@ -823,18 +829,18 @@ async function startListening() {
   try {
     const eng = engines || (engines = await api("/api/health", null, "GET").catch(() => ({})));
     if (eng.sarvam) {            // preferred: Sarvam speech-to-text (record, then transcribe on stop)
-      rec = await SarvamSTT.start({ onLevel, sessionId: sid, token, lang }); sr = null;
-    } else if (eng.wispr) {      // optional: Wispr Flow streaming
+      rec = await SarvamSTT.start({ onLevel, sessionId: sid, token, lang, login: loginOpen() }); sr = null;
+    } else if (eng.wispr && !loginOpen()) {      // optional (needs a login, so not on the sign-in screen): Wispr Flow streaming
       const tok = await api("/api/wispr/token", { session_id: sid });
       if (!tok.configured || !tok.access_token) throw new Error("wispr");
 
       rec = await WisprFlow.start({ token: tok.access_token, wsUrl: tok.ws_url, firstName: view?.first_name || "",
         onLevel: onLevel, onError: () => { rec && (rec.failed = true); } });
       sr = null;
-    } else if (!startWebSpeech()) { toast(t(window.SpeechRecognition || window.webkitSpeechRecognition ? "type_now" : "mic_nosupport"), 9000); openType(); return; }
+    } else if (!startWebSpeech()) { toast(t(window.SpeechRecognition || window.webkitSpeechRecognition ? "type_now" : "mic_nosupport"), 9000); typeInstead(); return; }
   } catch (e) {
-    if (e && (e.name === "NotAllowedError" || e.name === "NotFoundError")) { toast(t(e.name === "NotAllowedError" ? "mic_blocked" : "mic_missing"), 9000); openType(); return; }
-    if (!startWebSpeech()) { toast(t("type_now")); openType(); return; }
+    if (e && (e.name === "NotAllowedError" || e.name === "NotFoundError")) { toast(t(e.name === "NotAllowedError" ? "mic_blocked" : "mic_missing"), 9000); typeInstead(); return; }
+    if (!startWebSpeech()) { toast(t("type_now")); typeInstead(); return; }
   }
   setMicState("listening");
   clearInterval(timer); timer = setInterval(silenceTick, 200);
@@ -877,6 +883,7 @@ async function finishListening(why) {
   } catch { why = "error"; }
   phase = "idle"; setMicState("idle");
   $("#heard").textContent = text ? t("heard") + ": " + text : "";
+  if (loginOpen()) return loginHeard(text, why);
   if (why === "error" && !text) {
     const k = /not-allowed|service-not-allowed/.test(micWhy) ? "mic_blocked" : micWhy === "network" ? "mic_network" : micWhy === "audio-capture" ? "mic_missing" : "type_now";
     micWhy = ""; toast(t(k), 9000); openType(); return turn({ action: "no_speech", reason: "error" });
@@ -914,6 +921,50 @@ function setStep(sname) {
   if (sname === "phone") { loginSay(N.phone()); pbox.focus({ preventScroll: true }); }
   if (sname === "confirm") { $("#phoneShow").textContent = grouped(phone); loginSay(N.confirm(phone)); }
   if (sname === "code") { loginSay(N.codeSms()); cbox.focus({ preventScroll: true }); }
+}
+/* Sign in by voice: say the ten digits, say yes to the number read back, say the six digits of the code. */
+const SPOKEN_DIGIT = {
+  zero: 0, oh: 0, o: 0, one: 1, two: 2, three: 3, four: 4, for: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  "പൂജ്യം": 0, "ഒന്ന്": 1, "ഒന്നു": 1, "രണ്ട്": 2, "രണ്ടു": 2, "മൂന്ന്": 3, "മൂന്നു": 3, "നാല്": 4, "നാലു": 4, "അഞ്ച്": 5, "അഞ്ചു": 5, "ആറ്": 6, "ആറു": 6,
+  "ഏഴ്": 7, "ഏഴു": 7, "എട്ട്": 8, "എട്ടു": 8, "ഒമ്പത്": 9, "ഒൻപത്": 9, "ഒമ്പതു": 9, "ഒൻപതു": 9,
+  poojyam: 0, onnu: 1, randu: 2, moonnu: 3, munnu: 3, naalu: 4, nalu: 4, anchu: 5, aaru: 6, aru: 6, ezhu: 7, ettu: 8, onpathu: 9, ombathu: 9 };
+const MULT = { double: 2, triple: 3, "ഡബിൾ": 2, "ട്രിപ്പിൾ": 3 };
+function spokenDigits(text) {
+  const ml = "൦൧൨൩൪൫൬൭൮൯";
+  let out = "", rep = 1;
+  for (const raw of String(text || "").replace(/[൦-൯]/g, c => String(ml.indexOf(c))).toLowerCase().split(/[\s,.\-]+/)) {
+    if (!raw) continue;
+    if (/^\d+$/.test(raw)) { out += raw.repeat(rep); rep = 1; continue; }
+    if (raw in MULT) { rep = MULT[raw]; continue; }
+    if (raw in SPOKEN_DIGIT) { out += String(SPOKEN_DIGIT[raw]).repeat(rep); rep = 1; }
+  }
+  return out;
+}
+const SAYS_NO = /അല്ല|തെറ്റ്|വേണ്ട|മാറ്റ|\b(?:no|nope|wrong|change|not)\b|alla|thettu/i;
+const SAYS_YES = /ശരി|അതെ|ഉവ്വ്|ഓകെ|അയയ്ക്ക|അയക്ക|\b(?:yes|yeah|yep|yup|correct|right|ok|okay|sure|send|go ahead)\b|sheri|athe|aanu/i;
+function loginHeard(text, why) {
+  const hint = $("#loginHeard");
+  if (!text.trim()) {
+    hint.textContent = ""; showErr(why === "error" ? N.noHear : N.noHear); typeInstead(); return;
+  }
+  hint.textContent = t("heard") + ": " + text;
+  if (step === "phone") {
+    const d = spokenDigits(text), p = normalizePhone(d);
+    pbox.value = d;
+    if (!p) return showErr(N.badPhone);
+    phone = p; return setStep("confirm");
+  }
+  if (step === "confirm") {
+    if (SAYS_NO.test(text)) return setStep("phone");
+    if (SAYS_YES.test(text)) return sendCode();
+    return showErr(N.yesNo);
+  }
+  if (step === "code") {
+    const d = spokenDigits(text).slice(0, 6);
+    cbox.value = d;
+    if (d.length !== 6) return showErr(N.badCode);
+    return verifyCode();
+  }
 }
 $("#phoneNext").onclick = () => {
   const p = normalizePhone(pbox.value); if (!p) return showErr(N.badPhone);

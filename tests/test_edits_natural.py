@@ -63,7 +63,7 @@ def test_a_thinking_model_gets_more_room_by_default_and_the_setting_wins(monkeyp
     monkeypatch.setenv("BEDROCK_MODEL_ID", "openai.gpt-oss-120b-1:0"); monkeypatch.delenv("LLM_MODEL", raising=False)
     assert llm._max_tokens() == 1500 and llm._max_tokens(2) == 3000
     monkeypatch.setenv("BEDROCK_MODEL_ID", "amazon.nova-pro-v1:0")
-    assert llm._max_tokens() == 400
+    assert llm._max_tokens() == 800
     monkeypatch.setenv("LLM_MAX_TOKENS", "9000")
     assert llm._max_tokens() == 4000                                      # capped
 

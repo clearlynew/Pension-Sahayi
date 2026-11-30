@@ -4,8 +4,8 @@ from backend.mismatch import check
 from backend.textutil import ml_date, spoken_ref, sanitize, yes_no
 
 
-def codes(a, b, d1=None, d2=None):
-    return [f.code for f in check(a, b, d1, d2)]
+def codes(a, b, d1=None, d2=None, **kw):
+    return [f.code for f in check(a, b, d1, d2, **kw)]
 
 
 def test_initial_matches_full_word_first_letter():
@@ -28,7 +28,11 @@ def test_spelling_variant_and_match_and_different():
 
 def test_dob_gap_over_five_years():
     assert codes("Mary", "Mary", date(1950, 1, 1), date(1958, 1, 1)) == ["dob"]
-    assert codes("Mary", "Mary", date(1950, 1, 1), date(1954, 6, 1)) == []
+    assert codes("Mary", "Mary", date(1950, 1, 1), date(1954, 6, 1)) == ["dob"]      # any difference is flagged, not only a big one
+    assert codes("Mary", "Mary", date(1960, 4, 1), date(1959, 4, 1)) == ["dob"]
+    assert codes("Mary", "Mary", date(1950, 4, 1), date(1950, 4, 1)) == []
+    assert codes("Mary", "Mary", date(1950, 1, 1), date(1950, 1, 1), year_only=True) == []
+    assert codes("Mary", "Mary", date(1950, 6, 1), date(1950, 1, 1), year_only=True) == []
 
 
 def test_check_order_first_flag_is_initial():

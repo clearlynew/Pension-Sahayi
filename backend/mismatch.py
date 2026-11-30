@@ -120,7 +120,7 @@ def _expand_initials(a: list[Tok], b: list[Tok]) -> list[str] | None:
 
 
 def check(aadhaar_name: str, passbook_name: str, dob_aadhaar: date | None = None,
-          dob_passbook: date | None = None) -> list[Flag]:
+          dob_passbook: date | None = None, year_only: bool = False) -> list[Flag]:
     """All flags in check order (a, b, c, d). The caller speaks flags[0]."""
     A, B = tokenize(aadhaar_name), tokenize(passbook_name)
     flags: list[Flag] = []
@@ -183,13 +183,20 @@ def check(aadhaar_name: str, passbook_name: str, dob_aadhaar: date | None = None
                 "ഒരേ ആളുടെ പേരാണെങ്കിൽ രണ്ടും ഒന്നാക്കണം.", "If it is the same person, both should be made the same.",
                 ask_same_person=True, extra={"score": score}))
 
-    # (d) birth dates far apart
+    # (d) birth dates that differ at all: the usual cause of a stopped pension once the record is linked to Aadhaar.
+    #     year_only: one of the dates is only a year (or an age), so only the years are compared.
     if dob_aadhaar and dob_passbook:
         gap = abs((dob_aadhaar - dob_passbook).days) / 365.25
-        if gap > 5:
+        differs = dob_aadhaar.year != dob_passbook.year if year_only else dob_aadhaar != dob_passbook
+        if differs:
+            far = gap > 5
             flags.append(Flag(
-                "dob", "രണ്ട് രേഖയിലെയും ജനനത്തീയതികൾ അഞ്ച് വർഷത്തിലേറെ വ്യത്യാസമുള്ളതാണ്.",
-                "The two birth dates are more than five years apart.",
-                "ശരിയായ ജനനത്തീയതി തെളിയിക്കുന്ന രേഖ കാണിച്ച് തിരുത്തണം.",
-                "The correct birth date should be proved with a document and corrected.", extra={"years": round(gap, 1)}))
+                "dob",
+                "രണ്ട് രേഖയിലെയും ജനനത്തീയതികൾ അഞ്ച് വർഷത്തിലേറെ വ്യത്യാസമുള്ളതാണ്. പെൻഷൻ മുടങ്ങിയതിന്റെ കാരണം ഇതാകാം."
+                if far else "ആധാറിലെയും പെൻഷൻ രേഖയിലെയും ജനനത്തീയതികൾ വ്യത്യസ്തമാണ്. പെൻഷൻ മുടങ്ങിയതിന്റെ കാരണം ഇതാകാം.",
+                "The two birth dates are more than five years apart. This may be why the pension stopped."
+                if far else "The birth date on Aadhaar and on the pension record are different. This may be why the pension stopped.",
+                "ശരിയായ ജനനത്തീയതി തെളിയിക്കുന്ന രേഖ കാണിച്ച് ഒരേ തീയതിയാക്കി തിരുത്തണം.",
+                "The correct birth date should be proved with a document and made the same on both records.",
+                extra={"years": round(gap, 1), "far": far}))
     return flags

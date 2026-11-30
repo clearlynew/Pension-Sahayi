@@ -361,6 +361,19 @@ def wispr_token(request: Request, body: dict = Body(default={})):
 
 @app.post("/api/stt")
 async def stt(request: Request):
+    lang = "en" if request.query_params.get("lang") == "en" else "ml"
+    if request.query_params.get("login") == "1":            # the sign-in screen: a spoken phone number or code, before there is a login
+        with db.conn() as c:
+            if auth.current_user(c, request.headers.get("authorization")) is None:
+                wav = await request.body()
+                if not wav or len(wav) > 700_000:                 # about twenty seconds of speech: enough for a number, not for anything else
+                    return JSONResponse({"error": "bad_audio"}, status_code=400)
+                if _anon_allowed(request, 0):
+                    return JSONResponse({"error": "slow_down"}, status_code=429)
+                try:
+                    return {"text": speech.stt(wav, "codemix", lang)}
+                except Exception as e:
+                    return JSONResponse({"error": type(e).__name__}, status_code=503)
     with db.conn() as c:
         _user(c, request)                                   # login first, before looking at what was sent
     wav = await request.body()

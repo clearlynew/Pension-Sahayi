@@ -278,3 +278,34 @@ def replace_word(text: str, x: str, y: str) -> tuple[str, bool]:
     """Replace x by y as a whole word / phrase (case-insensitive). -> (new text, changed?)."""
     new, n = re.subn(r"(?<![\w])" + re.escape(x) + r"(?![\w])", y, text, flags=re.I)
     return new, n > 0
+
+
+# ------------------------------------------------------------------ additions: "also mention the birth date difference"
+# With no language model a free line cannot be translated, so the common things people ask to add are written properly, in both languages.
+_TOPICS = [
+    ("dob", re.compile(r"ജനനത്തീയതി|ജനന\s*തീയതി|ജനനതീയതി|ജനന തിയതി|birth\s*-?\s*date|date of birth|\bdob\b|\bage\b|janana\s*thee?yathi|janmadinam", re.I),
+     "ആധാറിലെയും പെൻഷൻ രേഖയിലെയും ജനനത്തീയതിയിലെ വ്യത്യാസവും കാരണമാകാം. ദയവായി അതുകൂടി പരിശോധിക്കണം.",
+     "The difference in the birth date between my Aadhaar and my pension record may also be a reason. Please check that as well."),
+    ("link", re.compile(r"ലിങ്ക്|ബന്ധിപ്പി|ബാങ്ക്\s*അക്കൗണ്ട്|link(?:ed|ing)?\b|bank account", re.I),
+     "എന്റെ ആധാർ ബാങ്ക് അക്കൗണ്ടുമായി ബന്ധിപ്പിച്ചിട്ടുണ്ടോ എന്നും ദയവായി പരിശോധിക്കണം.",
+     "Please also check whether my Aadhaar is linked to my bank account."),
+    ("income", re.compile(r"ഏക\s*വരുമാനം|വരുമാനമില്ല|വേറെ വരുമാനം|only (?:source of )?income|no other income|only (?:means|support)", re.I),
+     "ഈ പെൻഷൻ മാത്രമാണ് എന്റെ വരുമാനം.", "This pension is my only income."),
+    ("medical", re.compile(r"അസുഖ|രോഗ|മരുന്ന്|ചികിത്സ|ആശുപത്രി|\b(?:ill|illness|sick|medicine|medicines|medical|treatment|hospital)\b", re.I),
+     "ചികിത്സയ്ക്കും മരുന്നിനും എനിക്ക് ഈ പെൻഷൻ ആവശ്യമാണ്.", "I need this pension for my treatment and medicines."),
+    ("urgent", re.compile(r"അടിയന്തര|പെട്ടെന്ന്|വേഗം|ഉടൻ|\b(?:urgent|urgently|quickly|soon|at once|immediately|asap)\b", re.I),
+     "ഇത് അടിയന്തരമായി പരിഗണിക്കണമെന്ന് അപേക്ഷിക്കുന്നു.", "I request that this be looked at urgently."),
+    ("reply", re.compile(r"എഴുതി(?:യ)? മറുപടി|രേഖാമൂലം|written reply|reply in writing|in writing|reference number|റഫറൻസ് നമ്പർ", re.I),
+     "ദയവായി എനിക്ക് രേഖാമൂലം മറുപടി നൽകണം.", "Please send me a written reply."),
+    ("docs", re.compile(r"രേഖകൾ|രേഖ\s*(?:ഉണ്ട്|ഹാജരാക്ക)|documents?|certificate|proof|attach", re.I),
+     "ആവശ്യമായ രേഖകൾ ഞാൻ ഹാജരാക്കാൻ തയ്യാറാണ്.", "I am ready to produce any documents that are needed."),
+]
+
+
+def add_topics(text: str) -> dict | None:
+    """-> {"ml","en"} when the line asks to mention something we can word properly in both languages, else None."""
+    t = (text or "").strip()
+    hits = [(ml, en) for _, rx, ml, en in _TOPICS if rx.search(t)]
+    if not hits:
+        return None
+    return {"ml": " ".join(h[0] for h in hits), "en": " ".join(h[1] for h in hits)}

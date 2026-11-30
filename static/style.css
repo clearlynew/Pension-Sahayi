@@ -502,3 +502,7 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 /* the two "how a letter is sent" choices: a big round button and the whole row is the tap target */
 .modes label{display:flex;align-items:center;gap:.7rem;min-height:52px;padding:.2rem .6rem;cursor:pointer;line-height:1.35}
 .modes input{width:32px;height:32px;flex:none}
+
+.login-mic{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:6px 0 2px}
+.login-mic.listening{background:var(--danger);color:#fff}
+#loginHeard:empty{display:none}

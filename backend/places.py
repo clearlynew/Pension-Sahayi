@@ -152,3 +152,37 @@ def district_of(local_body: str) -> dict | None:
     r = resolve(local_body or "") if local_body else None
     d = ((r or {}).get("body") or {}).get("district")
     return {"en": d, "ml": dict(DISTRICTS).get(d, d)} if d else None
+
+
+_JILLA = re.compile(r"ജില്ല|\b(?:district|jilla|jillayil|zilla)\b|jilla", re.I)
+_ML_STEMS = {"തിരുവനന്തപുരം": ("തിരുവനന്തപുര",), "കൊല്ലം": ("കൊല്ല",), "പത്തനംതിട്ട": ("പത്തനംതിട്ട",), "ആലപ്പുഴ": ("ആലപ്പുഴ",), "കോട്ടയം": ("കോട്ടയ",),
+             "ഇടുക്കി": ("ഇടുക്കി",), "എറണാകുളം": ("എറണാകുള",), "തൃശ്ശൂർ": ("തൃശ്ശൂ", "തൃശൂ", "തൃശ്ശൂര്"), "പാലക്കാട്": ("പാലക്കാട",),
+             "മലപ്പുറം": ("മലപ്പുറ",), "കോഴിക്കോട്": ("കോഴിക്കോട",), "വയനാട്": ("വയനാട",), "കണ്ണൂർ": ("കണ്ണൂ",), "കാസർഗോഡ്": ("കാസർഗോഡ", "കാസർകോട")}
+
+
+def district_in(text: str) -> str | None:
+    """The English name of a district the person names ("I live in Thrissur district", "തൃശ്ശൂർ ജില്ല"), else None.
+    Only when they say it is a district, or when no local body of that name is found (the district of Thiruvananthapuram and its
+    corporation share a name, so a bare name stays the corporation)."""
+    t = (text or "").strip()
+    if not t:
+        return None
+    found = None
+    for en, ml in DISTRICTS:
+        stems = _ML_STEMS.get(ml, (ml,))
+        if any(s in t for s in stems):
+            found = en
+            break
+    if not found:
+        words = [_key_en(w) for w in re.findall(r"[A-Za-z]+", t)]
+        for en, _ in DISTRICTS:
+            k = _key_en(en)
+            alias = [_key_en(a) for a, v in ALIASES.items() if v == en.lower()]
+            if k in words or any(a in words for a in alias):
+                found = en
+                break
+    if not found or _TYPE_WORDS_EN.search(t) or re.search(r"നഗരസഭ|മുനിസിപ്പാലിറ്റി|കോർപ്പറേഷൻ|പഞ്ചായത്ത്", t):
+        return None
+    if _JILLA.search(t):
+        return found
+    return found if not resolve(t) else None

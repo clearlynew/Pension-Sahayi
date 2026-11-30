@@ -853,6 +853,8 @@ def on_ask(S: Sess, inp: dict) -> dict:
     text = inp.get("text", "")
     if fid == "local_body" and text and _DONT_KNOW.search(text) and len(text.split()) <= 6:
         return _handle_pick(S, fid, "__dontknow")
+    if fid == "local_body" and text and (d := places.district_in(text)):          # "I live in Thrissur district": show that district's offices
+        return _handle_pick(S, fid, "d:" + d)
     if text and _QUESTION.search(text) and fid in HINTS:          # a question is not an answer
         if _opt_all(S, fid):                                       # "what offices are there?" -> the list itself
             return _options_view(S, fid, HINTS[fid])
@@ -1311,8 +1313,9 @@ def _iso(slot):
 
 def run_mismatch(S: Sess, prefix: tuple | None = None) -> dict:
     sl = S.ctx["case"]["slots"]
+    approx = bool((sl.get("dob_aadhaar") or {}).get("approx") or (sl.get("dob_passbook") or {}).get("approx"))
     flags = mismatch.check(sl["aadhaar_name"]["v"], sl["passbook_name"]["v"], _iso(sl.get("dob_aadhaar")),
-                           _iso(sl.get("dob_passbook")))
+                           _iso(sl.get("dob_passbook")), year_only=approx)
     S.ctx["case"]["flags"] = [asdict(f) for f in flags]
     return mismatch_view(S, prefix)
 
@@ -1344,8 +1347,10 @@ def mismatch_view(S: Sess, prefix: tuple | None = None) -> dict:
     elif flags:
         f = flags[0]
         how = _fix_steps(S)
-        ml = f"{f['ml']} {f['fix_ml']} {how[0]} {o[0]} കത്തെഴുതട്ടെ?"
-        en = f"{f['en']} {f['fix_en']} {how[1]} Shall I write to {o[1]}?"
+        more_ml = "".join(f" കൂടാതെ: {g['ml']}" for g in flags[1:] if not g["ask_same_person"])
+        more_en = "".join(f" Also: {g['en']}" for g in flags[1:] if not g["ask_same_person"])
+        ml = f"{f['ml']}{more_ml} {f['fix_ml']} {how[0]} {o[0]} കത്തെഴുതട്ടെ?"
+        en = f"{f['en']}{more_en} {f['fix_en']} {how[1]} Shall I write to {o[1]}?"
         stage = "letter_offer"
     else:
         ml = f"രണ്ട് രേഖയിലെയും പേരുകൾ ഒത്തുപോകുന്നു, അതിനാൽ വേറെ കാരണമുണ്ടാകാം. {o[0]} കത്തെഴുതി കാരണം ചോദിക്കട്ടെ?"
@@ -1425,6 +1430,9 @@ def make_note(text: str) -> tuple[dict, bool]:
     """A free-text addition for the letter, as {"ml","en"}. With a language model set, the other language is translated;
     without one the line is kept exactly as typed in both letters (translated=False so the person is told)."""
     text = text.strip()
+    topics = edits.add_topics(text)           # "mention the birth date difference": worded properly in both languages, no model needed
+    if topics:
+        return topics, True
     has_ml = bool(re.search(r"[\u0d00-\u0d7f]", text))
     src, dst = ("ml", "en") if has_ml else ("en", "ml")
     other = llm.translate(text, dst)
@@ -1671,6 +1679,20 @@ def on_letter_change(S: Sess, inp: dict) -> dict:
             return on_letter_review(S, {"yn": "yes", "text": inp.get("text", "")})
         if k == "keep":
             return letter_view(S, ("ശരി, കത്തിൽ മാറ്റമില്ല.", "Okay, no change to the letter."))
+    if not req and inp.get("text") and len(inp["text"].split()) >= 2:
+        lr = llm.letter_request(inp["text"], details)         # the model reads what they want: a replacement, or something to add
+        if lr and lr["op"] == "add":
+            ml = lr["ml"] or (edits.add_topics(inp["text"] + " " + lr["en"]) or {}).get("ml")     # the model's Malayalam was unusable: our own wording, if it is a known topic
+            note = {"ml": ml or lr["en"], "en": lr["en"]}
+            db.update(S.c, "letters", S.ctx["letter_id"], extra_note=json.dumps(note, ensure_ascii=False), flag_note=None, status="drafted")
+            rebuild_letter(S)
+            S.ctx["tick"] = False
+            if not ml:
+                return letter_view(S, ("ശരി, ഇത് കത്തിൽ ചേർത്തു. ഇംഗ്ലീഷിൽ എഴുതിയ വരി മലയാളത്തിൽ ആക്കിയിട്ടില്ല. കത്ത് ഒന്നുകൂടി നോക്കൂ.",
+                                       "Done, I added this to the letter: " + note["en"] + " It is in English in the Malayalam letter, not translated. Please check the letter again."))
+            return letter_view(S, ("ശരി, ഇത് കത്തിൽ ചേർത്തു: " + note["ml"] + " കത്ത് ഒന്നുകൂടി നോക്കൂ.",
+                                   "Done, I added this to the letter: " + note["en"] + " Please check the letter again."))
+        req = lr if lr and lr["op"] == "replace" else None
     req = req or (llm.parse_edit(inp["text"], details) if inp.get("text") and len(inp["text"].split()) >= 3 else None)
     if req:                                           # "change X to Y": do it, instead of pasting the sentence into the letter
         done = apply_letter_edit(S, req)

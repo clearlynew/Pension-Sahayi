@@ -133,7 +133,7 @@ def _body(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, 
         if d1 or d2:
             p.append("ജനനത്തീയതി: " + "; ".join(x for x in (f"ആധാറിൽ {d1}" if d1 else "", f"പെൻഷൻ രേഖയിൽ {d2}" if d2 else "") if x) + ".")
         if flags:
-            p.append("പേരുകൾ തമ്മിലുള്ള വ്യത്യാസമാണ് കാരണമെന്ന് സംശയിക്കുന്നു: " + " ".join(f["ml"] for f in flags))
+            p.append("ആധാറും പെൻഷൻ രേഖയും തമ്മിലുള്ള വ്യത്യാസമാണ് കാരണമെന്ന് സംശയിക്കുന്നു: " + " ".join(f["ml"] for f in flags))
         ask = "ദയവായി രേഖകൾ പരിശോധിച്ച് പേര് ഒത്തുനോക്കി പെൻഷൻ ഉടൻ പുനരാരംഭിക്കണമെന്ന് അപേക്ഷിക്കുന്നു."
     elif ctype == "rti_request":
         p.append("എന്റെ സാമൂഹ്യസുരക്ഷാ പെൻഷനുമായി ബന്ധപ്പെട്ട് താഴെപ്പറയുന്ന വിവരങ്ങൾ വിവരാവകാശ നിയമം, 2005 പ്രകാരം ആവശ്യപ്പെടുന്നു:")
@@ -274,7 +274,7 @@ def _body_en(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dic
         if d1 or d2:
             p.append("Date of birth: " + "; ".join(x for x in (f"{d1} on Aadhaar" if d1 else "", f"{d2} on the pension record" if d2 else "") if x) + ".")
         if flags:
-            p.append("I suspect the difference between the names is the cause: " + " ".join(f["en"] for f in flags))
+            p.append("I suspect the difference between my Aadhaar and my pension record is the cause: " + " ".join(f["en"] for f in flags))
         ask = "I request you to check the records, match the names and restart my pension at once."
     elif ctype == "rti_request":
         p.append("Under the Right to Information Act, 2005, I request the following information about my social security pension:")

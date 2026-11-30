@@ -18,7 +18,7 @@ const SarvamSTT = (() => {
     for (let i = 0; i < out.length; i++) { const p = i * r, a = Math.floor(p), b = Math.min(a + 1, f.length - 1); out[i] = f[a] * (1 - (p - a)) + f[b] * (p - a); }
     return out;
   }
-  async function start({ onLevel, sessionId = "", token = "", lang = "ml" }) {
+  async function start({ onLevel, sessionId = "", token = "", lang = "ml", login = false }) {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     const AC = window.AudioContext || window.webkitAudioContext;
     let ctx; try { ctx = new AC({ sampleRate: RATE }); } catch { ctx = new AC(); }
@@ -39,7 +39,7 @@ const SarvamSTT = (() => {
         teardown();
         if (samples < RATE * 0.3) return "";
         try {
-          const r = await fetch("/api/stt?lang=" + lang + "&sid=" + encodeURIComponent(sessionId), { method: "POST", headers: { "Content-Type": "audio/wav", ...(token ? { Authorization: "Bearer " + token } : {}) }, body: wav16(chunks) });
+          const r = await fetch("/api/stt?lang=" + lang + "&sid=" + encodeURIComponent(sessionId) + (login && !token ? "&login=1" : ""), { method: "POST", headers: { "Content-Type": "audio/wav", ...(token ? { Authorization: "Bearer " + token } : {}) }, body: wav16(chunks) });
           if (!r.ok) throw new Error("stt " + r.status);
           return ((await r.json()).text || "").trim();
         } catch { self.failed = true; return ""; }
