@@ -184,3 +184,11 @@ def test_the_motion_code_sits_at_the_top_level_of_the_script_not_inside_another_
 def test_the_front_page_bar_still_fits_small_phones_with_the_motion_button():
     css = (STATIC / "style.css").read_text(encoding="utf8")
     assert ".home .hb{width:44px;height:44px}" in css and ".t-motion" not in css
+
+
+def test_a_voice_off_button_sits_in_both_top_bars_and_stops_the_voice_at_once():
+    html = (STATIC / "index.html").read_text(encoding="utf8")
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    assert html.count("js-voice") == 2                                    # the front page's bar and the app's top bar
+    assert "function toggleVoice" in js and 'else { stopPlayback(); toast(t("voice_off")); }' in js
+    assert 'forEach(b => b.onclick = toggleVoice)' in js and "voice_mute" in js and "voice_unmute" in js

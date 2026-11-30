@@ -28,6 +28,7 @@ const I = {
             "A family 👍 is not approval. Only the pensioner's own yes sends a letter."],
   settings_h: ["ക്രമീകരണങ്ങൾ", "Settings"], voice_h: ["ശബ്ദം", "Voice"], voice_f: ["സ്ത്രീ ശബ്ദം", "Female voice"], voice_m: ["പുരുഷ ശബ്ദം", "Male voice"],
   narr_h: ["സംസാര സഹായം", "Spoken help"], look_h: ["രൂപം", "Look"], lang_h: ["ഭാഷ", "Language"], close: ["അടയ്ക്കൂ", "Close"],
+  voice_mute: ["ശബ്ദം ഓഫ് ആക്കുക", "Turn the voice off"], voice_unmute: ["ശബ്ദം ഓൺ ആക്കുക", "Turn the voice on"],
   motion_off: ["ചലനം നിർത്തുക", "Stop moving pictures"], motion_on: ["ചലനം തുടങ്ങുക", "Start moving pictures"],
   theme_auto: ["ഓട്ടോ", "Auto"], theme_light: ["ലൈറ്റ്", "Light"], theme_dark: ["ഡാർക്ക്", "Dark"],
   attn: ["കാര്യം നിങ്ങളെ കാത്തിരിക്കുന്നു", "needs you"], see: ["കാണൂ", "See"], next_h: ["അടുത്തത്", "Next"],
@@ -262,6 +263,10 @@ function applyStatic() {
   $("#splashText").textContent = view?.resumed ? t("resume_splash") : t("splash");
   $("#startLbl").textContent = t("start"); $("#splashNote").textContent = t("splash_note");
   $("#voiceBtn").replaceChildren(ic(narrationOn ? "speaker" : "mute", 22), narrationOn ? t("voice_on") : t("voice_off")); $("#voiceBtn").setAttribute("aria-pressed", narrationOn);
+  document.querySelectorAll(".js-voice").forEach(b => {      // the speaker button in the top bars: one tap silences the voice, another brings it back
+    b.replaceChildren(ic(narrationOn ? "speaker" : "mute", 24)); b.setAttribute("aria-pressed", String(!narrationOn));
+    b.setAttribute("aria-label", t(narrationOn ? "voice_mute" : "voice_unmute")); b.title = t(narrationOn ? "voice_mute" : "voice_unmute");
+  });
   if (!$("#login").hidden) renderLoginText();
   setMicState(micState);
 }
@@ -269,10 +274,12 @@ const sizes = [18, 20, 24, 28, 32]; let sizeI = Math.min(4, Math.max(0, +(store.
 function applySize() { document.documentElement.style.setProperty("--fs", sizes[sizeI] + "px"); store.set("size", sizeI); }
 document.querySelectorAll(".js-size-up").forEach(b => b.onclick = () => { sizeI = Math.min(4, sizeI + 1); applySize(); narrate(N.bigger); });
 document.querySelectorAll(".js-size-down").forEach(b => b.onclick = () => { sizeI = Math.max(0, sizeI - 1); applySize(); narrate(N.smaller); });
-$("#voiceBtn").onclick = () => {
+function toggleVoice() {
   narrationOn = !narrationOn; store.set("narr", narrationOn ? "on" : "off"); applyStatic();
   if (narrationOn) speak(t("voice_on"), { force: true }); else { stopPlayback(); toast(t("voice_off")); }
-};
+}
+$("#voiceBtn").onclick = toggleVoice;
+document.querySelectorAll(".js-voice").forEach(b => b.onclick = toggleVoice);
 function setLang(l) {
   lang = l; store.set("lang", lang); applyStatic(); render(); renderCases(); renderFamily();
   // On the home or sign-in screen, switching language reads that screen again in the new language; elsewhere it just confirms.

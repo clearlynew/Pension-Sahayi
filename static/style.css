@@ -375,7 +375,7 @@ details.demo summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
   body{display:grid;grid-template-columns:var(--nav-w) minmax(0,1fr) var(--side-w);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"hdr hdr hdr" "nav main side" "nav mic side"}
   .top{grid-area:hdr;display:flex;align-items:center;height:80px;padding:0 40px;border-radius:0;gap:14px}
   .top-r1,.top-r2{display:contents}
-  .t-logo{order:0;width:48px;height:48px}.t-title{order:1;font-size:24px}.t-prof{order:2}.t-theme{order:3}.t-lang{order:4}.t-size{order:5}.t-listen{display:none}
+  .t-logo{order:0;width:48px;height:48px}.t-title{order:1;font-size:24px}.t-prof{order:2}.t-theme{order:3}.t-lang{order:4}.t-voice{order:4}.t-size{order:5}.t-listen{display:none}
   .hb{width:52px;height:52px}.sizegrp{height:52px}
   .tabs{grid-area:nav;flex-direction:column;gap:8px;padding:16px;box-shadow:inset -1.5px 0 0 var(--line);align-items:stretch;align-self:stretch}
   .tabs button{flex:none;flex-direction:row;justify-content:flex-start;min-height:64px;height:64px;border-radius:16px;gap:14px;padding:0 18px;font-size:1rem;text-align:left;border-top:0}
@@ -524,3 +524,4 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 .login-mic{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:6px 0 2px}
 .login-mic.listening{background:var(--danger);color:#fff}
 #loginHeard:empty{display:none}
+@media (max-width:460px){.home-bar .logo-tile{display:none}}      /* room for the voice-off button on a phone's front-page bar */
