@@ -243,7 +243,17 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .home-art{flex:none;margin-top:16px;position:relative}
 .arch{height:268px;border-radius:171px 171px 28px 28px;overflow:hidden;background:var(--arch-bg);box-shadow:var(--arch-rim);display:flex;justify-content:center}
 .hero-art{height:268px;width:auto;max-width:100%;display:block}
-.hero-art .halo{opacity:var(--halo)}.hero-art .stars{opacity:var(--stars)}
+.hero-art .halo{opacity:var(--halo);transform-box:fill-box;transform-origin:center;animation:sunbreathe 6s ease-in-out infinite}.hero-art .stars{opacity:var(--stars)}
+/* Dark mode: stars fill the whole arch (a layer behind the picture, sized by the arch's width) and fade in and out slowly in three groups, one after another,
+   so some are always showing and others are resting. Light mode: a warm sun glow that breathes. Both stand still for "reduce motion". */
+.arch{position:relative;container-type:inline-size}
+.hero-art{position:relative;z-index:1}
+.sky{position:absolute;inset:0;opacity:var(--stars);pointer-events:none}
+.sky i{position:absolute;display:block;border-radius:50%;background:#fff;width:calc(var(--s) * 4.4px);height:calc(var(--s) * 4.4px);box-shadow:0 0 calc(var(--s) * 3px) rgba(255,255,255,.75);transform:translate(-50%,-50%);opacity:.9;animation:starfade 9s ease-in-out calc(var(--g) * -3s - var(--j) * 1s) infinite}
+@supports (width:1cqw){.sky i{width:calc(var(--s) * 1cqw);height:calc(var(--s) * 1cqw)}}
+@keyframes starfade{0%{opacity:.08}28%{opacity:1}58%{opacity:1}86%{opacity:.08}100%{opacity:.08}}
+@keyframes sunbreathe{0%,100%{transform:scale(.94);opacity:calc(var(--halo)*.72)}50%{transform:scale(1.06);opacity:var(--halo)}}
+@media (prefers-reduced-motion: reduce){.hero-art .halo,.sky i{animation:none!important}}
 .title-card{margin:-32px 20px 0;position:relative;height:64px;border-radius:22px;background:var(--title-bg);box-shadow:var(--title-shadow);display:flex;align-items:center;justify-content:center}
 .h1like{font-size:1.4rem;font-weight:700;color:var(--title-fg);white-space:nowrap;line-height:44px}
 .home-copy{flex:1;display:flex;flex-direction:column;gap:0;min-height:0}

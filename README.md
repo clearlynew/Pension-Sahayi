@@ -203,7 +203,7 @@ ID shows up at once (it only answers from your own machine or network).
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q          # 293 tests, no keys or network needed
+pytest -q          # 294 tests, no keys or network needed
 ```
 
 About 6,100 lines of Python in `backend/`, 1,500 lines of front end in `static/`, and 2,100 lines of tests. The tests drive whole journeys through the
