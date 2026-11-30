@@ -3,6 +3,8 @@
 **A Malayalam voice assistant that helps Kerala welfare pensioners, their caregivers and their families sort out a stopped pension, a missed
 mustering or a stalled complaint, and keeps chasing it until it is resolved.**
 
+**Live demo:** https://d2auc3vethiljy.cloudfront.net  ·  **Run it yourself:** `docker compose up` (no keys needed), then open http://localhost:8000
+
 ## The problem
 
 Kerala's welfare pensions stop for reasons the pensioner cannot see: a name spelled one way on Aadhaar and another in the bank passbook, a missed
