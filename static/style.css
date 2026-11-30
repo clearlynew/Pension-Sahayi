@@ -477,3 +477,9 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
   body{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"clk clk clk" "hdr hdr hdr" "nav main side" "nav mic side"}
   .clock-bar{grid-area:clk}
 }
+
+/* family updates switched off: no simulated WhatsApp, just an explanation and a way to turn it on */
+.fam-off-card{max-width:32rem;margin:2rem auto;text-align:center;display:grid;gap:.8rem;padding:1.4rem}
+.fam-off-card h2{margin:0}.fam-off-card p{margin:0;color:var(--body);line-height:1.6}
+#tab-family.fam-is-off .phone,#tab-family.fam-is-off .fam-copy,#tab-family.fam-is-off .mob-note{display:none}
+@media (min-width:900px){#tab-family.fam-is-off .fam-main{justify-content:center}}
