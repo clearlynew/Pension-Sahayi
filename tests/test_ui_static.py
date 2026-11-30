@@ -103,3 +103,8 @@ def test_a_moved_demo_clock_is_shown_on_every_screen_with_a_way_back():
     html = (STATIC / "index.html").read_text(encoding="utf8")
     js = (STATIC / "app.js").read_text(encoding="utf8")
     assert 'id="clockBar"' in html and 'id="clockReset"' in html and "Demo clock is" in js
+
+
+def test_a_phone_number_is_spelled_out_in_english_so_every_voice_can_read_it():
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    assert "const digitsEN = (d) => [...d].map(x => DIG_EN[+x] ?? x).join" in js

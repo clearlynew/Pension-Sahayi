@@ -188,7 +188,7 @@ const DIG_ML = ["പൂജ്യം", "ഒന്ന്", "രണ്ട്", "മ
 const spoken = (o) => (lang === "en" && o.en) ? o.en : o.ml;
 const digitsML = (d) => [...d].map(x => DIG_ML[+x] ?? x).join(", ");
 const DIG_EN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-const digitsEN = (d) => [...d].join(" ");
+const digitsEN = (d) => [...d].map(x => DIG_EN[+x] ?? x).join(", ");        // "nine, zero, three ...": spelled out, because voices skip or garble lone digits
 let narrationOn = store.get("narr") !== "off", gestured = false, queuedNarr = null, lastNarr = null;
 const ev_target_is_lang = (e) => !!(e && e.target && e.target.closest && e.target.closest("[data-lang],.js-lang"));
 /* Browsers only allow sound after a tap, so a screen shown before the first tap is spoken at the first tap. */
