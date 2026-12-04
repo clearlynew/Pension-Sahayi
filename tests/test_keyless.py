@@ -1,6 +1,5 @@
 """Keyless (no AI key) understanding of free-form sentences: Malayalam, English and typed Malayalam ("Manglish").
 Two sets: the first was used to tune the keyword rules; the second was written afterwards, as an honest check on unseen sentences."""
-import re
 
 import pytest
 

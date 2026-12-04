@@ -1,0 +1,20 @@
+[project]
+name = "pension-sahayi"
+version = "0.1.0"
+description = "A Malayalam voice assistant that helps Kerala welfare pensioners sort out a stopped pension and keeps chasing it until it is resolved."
+requires-python = ">=3.11"
+license = "MIT"
+
+[tool.ruff]
+line-length = 160
+target-version = "py311"
+
+[tool.ruff.lint]
+# pyflakes (unused or undefined names, repeated keys), syntax errors, and mutable default arguments (FastAPI's Body() defaults are fine). Style is left to the author.
+select = ["E9", "F", "B006"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["backend"]

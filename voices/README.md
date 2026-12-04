@@ -1,5 +1,8 @@
 # Offline voices (Piper)
 
+The `.onnx` model files (about 240 MB) are not stored in git. `python scripts/fetch_voices.py` downloads them here and checks each one
+against a fixed SHA-256; the Docker build and CI run it for you. The small `.onnx.json` settings files stay in git.
+
 `ml_IN-meera-medium` (female) and `ml_IN-arjun-medium` (male) are Malayalam voices for [Piper](https://github.com/rhasspy/piper),
 used only when no Sarvam key is set, so the app can still speak with no internet and no keys.
 

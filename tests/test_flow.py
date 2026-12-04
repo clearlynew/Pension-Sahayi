@@ -2,7 +2,6 @@
 import os
 import tempfile
 
-import pytest
 
 os.environ["PS_DB"] = os.path.join(tempfile.mkdtemp(), "t.db")
 os.environ["PS_TODAY"] = "2026-11-23"
@@ -178,7 +177,7 @@ def test_followup_day15_appeal_day30_and_resolution():
                    "desired_action": "release my pension"}[f])
     assert c.stage == "letter_review" and "Kodungallur Panchayat office" in c.ml
     c.say("yes")
-    cid = c.snap["cases"][0]["id"]
+    c.snap["cases"][0]["id"]
     r = client.post("/api/fastforward", json={"session_id": c.sid, "days": 15}).json()
     assert r["view"]["stage"] == "proposal" and "ഓർമ്മപ്പെടുത്തൽ കത്ത്" in r["view"]["reply"]["ml"]
     c.view = r["view"]

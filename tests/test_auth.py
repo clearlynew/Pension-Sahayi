@@ -322,7 +322,7 @@ def test_local_body_is_matched_to_the_official_kerala_name_and_used_in_the_lette
 def test_letters_are_addressed_to_the_official_local_body_in_each_language():
     anon = client.__class__(client.app)
     r = anon.post("/api/auth/demo", json={"who": "rahul"}).json()              # Rahul's mother lives in Thrissur
-    L = next(l for c in r["cases"] for l in c["letters"])
+    next(l for c in r["cases"] for l in c["letters"])
     h = {"Authorization": "Bearer " + r["token"]}
     snap = anon.get(f"/api/session/{r['session_id']}", headers=h).json()
     draft = next(f["letter"] for f in snap["feed"] if f.get("letter"))

@@ -3,7 +3,6 @@ sanitising (privacy), yes/no intent parsing, date/month parsing."""
 from __future__ import annotations
 
 import re
-import unicodedata
 from datetime import date, timedelta
 
 # ---------------------------------------------------------------- numbers
@@ -411,7 +410,7 @@ def _ml_phrases() -> dict[str, int]:
 
 # English number words written in Malayalam letters ("തേർട്ടി", "ട്വന്റി", "നൈൻറ്റീൻ ഫിഫ്റ്റി"): mapped to English and read as English.
 _ML_EN_NUM = {"സീറോ": "zero", "വൺ": "one", "ടൂ": "two", "ത്രീ": "three", "ഫോർ": "four", "ഫൈവ്": "five", "സിക്സ്": "six", "സെവൻ": "seven",
-              "എയ്റ്റ്": "eight", "എയ്റ്റ്": "eight", "നൈൻ": "nine", "ടെൻ": "ten", "ഇലവൻ": "eleven", "ട്വൽവ്": "twelve", "തേർട്ടീൻ": "thirteen",
+              "എയ്റ്റ്": "eight", "നൈൻ": "nine", "ടെൻ": "ten", "ഇലവൻ": "eleven", "ട്വൽവ്": "twelve", "തേർട്ടീൻ": "thirteen",
               "ഫോർട്ടീൻ": "fourteen", "ഫിഫ്റ്റീൻ": "fifteen", "സിക്സ്റ്റീൻ": "sixteen", "സെവന്റീൻ": "seventeen", "സെവൻറ്റീൻ": "seventeen",
               "എയ്റ്റീൻ": "eighteen", "നൈന്റീൻ": "nineteen", "നൈൻറ്റീൻ": "nineteen", "നൈൻറീൻ": "nineteen", "ട്വന്റി": "twenty", "ട്വെന്റി": "twenty",
               "തേർട്ടി": "thirty", "ഫോർട്ടി": "forty", "ഫിഫ്റ്റി": "fifty", "സിക്സ്റ്റി": "sixty", "സെവന്റി": "seventy", "സെവൻറ്റി": "seventy",

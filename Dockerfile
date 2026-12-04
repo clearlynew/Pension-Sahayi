@@ -6,9 +6,13 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
+# offline voices are downloaded (and checksum-checked) at build time instead of being stored in git
+COPY scripts/fetch_voices.py scripts/fetch_voices.py
+COPY voices voices
+RUN python scripts/fetch_voices.py
+
 COPY backend backend
 COPY static static
-COPY voices voices
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \

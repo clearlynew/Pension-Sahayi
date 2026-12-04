@@ -6,7 +6,7 @@ from datetime import date
 
 import re
 
-from .textutil import MONTHS_EN, MONTHS_ML, en_date, ml_date, ml_number, ml_year, num_date, spoken_ref
+from .textutil import MONTHS_EN, MONTHS_ML, en_date, ml_number, ml_year, num_date, spoken_ref
 
 FISHERIES_OFFICE = "ജില്ലാ ഓഫീസർ, ഫിഷറീസ് ബോർഡ് ജില്ലാ ഓഫീസ്"
 # Appeals can go on to further levels. The authority NAMES for level 2 and above are placeholders to be confirmed by someone who knows the
@@ -121,7 +121,6 @@ def office_for(ctype: str, kind: str, slots: dict, profile: dict, level: int = 1
 
 
 def _body(ctype: str, kind: str, slots: dict, flags: list[dict], profile: dict, original: dict | None, level: int = 1, route: str = "delay") -> str:
-    who = profile.get("name", "")
     p: list[str] = []
     if ctype == "pension_stopped":
         ptype = val(slots, "pension_type")

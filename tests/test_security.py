@@ -112,7 +112,7 @@ def test_friendly_errors_and_page_metadata(monkeypatch):
 
 def test_empty_settings_from_docker_compose_fall_back_to_defaults(monkeypatch):
     """docker compose passes unset variables as empty strings; that must mean 'use the default', never 'blank' or 'off'."""
-    from backend import llm, speech
+    from backend import llm
     monkeypatch.setenv("RL_SIGNUP", ""); monkeypatch.setenv("TTS_MAX_CHARS", "")
     assert main._env_int("RL_SIGNUP", 60) == 60 and main._env_int("TTS_MAX_CHARS", 4000) == 4000
     monkeypatch.setenv("RL_SIGNUP", "0"); assert main._env_int("RL_SIGNUP", 60) == 0          # an explicit 0 still switches a limit off

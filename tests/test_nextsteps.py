@@ -1,5 +1,5 @@
 """Step 5: the Next steps screen, the RTI application, the grievance and legal-aid answers."""
-from tests.test_flow import Chat, client, onboard
+from tests.test_flow import Chat, onboard
 from tests.test_options import ff, finish_complaint
 
 

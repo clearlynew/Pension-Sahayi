@@ -1,5 +1,5 @@
 """Step 4: mustering, doorstep delivery, the income certificate, the status check and the name-mismatch advice."""
-from tests.test_flow import Chat, client, onboard
+from tests.test_flow import Chat, onboard
 
 
 def test_a_stopped_pension_starts_with_the_funding_delay_and_the_portal_check():

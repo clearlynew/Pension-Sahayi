@@ -5,3 +5,12 @@ __pycache__/
 .pytest_cache/
 .venv/
 .DS_Store
+voices/*.onnx
+*.part
+coverage.xml
+.coverage
+
+.env.ignore
+infra/.terraform/
+*.tfstate*
+*.tfvars

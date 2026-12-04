@@ -440,7 +440,7 @@ def new_session(c, user_id: int | None = None) -> str:
            "detour": None, "last_view": None}
     db.insert(c, "sessions", id=sid, ctx=json.dumps(ctx), user_id=user_id)
     S = Sess(c, sid)
-    v = _v(S, CONSENT_ML, CONSENT_EN, "consent", {"kind": "yesno"})
+    _v(S, CONSENT_ML, CONSENT_EN, "consent", {"kind": "yesno"})
     S.save()
     return sid
 
@@ -1925,10 +1925,6 @@ def act_document(S: Sess) -> dict:
     _feed(S, "submitted", f"{S.prof('name')}-ന് {doc} സമർപ്പിക്കാനുള്ള ഓർമ്മപ്പെടുത്തൽ സെറ്റ് ചെയ്തു.",
           f"Reminders set for {S.prof('name')} to submit {sl['document']['en']}.")
     if (sl["document"].get("v") == "income"):         # the income certificate pensioners were asked for: how it is really done
-        steps_ml = ("ആദ്യം വില്ലേജ് ഓഫീസിൽ നിന്ന് വരുമാന സർട്ടിഫിക്കറ്റ് വാങ്ങൂ. എന്നിട്ട് അക്ഷയ കേന്ദ്രം വഴി സമർപ്പിക്കൂ. "
-                    "പിന്നെ welfarepension.lsgkerala.gov.in-ൽ 'Pension Thirachil' നോക്കി സമർപ്പിച്ചത് കാണുന്നുണ്ടോ എന്ന് ഉറപ്പാക്കൂ. ")
-        steps_en = ("First get the income certificate from the Village Office. Then submit it through an Akshaya centre. "
-                    "Then check on welfarepension.lsgkerala.gov.in, under 'Pension Thirachil', that it shows as submitted. ")
         who_ml = "2019 ഡിസംബർ 31-നോ അതിനു മുമ്പോ പെൻഷൻ പട്ടികയിൽ ഉണ്ടായിരുന്ന, വരുമാന സർട്ടിഫിക്കറ്റ് ഇല്ലാത്തവരോടാണ് ഇത് ചോദിച്ചത്. "
         who_en = "This was asked from pensioners who were on the list by 31 December 2019 and had no income certificate on record. "
         late_ml = "പെൻഷൻ ഇതിനകം മുടങ്ങിയെങ്കിൽ 'പെൻഷൻ മുടങ്ങി' എന്ന് പറയൂ; പുനഃസ്ഥാപിക്കാനും അർഹമായ കുടിശ്ശിക പരിഗണിക്കാനും ഞാൻ സെക്രട്ടറിക്ക് കത്തെഴുതാം."
@@ -2562,7 +2558,7 @@ def new_fresh_demo_session(c, user_id: int) -> tuple[str, dict]:
     S.consent = json.dumps({"given": True, "at": S.today().isoformat(), "how": "demo"})
     S.ctx["profile"] = {"role": _val("pensioner", "പെൻഷൻകാരൻ", "Pensioner"), "name": _val("Mary"), "local_body": places.value("Kodungallur") or _val("Kodungallur"),
                         "family_ok": _val("yes", "അതെ, അറിയിക്കാം", "Yes, keep them updated")}
-    v = act_greet(S)
+    act_greet(S)
     S.save()
     return sid, resume(c, sid)
 

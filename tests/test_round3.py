@@ -46,7 +46,6 @@ def test_the_birth_date_reason_is_said_in_the_chat():
     from tests.test_flow import onboard
     onboard(c)
     c.say("എന്റെ പെൻഷൻ നിന്നു")
-    seen = []
     for _ in range(14):
         if c.view["ui"].get("field") == "dob_aadhaar" or c.stage in ("letter_offer",):
             break

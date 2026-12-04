@@ -164,7 +164,7 @@ def synthesize(text: str, gender: str = "female", lang: str = "ml", slow: bool =
 
 def banner() -> list[str]:
     """Plain-language start-up summary printed to the terminal."""
-    from . import auth, llm
+    from . import llm
     p = piper_status()
     have = [f"Malayalam {g}" for g in ("female", "male") if p[g]] + [f"English {g}" for g in ("female", "male") if p["en_" + g]]
     lines = ["Pension Sahayi is starting"]

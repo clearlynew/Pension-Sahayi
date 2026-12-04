@@ -1,5 +1,5 @@
 """The optional family member's mobile number: the country code first, then the number, asked once at sign-up when family are to be kept updated."""
-from tests.test_flow import Chat, client, login
+from tests.test_flow import Chat
 
 
 def to_family_question(family="അതെ"):
