@@ -11,7 +11,10 @@ import sys
 import urllib.request
 from pathlib import Path
 
-BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
+# Pinned to one commit of the voices repository, so a voice that upstream later replaces (ml_IN-arjun was retrained on 30 Nov 2026) cannot
+# break the build: the files below, and their checksums, always come from this exact revision.
+REVISION = "03b8afc6a42ab34599a268d00c874e0024f4345c"
+BASE = f"https://huggingface.co/rhasspy/piper-voices/resolve/{REVISION}"
 VOICES = {  # file name -> (path in the Piper voices repository, SHA-256)
     "ml_IN-meera-medium.onnx": ("ml/ml_IN/meera/medium", "0c3e730f8294286694cac5d33f4c94d050ed8ea74c5fd6d0d492d38cb57b5102"),
     "ml_IN-arjun-medium.onnx": ("ml/ml_IN/arjun/medium", "e881130516a874306972a07dcf262e6900140430c5658131121744a80ef3f11b"),
