@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from contextlib import asynccontextmanager
 
-from . import auth, db, flow, places, seed, speech, voice
+from . import auth, db, flow, metrics, places, seed, speech, voice
 
 ROOT = Path(__file__).resolve().parent.parent
 # The home screen's spoken welcome, said once at start-up so the first visitor hears it at once (it must match N.splash in static/app.js).
@@ -136,6 +136,27 @@ async def guard(request: Request, call_next):
         # after a rebuild, because it guesses how long a file stays fresh when none is given.
         resp.headers["Cache-Control"] = "no-cache"
     return resp
+
+
+@app.middleware("http")          # added last, so it runs outermost: it also times the requests the guard turns away (413, 429)
+async def timing(request: Request, call_next):
+    t0 = time.perf_counter()
+    resp = await call_next(request)
+    metrics.record(request.url.path, resp.status_code, (time.perf_counter() - t0) * 1000)
+    return resp
+
+
+@app.get("/api/metrics")
+def metrics_json():
+    """Totals only (no personal data): request counts and times, which path understood each sentence, what is stored."""
+    with db.conn() as c:
+        return metrics.snapshot(c)
+
+
+@app.get("/metrics")
+def metrics_page():
+    with db.conn() as c:
+        return HTMLResponse(metrics.page(metrics.snapshot(c)))
 
 
 def _int(v, default: int) -> int:

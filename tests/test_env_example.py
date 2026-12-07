@@ -3,8 +3,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# names the platform or libraries set, not the app's own settings
-IGNORE = {"PATH", "HOME", "PYTHONUNBUFFERED"}
+# names the platform, libraries or tests set, not the app's own settings
+IGNORE = {"PATH", "HOME", "PYTHONUNBUFFERED", "PS_NO_DOTENV"}      # the last: set by tests/conftest.py only
 
 
 def code_vars() -> set[str]:

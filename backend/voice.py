@@ -18,7 +18,7 @@ import time
 import wave
 from pathlib import Path
 
-from . import speech, translit_ml
+from . import metrics, speech, translit_ml
 
 log = logging.getLogger("pension_sahayi.voice")
 ROOT = Path(__file__).resolve().parent.parent
@@ -147,6 +147,7 @@ def synthesize(text: str, gender: str = "female", lang: str = "ml", slow: bool =
     if key in _CACHE:
         return _CACHE[key]
     r = _synthesize(text, gender, lang, slow)
+    metrics.event("voice: " + (r["engine"] or "none (browser voice)"))
     if r["engine"] and len(text) <= CACHE_CHARS:
         if len(_CACHE) >= CACHE_MAX:
             _CACHE.pop(next(iter(_CACHE)))        # oldest first

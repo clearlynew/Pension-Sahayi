@@ -9,6 +9,8 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install ruff==0.16.9
       - run: ruff check backend tests
+      # government rules in backend/policy.json not confirmed for 6+ months show as warnings on the run (the build still passes)
+      - run: python scripts/rules_freshness.py
   test:
     runs-on: ubuntu-latest
     steps:
@@ -36,3 +38,19 @@ jobs:
           docker run -d --name app -p 8000:8000 pension-sahayi
           for i in $(seq 1 30); do curl -fs localhost:8000/api/health && exit 0; sleep 2; done
           docker logs app; exit 1
+  smoke:
+    runs-on: ubuntu-latest
+    needs: [image]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: docker build -t pension-sahayi .
+      - run: |
+          docker run -d --name app -p 8000:8000 pension-sahayi
+          for i in $(seq 1 30); do curl -fs localhost:8000/api/health && break; sleep 2; done
+      - run: pip install playwright==1.65.3 && playwright install --with-deps chromium
+      # a real browser walks the main path at 310 px and 1280 px: demo, a turn, Help, Cases, filing pack, no overflow, no console errors
+      - run: python scripts/smoke.py --url http://localhost:8000
+      - if: failure()
+        run: docker logs app

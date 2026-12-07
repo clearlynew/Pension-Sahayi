@@ -56,11 +56,14 @@ Design decisions worth knowing:
 
 ## Tech stack
 
-**Backend:** Python 3.12, FastAPI, SQLite, RapidFuzz (spelling-tolerant matching), indic-transliteration · **Speech:** Sarvam AI (optional), Piper offline TTS, Web Speech API · **LLM (optional):** AWS Bedrock, Groq or Anthropic · **Frontend:** plain JavaScript, HTML and CSS with no build step · **Ops:** Docker, GitHub Actions (lint, tests with coverage, image build and start-up check), deployed behind CloudFront.
+**Backend:** Python 3.12, FastAPI, SQLite, RapidFuzz (spelling-tolerant matching), indic-transliteration · **Speech:** Sarvam AI (optional), Piper offline TTS, Web Speech API · **LLM (optional):** AWS Bedrock, Groq or Anthropic · **Frontend:** plain JavaScript, HTML and CSS with no build step · **Ops:** Docker, GitHub Actions (lint, rules freshness, tests with coverage, image build and start-up check, browser smoke test), deployed behind CloudFront.
 
 ## Quality
 
-- **Close to 300 tests, about 89% line coverage (CI fails below 85%), no keys or network needed for the app logic.** The tests drive whole user journeys through the real HTTP endpoints (every case type, both roles, both languages), plus voice fallbacks, security and the matching rules.
+- **Hundreds of tests, about 90% line coverage (CI fails below 85%), no keys or network needed for the app logic.** The tests drive whole user journeys through the real HTTP endpoints (every case type, both roles, both languages), plus voice fallbacks, security and the matching rules.
+- **The running app is checked too:** a browser smoke test in CI (`scripts/smoke.sh`), a load test with measured p95 times and error rates
+  ([docs/LOADTEST.md](docs/LOADTEST.md)), a metrics page at `/metrics` (totals only), and a CI warning for any government rule not confirmed
+  in six months (`scripts/rules_freshness.py`).
 - **Security is tested:** strict Content-Security-Policy, no HTML-injection path, owner checks on every session call, request-size and rate limits (`tests/test_security.py`).
 - **Language quality is measured, two ways.** `python -m tests.phrasing_report` runs about 500 phrasings through the rules; it scores 100% because every sentence in it was added after the rules once misread it, so it only guards against regressions. `python -m tests.test_holdout` runs a **frozen hold-out of 84 unseen sentences** (never used to tune the rules) and lists every miss: that is the honest number.
 
@@ -77,7 +80,7 @@ ruff check backend tests           # lint
 backend/   FastAPI app: flow (state machine), letters, mismatch (name check), places, voice, speech, llm, auth, policy.json
 static/    the web app (no build step)
 tests/     journey, security, voice and language tests
-scripts/   fetch_voices.py downloads and checksums the offline voices
+scripts/   test.sh, smoke.sh, loadtest.py, rules_freshness.py, fetch_voices.py (offline voices), deploy.sh
 docs/      full guide and screenshots
 ```
 
@@ -86,7 +89,7 @@ docs/      full guide and screenshots
 This is a working prototype built for a hackathon. Submission to the government portal, the family's WhatsApp feed and the SMS sign-in code
 are **simulated and labelled as such** in the app; it is not connected to any Kerala Government system. The rules in `policy.json` were
 assembled from public sources and need official verification. The offline voices are for research and prototype use only
-(see `voices/README.md`). **Do not enter real personal details.** What would change for production is listed in the
+(see `voices/README.md`). The privacy notice is at `/privacy` in the app. **Do not enter real personal details.** What would change for production is listed in the
 [full guide](docs/USER_GUIDE.md#if-this-were-going-to-production).
 
 ## Credits and licence

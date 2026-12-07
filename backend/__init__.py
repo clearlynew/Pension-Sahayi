@@ -1,9 +1,9 @@
-"""Pension Sahayi backend. Loads KEY=VALUE pairs from a local .env file (if present) into the environment."""
+"""Pension Sahayi backend. Loads KEY=VALUE pairs from a local .env file (if present) into the environment; the tests skip it (PS_NO_DOTENV)."""
 import os
 from pathlib import Path
 
 _env = Path(__file__).resolve().parent.parent / ".env"
-if _env.exists():
+if _env.exists() and not os.environ.get("PS_NO_DOTENV"):
     for _line in _env.read_text(encoding="utf-8").splitlines():
         _line = _line.strip()
         if _line and not _line.startswith("#") and "=" in _line:

@@ -172,6 +172,9 @@ ID shows up at once (it only answers from your own machine or network).
 - The family can see and flag, never approve. A caregiver must tick the pensioner's agreement.
 - Web hardening is tested: strict Content-Security-Policy, no HTML injection path, no CORS, every session call checks its owner, request size and
   rate limits, no keys in the repo or the browser, dependencies pinned and scanned. Details are in `tests/test_security.py`.
+- The full privacy notice, in Malayalam and English, is in the app at **`/privacy`** (linked from the home screen and the consent step).
+- The metrics page (`/metrics`, JSON at `/api/metrics`) shows totals only: request counts and times, which path understood each sentence,
+  which voice spoke, and how many cases and letters are stored. No names, numbers or sentences.
 
 ## If this were going to production
 
@@ -190,7 +193,7 @@ ID shows up at once (it only answers from your own machine or network).
 ```bash
 pip install -r requirements-dev.txt
 python scripts/fetch_voices.py   # once: the voice tests use the offline voices
-pytest -q                        # 298 tests, no keys needed
+pytest -q                        # no keys needed: the tests never read .env (tests/conftest.py)
 ```
 
 About 6,800 lines of Python in `backend/`, 2,050 lines of front end in `static/`, and 3,200 lines of tests (December 2026). The tests drive whole journeys through the
@@ -198,6 +201,15 @@ real endpoints (every case type, both roles, both languages), plus voice fallbac
 runs them and builds the image on every push.
 
 `python -m tests.phrasing_report` runs about 500 ways people say things (changes, yes and no, the six situations) through the keyword rules, with no model. It scores 100% because every sentence in it was added after the rules misread it, so it only protects against regressions: when someone finds a new misread phrasing, add one line to `tests/phrasing_corpus.py`, fix the technique, and the test keeps it fixed. The honest accuracy number comes from `python -m tests.test_holdout`, a frozen set of 84 sentences that were never used to tune the rules (88% when it was written: 85% on the six situations, 88% on yes, no and change, 100% on change requests). On 8 Dec 2026, after keyword normalisation (`backend/kwnorm.py`), it was scored once more: 77/84 (92%), with 92% on the six situations. That rescore is not fully blind: the three sentences it newly gets were already listed as misses in the hand-over notes before the work began, although the rules were written for a separate tuning set (`tests/tuning_corpus.py`, `python -m tests.tuning_report`: 28/58 before, 56/58 after). Do not tune the rules to the hold-out; write a new set to measure again.
+
+Other checks, each runnable on its own:
+
+- `scripts/smoke.sh` (CI job `smoke`): a headless Chromium walks the main path at 310 px and 1280 px (demo, a typed turn, Help, Cases, a filing
+  pack) and fails on any overflow or console error.
+- `scripts/loadtest.py`: many simulated people talking at once, with p50/p95/p99 times and the error rate per endpoint. Measured numbers are in
+  [LOADTEST.md](LOADTEST.md).
+- `scripts/rules_freshness.py` (run in CI): every rule in `backend/policy.json` not confirmed for six months shows as a warning on the run, and
+  rules still marked `to_verify` are listed. After checking a rule against the current order, add `"checked": "YYYY-MM-DD"` to it.
 
 `backend/` flow, letters, edits, mismatch, places, voice, speech, llm, auth, seed (demo people) · `static/` the app · `voices/` offline voices ·
 `tests/` · `Dockerfile`, `docker-compose.yml`
@@ -209,7 +221,8 @@ runs them and builds the image on every push.
   They must be replaced (Sarvam's licensed voice, or a CC BY voice) before any commercial use; details in `voices/README.md`. The Malayalam voice is
   understandable but not natural; Sarvam is the natural option.
 - The fonts in `static/fonts/` (Noto Sans Malayalam and Atkinson Hyperlegible) are under the SIL Open Font License 1.1 and are served from the app itself, so the screen looks the same offline.
-- The Malayalam wording and the name dictionary (`backend/translit_ml.py`) were written for this prototype and should be reviewed by a native speaker.
+- A native speaker reviewed the app's Malayalam wording in December 2026. Text added after that review has **not** been reviewed yet: the Help sheet,
+  the first-run questions and tour, the filing pack, and the word lists in `backend/kwnorm.py`; nor has the name dictionary (`backend/translit_ml.py`).
 - The place list comes from Wikidata (CC0) plus six corporations added by hand (`backend/data/README.md`); check it against the official list.
 - Voice input without a Sarvam key works only in Chrome and Edge (their built-in speech recognition, which needs the internet); in other browsers use typing. Real microphone behaviour varies by browser and device.
 - **The app can only do so much, and the government has to reply.** Pension Sahayi prepares the letters, reminds, and keeps chasing, but it files nothing itself and is not connected to any government system, so it cannot see a decision or make an office act. Whether a pension is restored depends on the department actually replying and acting. What the app changes is that the pensioner knows what to send, to whom, and when to push again.

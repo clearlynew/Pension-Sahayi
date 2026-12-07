@@ -5,6 +5,7 @@ Why a file: when an order or circular changes, a rule is edited here and nowhere
 from __future__ import annotations
 
 import json
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -42,6 +43,19 @@ def all_rules() -> list[dict]:
 def to_verify() -> list[dict]:
     """Rules to confirm with an office (for the review pack, never for the screen)."""
     return [r for r in all_rules() if r["status"] == "to_verify"]
+
+
+def last_checked(r: dict) -> date:
+    """When the rule was last known to hold: the date of its source, or a later "checked" date (YYYY-MM-DD) written by whoever confirmed
+    it is still in force. An Act from 2023 can still be current; it only needs someone to look again."""
+    return max(date.fromisoformat(r["as_of"]), date.fromisoformat(r.get("checked") or r["as_of"]))
+
+
+def stale(today: date, months: int = 6) -> list[dict]:
+    """Rules not confirmed for more than `months` months, oldest first (scripts/rules_freshness.py, run in CI)."""
+    def months_between(a: date, b: date) -> int:
+        return (b.year - a.year) * 12 + b.month - a.month - (b.day < a.day)
+    return sorted((r for r in all_rules() if months_between(last_checked(r), today) >= months), key=last_checked)
 
 
 INTERNAL_PREFIX: str = value("internal_case_id", "prefix")

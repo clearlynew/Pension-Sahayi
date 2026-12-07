@@ -15,6 +15,8 @@ import re
 
 import httpx
 
+from . import metrics
+
 CASE_TYPES = ["pension_stopped", "mustering_due", "doorstep_ended", "document_due", "pension_check", "complaint",
               "unsupported"]
 
@@ -252,11 +254,14 @@ def classify(text: str) -> dict:
             out = validate(_ask_json(prov, text))
             if out:
                 out["source"] = prov
+                metrics.event("understood: " + prov)
                 return out
         except Exception as e:
             log.warning("LLM provider %s failed (%s: %s); using keyword classifier", prov, type(e).__name__, str(e)[:200])
+            metrics.event("model failed, keywords used")
     out = rule_classify(text)
     out["source"] = "rules"
+    metrics.event("understood: keyword rules")
     return out
 
 

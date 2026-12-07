@@ -5,6 +5,7 @@ import os
 import sys
 
 os.environ.setdefault("PS_DB", "/tmp/phrasing_report.db")
+os.environ["PS_NO_DOTENV"] = "1"                 # never the local .env
 for k in ("ANTHROPIC_API_KEY", "GROQ_API_KEY", "BEDROCK_MODEL_ID", "LLM_PROVIDER", "SARVAM_API_KEY", "WISPR_API_KEY"):
     os.environ.pop(k, None)
 

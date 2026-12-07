@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 
 os.environ.setdefault("PS_DB", "/tmp/tuning.db")
+os.environ["PS_NO_DOTENV"] = "1"                 # never the local .env
 for _k in ("ANTHROPIC_API_KEY", "GROQ_API_KEY", "BEDROCK_MODEL_ID", "LLM_PROVIDER", "SARVAM_API_KEY", "WISPR_API_KEY"):
     os.environ.pop(_k, None)
 
