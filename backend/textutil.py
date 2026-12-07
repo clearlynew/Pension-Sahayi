@@ -201,8 +201,41 @@ _YES_PHRASES = re.compile(r"why not|uh ?huh|mm ?hm+|looks (good|fine|right)|all 
 _NO_PHRASES = re.compile(r"please don'?t|^\s*don'?t\b|changed my mind|forget it|not now|no thanks|not at all|isn'?t right|is not right|doesn'?t look right|call it off|drop it", re.I)
 
 
+# Consent safety rule: a "yes" can send a letter, so it must be short and unambiguous. A hesitation or a contrast ("wait", "but",
+# "actually", പക്ഷേ, ഒന്ന് നിൽക്കൂ) means the person is about to say something else; a long sentence that only contains a yes-like word
+# ("I need to correct that") is not an answer. Both cases return None, so the app asks again instead of acting.
+_HESITATION = re.compile(r"\b(wait|hold on|hang on|one (sec|second|moment|minute)|just a (sec|second|moment|minute)|but|actually|except|"
+                         r"however|although|though|before (you|that|sending|it)|pakshe|nikku|nilkku)\b|"
+                         r"പക്ഷ[േെ]|എന്നാൽ|നിൽക്ക|നിൽക്കൂ|നില്ക്ക|ഒരു മിനിറ്റ്|ഒന്ന് നിൽ", re.I)
+YES_MAX_WORDS = 6        # a plain yes is a few words; anything longer must say it explicitly ("send it", "go ahead")
+
+
 def yes_no(text: str) -> str | None:
-    """'yes' | 'no' | 'change' | None. Negatives win ('ശരിയല്ല' starts with 'ശരി')."""
+    """'yes' | 'no' | 'change' | 'keep' | None. A 'yes' that is mixed with a hesitation, or that comes only from a yes-like word in
+    a long sentence, is None (ask again): saying yes by accident must not send a letter."""
+    got, explicit = _yes_no(text)
+    if got != "yes":
+        return got
+    t = text.strip().lower()
+    if _HESITATION.search(t):
+        return None
+    if not explicit and len(_tokens(t)) > YES_MAX_WORDS:
+        return None
+    return got
+
+
+def _yes_no(text: str) -> tuple[str | None, bool]:
+    """-> (answer, explicit): explicit is True when a whole phrase ("send it", "go ahead") gave the answer, not a single word."""
+    got = _yes_no_raw(text)
+    return got, got == "yes" and bool(_EXPLICIT_YES.search(text.strip().lower()))
+
+
+_EXPLICIT_YES = re.compile(r"go ahead|send it|\bsend\b|sounds good|of course|please do\b(?!n)|\bdo it\b|go for it|that works|that'?s fine|"
+                           r"അയച്ചോ|അയക്ക|അയയ്ക്ക", re.I)
+
+
+def _yes_no_raw(text: str) -> str | None:
+    """'yes' | 'no' | 'change' | 'keep' | None. Negatives win ('ശരിയല്ല' starts with 'ശരി')."""
     t = text.strip().lower()
     toks = _tokens(t)
     if not toks:
