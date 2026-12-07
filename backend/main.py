@@ -17,6 +17,13 @@ from contextlib import asynccontextmanager
 from . import auth, db, flow, places, seed, speech, voice
 
 ROOT = Path(__file__).resolve().parent.parent
+# The home screen's spoken welcome, said once at start-up so the first visitor hears it at once (it must match N.splash in static/app.js).
+WARM_LINES = (
+    ("നമസ്കാരം. ഇത് പെൻഷൻ സഹായി. പെൻഷൻ കാര്യങ്ങളിൽ ഞാൻ സഹായിക്കും. ഭാഷ മാറ്റാൻ മുകളിലെ ബട്ടണുകൾ ഉപയോഗിക്കാം. തുടങ്ങാൻ 'തുടങ്ങാം' എന്ന ബട്ടണിൽ തൊടൂ.", "ml"),
+    ("Hello. This is Pension Sahayi. I help with pension matters. Use the buttons to change the language. Tap Start to begin.", "en"),
+)
+
+
 @asynccontextmanager
 async def lifespan(_app):
     for line in voice.banner():
@@ -30,6 +37,7 @@ async def lifespan(_app):
             print(f"  Database  : {db.DB_PATH} (daily backup kept in {Path(b).parent})", flush=True)
     except Exception as e:                        # a backup problem must never stop the app
         print(f"  Database  : backup skipped ({type(e).__name__})", flush=True)
+    voice.warm(WARM_LINES)
     yield
 
 
@@ -451,6 +459,11 @@ def mock_ksmart_submit(body: dict = Body(default={})):
 
 
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+
+
+@app.get("/privacy")
+def privacy():
+    return FileResponse(ROOT / "static" / "privacy.html")
 
 
 @app.get("/")

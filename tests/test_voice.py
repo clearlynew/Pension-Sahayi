@@ -12,6 +12,7 @@ from backend import main, speech, translit_ml, voice
 
 @pytest.fixture(autouse=True)
 def no_key(monkeypatch):
+    monkeypatch.setattr(voice, "_CACHE", {})          # every test hears a fresh voice, not a clip kept from another test
     monkeypatch.delenv("SARVAM_API_KEY", raising=False)          # a developer's .env must not leak into the tests
 
 

@@ -133,10 +133,44 @@ def _mixed(text: str, gender: str, slow: bool = False) -> dict | None:
     return {"engine": engine, "clips": clips} if clips else None
 
 
+# Short lines that are said again and again (the home screen's welcome, "Voice on", the demo screens) are kept, so the second time is instant
+# and a paid voice is not asked twice. Only short text, only a few, only in memory.
+_CACHE: dict = {}
+CACHE_MAX, CACHE_CHARS = 64, 400
+
+
 def synthesize(text: str, gender: str = "female", lang: str = "ml", slow: bool = False) -> dict:
     """-> {"engine": "sarvam" | "piper" | None, "clips": [base64 wav...], "speakable": text for the browser voice}."""
     gender = gender if gender in PIPER_NAMES else "female"
     text = (text or "")[:4000]
+    key = (text, gender, lang, slow, bool(os.environ.get("SARVAM_API_KEY")))      # a different voice service: a different clip
+    if key in _CACHE:
+        return _CACHE[key]
+    r = _synthesize(text, gender, lang, slow)
+    if r["engine"] and len(text) <= CACHE_CHARS:
+        if len(_CACHE) >= CACHE_MAX:
+            _CACHE.pop(next(iter(_CACHE)))        # oldest first
+        _CACHE[key] = r
+    return r
+
+
+def warm(lines: tuple = ()) -> None:
+    """Load the default (female) offline voices now, at start-up, instead of making the first visitor wait for them; then say `lines` once so
+    they are cached. Runs in a background thread; set PRELOAD_VOICES=0 to skip (for example on a very small server)."""
+    if os.environ.get("PRELOAD_VOICES", "1") == "0":
+        return
+
+    def run():
+        t0 = time.time()
+        for english in (False, True):
+            _piper_voice("female", english)
+        for text, lang in lines:
+            synthesize(text, "female", lang)
+        log.info("voices ready in %d ms", (time.time() - t0) * 1000)
+    threading.Thread(target=run, name="warm-voices", daemon=True).start()
+
+
+def _synthesize(text: str, gender: str, lang: str, slow: bool) -> dict:
     if lang == "en" and _MALAYALAM.search(text) and re.search(r"[A-Za-z]{2}", text):
         mixed = _mixed(text, gender, slow)
         if mixed:

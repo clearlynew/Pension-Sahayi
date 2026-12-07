@@ -536,3 +536,13 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 .purpose-row #splashText{margin:0}
 @media (min-width:900px){.purpose-row{flex-direction:row;align-items:center;gap:1rem;margin-top:20px;max-width:32rem}.purpose-row #splashText{margin:0}}
 @media (max-width:400px){.t-logo{display:none}.t-title{white-space:normal;line-height:1.15;overflow-wrap:normal}}      /* small phones: no logo, and the title may take two lines ("പെൻഷൻ / സഹായി") rather than be cut off */
+
+/* privacy notice links: under the consent question, at the foot of the home screen, in Settings */
+.privacy-link{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;margin-top:.6rem;font-weight:700;color:var(--acc)}
+.privacy-foot{display:block;color:var(--acc);font-weight:700;text-align:center}
+@media (min-width:900px){.privacy-foot{text-align:left}}
+/* the demo / demo-clock bar: text and "Start over" side by side, so it stays one short row on a phone */
+.clock-bar{flex-wrap:nowrap;justify-content:space-between;text-align:left;padding:.35rem .8rem}
+#clockText{flex:1;min-width:0}
+.clock-btn{flex:none}
+@media (max-width:899px){.clock-bar{font-size:.72rem}}

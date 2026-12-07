@@ -6,7 +6,9 @@ const I = {
   send: ["അയയ്ക്കൂ", "Send"], placeholder: ["ഇവിടെ എഴുതാം...", "Type a message..."], yes: ["ശരി", "Yes"], no: ["അല്ല", "No"], send_yes: ["ശരി, അയയ്ക്കൂ", "Yes, send it"],
   change: ["മാറ്റണം", "Change it"], cancel: ["വേണ്ട", "No, don't send"], start: ["തുടങ്ങാം", "Start"],
   splash: ["പെൻഷൻ പ്രശ്നങ്ങളിൽ ഞാൻ സഹായിക്കും. മലയാളത്തിൽ സംസാരിച്ചാൽ മതി.", "I help with pension problems. Just speak in Malayalam or English."],
-  display: ["കാഴ്ച", "Display"], dm_size: ["അക്ഷര വലുപ്പം", "Text size"], dm_theme: ["വെളിച്ചം / ഇരുട്ട്", "Light / dark"], dm_motion: ["ചലിക്കുന്ന ചിത്രങ്ങൾ", "Moving pictures"],
+  display: ["കാഴ്ച", "Display"], privacy_link: ["സ്വകാര്യതാ അറിയിപ്പ്", "Privacy notice"],
+  consent_more: ["നിങ്ങളുടെ വിവരങ്ങൾ എങ്ങനെ ഉപയോഗിക്കുന്നു എന്ന് വായിക്കൂ", "Read how your details are used"],
+  demo_bar: ["ഡെമോ: ആളുകളും വിവരങ്ങളും സാങ്കൽപ്പികമാണ്, ഒന്നും ശരിക്കും അയയ്ക്കുന്നില്ല.", "Demo: made-up people, nothing is really sent."], dm_size: ["അക്ഷര വലുപ്പം", "Text size"], dm_theme: ["വെളിച്ചം / ഇരുട്ട്", "Light / dark"], dm_motion: ["ചലിക്കുന്ന ചിത്രങ്ങൾ", "Moving pictures"],
   resume_splash: ["നമുക്ക് നിർത്തിയിടത്തുനിന്ന് തുടരാം.", "Let us continue where we stopped."],
   tap_to_speak: ["സംസാരിക്കാൻ തൊടൂ", "Tap to speak"], listening: ["കേൾക്കുന്നു… (നിർത്താൻ തൊടൂ)", "Listening… (tap to stop)"],
   speaking: ["പറയുന്നു… (നിർത്താൻ തൊടൂ)", "Speaking… (tap to stop)"], thinking: ["ആലോചിക്കുന്നു…", "Thinking…"],
@@ -205,7 +207,11 @@ const ev_target_is_lang = (e) => !!(e && e.target && e.target.closest && e.targe
   const onLang = ev_target_is_lang(ev);
   if (queuedNarr) { const q = queuedNarr; queuedNarr = null; if (!onLang) speak(spoken(q)); }
 }, true));
+/* Demo mode (any demo account): the app talks less. Screens say only their name, so a demo on stage keeps moving. */
+const demoMode = () => account === "demo";
+const both = (k) => ({ ml: I[k][0], en: I[k][1] });
 function narrate(n) {
+  if (demoMode() && n && n.short) n = n.short;
   lastNarr = n;
   if (!narrationOn) return Promise.resolve();
   if (!gestured) { queuedNarr = n; return Promise.resolve(); }
@@ -221,7 +227,7 @@ const N = {
   codeSms: () => ({ ml: "ഇത് ഒരു മാതൃകാ പതിപ്പാണ്, അതിനാൽ ശരിക്കുള്ള എസ്എംഎസ് പോകുന്നില്ല. ഏതെങ്കിലും ആറ് അക്കം നൽകിയാൽ മതി. മൈക്കിൽ തൊട്ട് പറയാം.",
     en: "This is a prototype, so no real SMS is sent. Say or type any six digits." }),
   demoWho: {
-    fresh: { ml: "ഇത് ഒരു ഡെമോ ആണ്. ഒരു ഉദാഹരണ പെൻഷൻകാരിയുടെ വിവരങ്ങൾ ഞാൻ നിറച്ചിട്ടുണ്ട്. പ്രശ്നം പറയൂ, അല്ലെങ്കിൽ താഴെയുള്ള ഒരു ബട്ടണിൽ തൊടൂ.", en: "This is a demo with an example pensioner. Tell me the problem, or tap one of the buttons below." },
+    fresh: { short: { ml: "ഡെമോ തുറന്നു.", en: "Demo open." }, ml: "ഇത് ഒരു ഡെമോ ആണ്. ഒരു ഉദാഹരണ പെൻഷൻകാരിയുടെ വിവരങ്ങൾ ഞാൻ നിറച്ചിട്ടുണ്ട്. പ്രശ്നം പറയൂ, അല്ലെങ്കിൽ താഴെയുള്ള ഒരു ബട്ടണിൽ തൊടൂ.", en: "This is a demo with an example pensioner. Tell me the problem, or tap one of the buttons below." },
     mary: { ml: "മേരിയുടെ ഡെമോ തുറന്നു. അവരുടെ കത്ത് അയച്ച് ദിവസങ്ങളായി.", en: "Mary's demo is open. Her letter was sent days ago." },
     rahul: { ml: "രാഹുലിന്റെ ഡെമോ തുറന്നു. അദ്ദേഹം അമ്മയ്ക്ക് വേണ്ടി സഹായിക്കുന്നു.", en: "Rahul's demo is open. He is helping his mother." },
     lakshmi: { ml: "ലക്ഷ്മിയുടെ ഡെമോ തുറന്നു. അവരുടെ പരാതി അപ്പീൽ വരെ എത്തി.", en: "Lakshmi's demo is open. Her complaint has reached an appeal." } },
@@ -235,12 +241,12 @@ const N = {
   network: { ml: "ഇപ്പോൾ ബന്ധപ്പെടാൻ കഴിയുന്നില്ല. ഒന്നുകൂടി ശ്രമിക്കൂ.", en: "Cannot connect right now. Please try again." },
   welcome: { ml: "സ്വാഗതം. നമുക്ക് തുടങ്ങാം.", en: "Welcome. Let us begin." },
   welcomeBack: { ml: "വീണ്ടും സ്വാഗതം.", en: "Welcome back." },
-  talk: { ml: "ഇത് സംസാര സ്ക്രീൻ. മൈക്കിൽ തൊട്ട് സംസാരിക്കാം, അല്ലെങ്കിൽ താഴെ എഴുതാം.", en: "This is the talk screen. Tap the microphone to speak, or type below." },
-  cases: (n) => ({ ml: `ഇത് നിങ്ങളുടെ ആവശ്യങ്ങൾ. ഓരോ ആവശ്യത്തിന്റെയും അവസ്ഥ ഇവിടെ കാണാം. ${n ? n + " ആവശ്യങ്ങൾ ഉണ്ട്." : "ഇതുവരെ ആവശ്യങ്ങളില്ല."} താഴെ ഓർമ്മപ്പെടുത്തലുകൾ കാണാം. ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ മുകളിലെ ക്രമീകരണങ്ങളിൽ ഉണ്ട്.`,
+  talk: { short: both("tab_talk"), ml: "ഇത് സംസാര സ്ക്രീൻ. മൈക്കിൽ തൊട്ട് സംസാരിക്കാം, അല്ലെങ്കിൽ താഴെ എഴുതാം.", en: "This is the talk screen. Tap the microphone to speak, or type below." },
+  cases: (n) => ({ short: both("tab_cases"), ml: `ഇത് നിങ്ങളുടെ ആവശ്യങ്ങൾ. ഓരോ ആവശ്യത്തിന്റെയും അവസ്ഥ ഇവിടെ കാണാം. ${n ? n + " ആവശ്യങ്ങൾ ഉണ്ട്." : "ഇതുവരെ ആവശ്യങ്ങളില്ല."} താഴെ ഓർമ്മപ്പെടുത്തലുകൾ കാണാം. ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ മുകളിലെ ക്രമീകരണങ്ങളിൽ ഉണ്ട്.`,
     en: `These are your cases. You can see the status of each one here. ${n ? n + " cases." : "No cases yet."} Below them are your reminders. Log out, delete my data and the demo tools are in Settings at the top.` }),
-  familyOff: { ml: "കുടുംബത്തെ അറിയിക്കുന്നത് ഇപ്പോൾ ഓഫാണ്. വേണമെങ്കിൽ 'കുടുംബത്തെ അറിയിക്കാൻ തുടങ്ങൂ' എന്ന ബട്ടൺ തൊടൂ.",
+  familyOff: { short: both("tab_family"), ml: "കുടുംബത്തെ അറിയിക്കുന്നത് ഇപ്പോൾ ഓഫാണ്. വേണമെങ്കിൽ 'കുടുംബത്തെ അറിയിക്കാൻ തുടങ്ങൂ' എന്ന ബട്ടൺ തൊടൂ.",
     en: "Family updates are off. If you want them, tap 'Turn on family updates'." },
-  family: { ml: "ഇത് കുടുംബത്തിന് ലഭിക്കുന്ന വാട്സ്ആപ്പ് സന്ദേശങ്ങളുടെ മാതൃകയാണ്. കുടുംബത്തിന് കത്ത് കാണാം, പക്ഷേ അനുമതി നൽകാൻ പെൻഷൻകാരന് മാത്രമേ കഴിയൂ.",
+  family: { short: both("tab_family"), ml: "ഇത് കുടുംബത്തിന് ലഭിക്കുന്ന വാട്സ്ആപ്പ് സന്ദേശങ്ങളുടെ മാതൃകയാണ്. കുടുംബത്തിന് കത്ത് കാണാം, പക്ഷേ അനുമതി നൽകാൻ പെൻഷൻകാരന് മാത്രമേ കഴിയൂ.",
     en: "This shows the WhatsApp messages the family gets. They can see the letter, but only the pensioner can approve it." },
   langML: { ml: "ഭാഷ മലയാളം ആക്കി.", en: "Language set to Malayalam." }, langEN: { ml: "ഭാഷ ഇംഗ്ലീഷ് ആക്കി.", en: "Language set to English." },
   bigger: { ml: "അക്ഷരങ്ങൾ വലുതാക്കി.", en: "Text made bigger." }, smaller: { ml: "അക്ഷരങ്ങൾ ചെറുതാക്കി.", en: "Text made smaller." },
@@ -303,7 +309,7 @@ document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => {
   voiceGender = b.dataset.voice; store.set("voice", voiceGender); applyStatic();
   speak(spoken({ ml: "ഇതാണ് എന്റെ ശബ്ദം. ഞാൻ നിങ്ങളെ സഹായിക്കാം.", en: "This is my voice. I am here to help you." }), { force: true });        // a short sample of the voice just chosen
 });
-$("#profileBtn").onclick = () => { $("#settings").hidden = false; narrate({ ml: "ഇത് ക്രമീകരണങ്ങൾ. ശബ്ദം, രൂപം, ഭാഷ, ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ ഇവിടെ ഉണ്ട്.", en: "These are the settings: voice, look, language, log out, delete my data and the demo tools." }); };
+$("#profileBtn").onclick = () => { $("#settings").hidden = false; narrate({ short: both("settings_h"), ml: "ഇത് ക്രമീകരണങ്ങൾ. ശബ്ദം, രൂപം, ഭാഷ, ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ ഇവിടെ ഉണ്ട്.", en: "These are the settings: voice, look, language, log out, delete my data and the demo tools." }); };
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#settings").hidden && $("#dialog").hidden) $("#settingsClose").click(); });
 $("#settingsClose").onclick = () => { $("#settings").hidden = true; stopPlayback(); };
 $("#settings").addEventListener("click", e => { if (e.target === $("#settings")) $("#settingsClose").click(); });      // a tap on the dimmed area outside the card closes it
@@ -533,6 +539,7 @@ function renderUI() {
   const backBtn = () => el("button", { class: "btn ghost backbtn", onclick: say(t("back"), { action: "back" }) }, t("back"));
   if (view.stage === "idle" && u.kind === "idle" && !u.checklist) box.append(situationCards());
   if (u.kind === "yesno") box.append(yn(u.yes ? L(u.yes) : t("yes"), u.no ? L(u.no) : t("no")));
+  if (view.stage === "consent") box.append(el("a", { class: "privacy-link", href: "/privacy" + (lang === "en" ? "#en" : "") }, ic("link", 20), t("consent_more")));
   if (u.link) box.append(el("a", { class: "btn", href: u.link, target: "_blank", rel: "noopener" }, ic("link", 20), "welfarepension.lsgkerala.gov.in"));
   if (u.kind === "confirm") {
     const c = u.chip;
@@ -673,11 +680,12 @@ function renderCases() {
   /* The demo clock can be moved ahead (Settings > Demo tools). While it is, say so on every screen, because dates the app works out ("7 December" with no year,
      "3 days left") are measured from THAT date, not from the real one. */
   const ahead = snap.day || 0, bar = $("#clockBar");
-  if (bar) {
-    bar.hidden = !ahead || !snap.today;
-    if (ahead && snap.today) $("#clockText").textContent = lang === "ml"
+  if (bar) {                              // also shown for the whole of a demo, with a one-tap "Start over"
+    const clock = ahead && snap.today;
+    bar.hidden = !clock && !demoMode();
+    $("#clockText").textContent = clock ? (lang === "ml"
       ? `ഡെമോ ക്ലോക്ക് ${ahead} ദിവസം മുന്നിലാണ്: ആപ്പിലെ ഇന്നത്തെ തീയതി ${shortDate(snap.today)}.`
-      : `Demo clock is ${ahead} day${ahead === 1 ? "" : "s"} ahead: today in the app is ${shortDate(snap.today)}.`;
+      : `Demo clock is ${ahead} day${ahead === 1 ? "" : "s"} ahead: today in the app is ${shortDate(snap.today)}.`) : t("demo_bar");
   }
   const ll = $("#allLetters"); ll.replaceChildren();
   const all = cs.flatMap(c => (c.letters || []).map(l => ({ l, title: lang === "ml" ? c.title_ml : c.title_en })));
@@ -803,6 +811,17 @@ function optionsSpoken(v) {
 const withOptions = (text, v) => text + optionsSpoken(v);
 /* One place that speaks a view: a letter is read line by line with highlighting, anything else as one piece. */
 const speakView = (v, o) => (v?.ui?.kind === "letter" && v.ui.letter?.read && !v.short) ? readLetter(v, o) : speak(withOptions(spoken(v.reply), v), o);
+/* Clips for short lines are kept for this visit, so a line heard before (the welcome, "Voice on", a screen name) plays at once the next time. */
+const ttsCache = new Map();
+async function ttsFetch(text) {
+  const k = `${voiceGender}|${lang}|${text}`;
+  if (ttsCache.has(k)) return { clips: ttsCache.get(k) };
+  const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ text, voice: voiceGender, lang }) });
+  if (!r.ok) { let sp = ""; try { sp = (await r.json()).speakable || ""; } catch {} return { error: true, speakable: sp }; }
+  const { clips } = await r.json();
+  if (text.length <= 400) { if (ttsCache.size >= 30) ttsCache.delete(ttsCache.keys().next().value); ttsCache.set(k, clips); }
+  return { clips };
+}
 async function speak(text, { force = false } = {}) {
   if (!narrationOn && !force) return;
   stopPlayback();
@@ -811,9 +830,9 @@ async function speak(text, { force = false } = {}) {
   const clean = text.replace(/\n+/g, ". ");
   let forBrowser = clean;                       // if the server has no voice, it returns the text with English words in Malayalam script
   try {
-    const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json", ...authHeaders() }, body: JSON.stringify({ text: clean, voice: voiceGender, lang }) });
-    if (!r.ok) { try { forBrowser = (await r.json()).speakable || clean; } catch {} throw new Error("tts"); }
-    const { clips } = await r.json();
+    const r = await ttsFetch(clean);
+    if (r.error) { forBrowser = r.speakable || clean; throw new Error("tts"); }
+    const clips = r.clips;
     $("#audioNote").textContent = "";
     for (const c of clips) {
       if (job.cancelled) return;
@@ -1056,10 +1075,13 @@ $("#logoutBtn").onclick = async () => {
   try { await api("/api/auth/logout", {}); } catch {}
   token = null; wipePerson(); await narrate(N.loggedOut); location.reload();
 };
-$("#clockReset").onclick = () => $("#resetBtn").click();
+$("#clockReset").onclick = () => demoMode() ? resetDemo() : $("#resetBtn").click();      // a demo's data is made up: one tap, no question
 $("#famOn").onclick = () => { showTab("talk"); turn({ action: "enable_family" }, { label: t("fam_on_btn") }); };
 $("#resetBtn").onclick = async () => {
   if (!(await ask({ icon: "reset", title: t("reset"), body: t("reset_ask"), ok: t("ok"), cancel: t("cancel_btn") }))) return;
+  resetDemo();
+};
+async function resetDemo() {
   $("#settings").hidden = true;
   try {
     const r = await api("/api/demo/reset", {});
@@ -1067,7 +1089,7 @@ $("#resetBtn").onclick = async () => {
     saveLog(); addApp(view); applyStatic(); render(); renderCases(); renderFamily(); showTab("talk");
     toast(t("reset_done")); speakView(view);
   } catch { toast(t("type_now")); }
-};
+}
 
 let demoText = null;
 const closeDemo = () => { $("#demoSheet").hidden = true; };
@@ -1101,6 +1123,7 @@ async function boot() {
   applyStatic();
   if (token && view) return enterApp(false);                        // signed in: straight to Talk (the home page is for people who are signed out)
   $("#splash").hidden = false;
+  if (narrationOn) ttsFetch(spoken(N.splash()).replace(/\n+/g, ". ")).catch(() => {});     // ready before the first tap, so the welcome starts at once
   narrate(N.splash());
 }
 $("#startBtn").onclick = () => (token ? enterApp(false) : showLogin());
