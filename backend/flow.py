@@ -604,6 +604,11 @@ def decorate(S: Sess, v: dict) -> dict:
     v["mode"] = S.mode
     v["stage"] = S.ctx["stage"]
     v["n"] = S.ctx["turns"]
+    v["fails"] = S.ctx.get("fails", 0)                      # failed answers in a row: the app offers help after one, more after two
+    lb = S.prof("local_body")                                # for "Talk to someone": the person's own panchayat / municipality office
+    v["local_body"] = {"ml": (S.ctx["profile"].get("local_body") or {}).get("ml") or lb, "en": lb} if lb else None
+    d = places.district_of(lb) if lb else None                # its district, for the Akshaya centre list of that district
+    v["district"] = {**d, "n": [e for e, _ in places.DISTRICTS].index(d["en"]) + 1} if d and d["en"] in dict(places.DISTRICTS) else None
     return v
 
 

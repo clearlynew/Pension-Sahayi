@@ -95,6 +95,12 @@ const I = {
   no_letters: ["ഇതുവരെ കത്തുകളില്ല.", "No letters yet."], signed_as: ["ലോഗിൻ ചെയ്തത്", "Signed in as"], demo_acct: ["ഡെമോ അക്കൗണ്ട്", "Demo account"],
   options_are: ["ഓപ്ഷനുകൾ:", "Your options are:"], or_more: ["ഇതൊന്നുമല്ലെങ്കിൽ കൂടുതൽ കാണാം.", "Or tap more to see others."],
   confirm_del: ["എല്ലാ വിവരങ്ങളും മായ്ക്കണോ?", "Erase all your data?"], restart: ["വീണ്ടും തുടങ്ങാം", "Start again"],
+  help_btn: ["സഹായം", "Help"], help_h: ["സഹായം", "Help"], help_intro: ["വേണ്ടതിൽ തൊടൂ, അല്ലെങ്കിൽ അത് പറയൂ.", "Tap what you need, or say it."],
+  need_help: ["സഹായം വേണോ?", "Need help?"], you_can_say: ["ഇപ്പോൾ ഇങ്ങനെ പറയാം:", "Right now you can say:"], say_lbl: ["പറയാം", "Say"],
+  the_question: ["ചോദ്യം", "The question"], person_h: ["ആരോടെങ്കിലും സംസാരിക്കാം", "Talk to someone"],
+  summary_h: ["നിങ്ങളുടെ ആവശ്യം, വായിച്ചു കേൾപ്പിക്കാനോ കാണിക്കാനോ", "Your case, to read out or show"], read_aloud: ["വായിച്ചു കേൾക്കാം", "Read aloud"],
+  copy_btn: ["പകർത്തൂ", "Copy"], copied: ["പകർത്തി", "Copied"], copy_fail: ["പകർത്താൻ കഴിഞ്ഞില്ല; സ്ക്രീൻ കാണിച്ചാൽ മതി", "Could not copy; just show the screen"],
+  call_btn: ["1076 വിളിക്കൂ", "Call 1076"], not_linked: ["പെൻഷൻ സഹായി ഒരു മാതൃകയാണ്; ഈ ഓഫീസുകളുമായി ബന്ധിപ്പിച്ചിട്ടില്ല.", "Pension Sahayi is a prototype and is not connected to these offices."],
 };
 const STATUS = { Drafted: ["ഡ്രാഫ്റ്റ്", "Drafted"], Submitted: ["സമർപ്പിച്ചു", "Submitted"], Waiting: ["കാത്തിരിക്കുന്നു", "Waiting"],
   Escalated: ["അപ്പീൽ നൽകി", "Escalated"], Resolved: ["പരിഹരിച്ചു", "Resolved"] };
@@ -140,6 +146,9 @@ const ICONS = {
   megaphone: '<path d="M3 10v4h3l8 4V6L6 10zM18 9a4 4 0 0 1 0 6"/>',
   whatsapp: '<path d="M4 20l1.4-4.2A8 8 0 1 1 8.2 18.6z"/><path d="M9 9c0 3 3 6 6 6l1.2-1.4-2-1-1 .6c-1-.4-1.8-1.2-2.2-2.2l.6-1-1-2z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
 };
 const ic = (name, size = 22) => {
   const n = document.createElement("span"); n.className = "ico";
@@ -408,11 +417,15 @@ function renderChat() {
 }
 
 function takeResponse(r) {
-  if (r.view) view = r.view;
+  if (r.view) {             // an answer the app could not use (the server counts them): offer help; after two in a row, offer more
+    view = r.view; const f = view.fails || 0;
+    needHelp = f > lastFails ? Math.min(2, f) : 0; lastFails = f;
+  }
   if (r.cases) snap = r;
   renderCases(); renderFamily();
 }
 async function turn(payload, { speakReply = true, label = "" } = {}) {
+  if (payload.text && !busy) { const h = helpIntent(payload.text); if (h) return runHelp(h); }      // "voice off", "bigger text", "talk to someone"...: done here, at once
   if (busy) return; busy = true; setMicState("thinking");
   try {
     stopPlayback();
@@ -579,6 +592,7 @@ function renderUI() {
   if (u.kind !== "letter" && ["ask", "confirm", "letter_offer", "same_person", "letter_review", "letter_change", "classify_confirm", "cards",
        "case_pick", "case_confirm", "check_steps", "next_steps", "guide_steps"].includes(view.stage)) box.append(backBtn());
   if (view.reference) box.append(refCard(view.reference));
+  renderNeedHelp();
 }
 /* A pick-list: five at a time. "None of these" shows the next five; the last page ends with "Other". For the local body it first
    asks the district, then lists the places in it. */
@@ -948,6 +962,161 @@ async function finishListening(why) {
   if (!text.trim()) return turn({ action: "no_speech", reason: peak < 0.02 ? "quiet" : "empty" });
   turn({ text });
 }
+
+/* ------------------------------------------------------------ help: phrases the app answers itself, the Help sheet, "Need help?", Talk to someone */
+/* static/help.json lists the safe things anyone may need at any moment (sound, text size, language, letters, cases, family, hear it again,
+   a person, settings, help). A typed or spoken sentence is checked against it first; a match is done here and never reaches the server.
+   Each pattern must match the whole sentence after helpNorm(), the same steps tests/test_help.py runs, so a sentence about a pension never matches. */
+let HELP = null, needHelp = 0, lastFails = 0, idleT = null;
+fetch("/static/help.json").then(r => r.json()).then(j => {
+  HELP = j.intents.map(i => ({ ...i, re: i.patterns.map(p => new RegExp("^(?:" + p + ")$")) }));
+}).catch(() => {});
+function helpNorm(s) {
+  s = s.normalize("NFC").toLowerCase().replace(/’/g, "'").replace(/'/g, "");
+  s = s.replace(/[.,!?;:"।()\-]+/g, " ").replace(/[\t\n]/g, " ").replace(/ +/g, " ").trim();
+  return s.replace(/^(please|pls) /, "").replace(/ (please|pls)$/, "");
+}
+function helpIntent(text) {
+  if (!HELP || !text || text.length > 80) return null;
+  const n = helpNorm(text);
+  return HELP.find(i => i.re.some(r => r.test(n))) || null;
+}
+const tabClick = (name) => document.querySelector(`.tabs button[data-tab="${name}"]`).click();
+const HELP_DO = {
+  sound_off: () => narrationOn ? toggleVoice() : toast(t("voice_off")),
+  sound_on: () => narrationOn ? speak(t("voice_on"), { force: true }) : toggleVoice(),
+  bigger: () => $("#sizeUp").click(), smaller: () => $("#sizeDown").click(),
+  english: () => setLang("en"), malayalam: () => setLang("ml"),
+  letters: () => { showTab("cases"); narrate(both("letters_h")); setTimeout(() => $("#allLetters").scrollIntoView({ block: "center", behavior: "smooth" }), 60); },
+  cases: () => tabClick("cases"), family: () => tabClick("family"),
+  repeat: () => { showTab("talk"); replayLatest(); },
+  person: () => openPerson(), settings: () => $("#profileBtn").click(), help: () => openHelp(),
+};
+function runHelp(intent) {
+  $("#heard").textContent = ""; $("#typeInput").value = "";
+  closeHelp(); needHelp = 0; renderNeedHelp();
+  (HELP_DO[intent.id] || openHelp)();
+}
+const helpById = (id) => (HELP || []).find(i => i.id === id);
+/* What the person can say to the question on the screen right now: a few answers that work, each also a button. */
+function sayNow() {
+  const v = view || {}, u = v.ui || {}, st = v.stage, ex = [];
+  const ans = (ml, en, value) => ex.push({ ml, en, go: { action: "answer", value } });
+  if (u.kind === "letter") { ans("ശരി, അയയ്ക്കൂ", "Yes, send it", "yes"); ans("മാറ്റണം", "Change it", "change"); ans("വേണ്ട", "No, don't send", "no"); }
+  else if (u.kind === "yesno" || u.kind === "confirm") { ans(u.yes?.ml || "ശരി", u.yes?.en || "Yes", "yes"); ans(u.no?.ml || "അല്ല", u.no?.en || "No", "no"); }
+  else if (u.kind === "ask" && u.choices) u.choices.slice(0, 4).forEach(c => ex.push({ ml: c.ml, en: c.en, go: { action: "pick", value: c.value } }));
+  else if (u.kind === "ask" && u.options) u.options.items.slice(0, 4).forEach(c => ex.push({ ml: c.ml, en: c.en, go: { action: "pick", value: c.value } }));
+  else if (u.kind === "cards") u.cards.slice(0, 4).forEach(c => ex.push({ ml: c.ml, en: c.en, go: { action: "pick", value: c.value } }));
+  else if (st === "idle" || !st) SITUATIONS.slice(0, 4).forEach(([value, , ml, en]) => ex.push({ ml, en, go: { action: "pick", value } }));
+  if (u.kind === "ask" && (u.dontknow || u.optional)) ex.push({ ml: "അറിയില്ല", en: "I don't know", go: { text: "അറിയില്ല" } });
+  return ex;
+}
+function sayButtons(n = 4) {
+  return el("div", { class: "say-now" }, sayNow().slice(0, n).map(x => el("button", { class: "chipbtn", type: "button",
+    onclick: () => { closeHelp(); showTab("talk"); turn(x.go, { label: lang === "ml" ? x.ml : x.en }); } }, "“" + (lang === "ml" ? x.ml : x.en) + "”")));
+}
+const lastQuestion = () => { const m = [...chatLog].reverse().find(x => x.role !== "user"); return m ? (lang === "ml" ? m.ml : m.en) : ""; };
+function openHelp() {
+  closeDisplay();
+  const glyph = (txt) => el("span", { class: "ico glyph lat", "aria-hidden": "true" }, txt);
+  const items = [
+    [narrationOn ? "sound_off" : "sound_on", ic(narrationOn ? "mute" : "speaker", 26)], ["bigger", glyph("A+")], ["smaller", glyph("A−")],
+    [lang === "ml" ? "english" : "malayalam", glyph(lang === "ml" ? "EN" : "മല")], ["repeat", ic("play", 26)],
+    ["letters", ic("mail", 26)], ["cases", ic("doc", 26)], ["family", ic("chat", 26)], ["person", ic("phone", 26)], ["settings", ic("user", 26)]];
+  $("#helpActions").replaceChildren(...items.map(([id, icon]) => {
+    const it = helpById(id); if (!it) return "";
+    return el("button", { class: "help-act" + (id === "person" ? " strong" : ""), type: "button", onclick: () => runHelp(it) },
+      icon, el("b", {}, L(it)), el("small", {}, t("say_lbl") + ": “" + it.say[lang === "ml" ? 0 : 1] + "”"));
+  }));
+  const q = lastQuestion(), ex = sayNow();
+  $("#helpSay").replaceChildren(...(q || ex.length ? [
+    el("h3", {}, t("you_can_say")),
+    q ? el("div", { class: "help-q" }, el("small", {}, t("the_question")), el("span", {}, q),
+      el("button", { class: "say-chip", type: "button", onclick: () => replayLatest() }, ic("play", 18), el("span", {}, t("listen")))) : "",
+    ex.length ? sayButtons() : ""] : []));
+  $("#helpSheet").hidden = false;
+  narrate({ short: both("help_h"), ml: "ഇത് സഹായം. വേണ്ടതിൽ തൊടൂ, അല്ലെങ്കിൽ അത് പറയൂ. ആരോടെങ്കിലും സംസാരിക്കാനുള്ള വഴിയും ഇവിടെയുണ്ട്.",
+    en: "This is help. Tap what you need, or say it. A way to talk to a person is here too." });
+}
+function closeHelp() { $("#helpSheet").hidden = true; }
+/* "Need help?" under the conversation: after an answer the app could not use, after the microphone heard nothing (the server counts both),
+   or after 30 seconds with no tap or key. After two in a row it also shows answers that work and "Talk to someone". */
+function renderNeedHelp() {
+  document.querySelectorAll("#ui .need-help").forEach(n => n.remove());
+  if (!needHelp || !view || view.deleted) return;
+  const chip = el("button", { class: "chipbtn need-chip", type: "button", onclick: openHelp }, ic("help", 20), t("need_help"));
+  const card = needHelp < 2 ? el("div", { class: "need-help" }, chip) : el("div", { class: "need-help lvl2 card" },
+    sayNow().length ? el("div", { class: "note" }, t("you_can_say")) : "", sayNow().length ? sayButtons(3) : "",
+    el("div", { class: "row wrap" }, chip, el("button", { class: "chipbtn", type: "button", onclick: openPerson }, ic("phone", 20), t("person_h"))));
+  $("#ui").append(card);
+}
+const anySheetOpen = () => ["#helpSheet", "#personSheet", "#settings", "#letterSheet", "#dialog", "#login", "#splash", "#demoSheet"].some(s => !$(s).hidden);
+function armIdle() {
+  clearTimeout(idleT);
+  idleT = setTimeout(() => {
+    if (!token || !view || anySheetOpen() || busy || playing || micState !== "idle" || document.body.dataset.tab !== "talk") return armIdle();
+    if (!needHelp) { needHelp = 1; renderNeedHelp(); }
+  }, 30000);
+}
+["pointerdown", "keydown"].forEach(e => addEventListener(e, armIdle, true));
+$("#helpBtn").onclick = openHelp;
+$("#helpClose").onclick = closeHelp;
+$("#helpSheet").addEventListener("click", e => { if (e.target === $("#helpSheet")) closeHelp(); });
+/* Talk to someone: the person's own panchayat / municipality office, an Akshaya centre, the Chief Minister's grievance line 1076, and a
+   short summary of their case they can read out on the phone or show at the counter. No number here is made up; the app calls nobody. */
+function caseSummary() {
+  const ml = lang === "ml", lines = [], lb = view?.local_body ? L(view.local_body) : "";
+  if (view?.first_name) lines.push((ml ? "പേര്: " : "Name: ") + view.first_name);
+  if (lb) lines.push((ml ? "തദ്ദേശ സ്ഥാപനം: " : "Local body: ") + lb);
+  const open = (snap.cases || []).filter(c => c.status !== "Resolved");
+  open.forEach(c => {
+    lines.push("", (ml ? c.title_ml : c.title_en) + " · " + STATUS[c.status][ml ? 0 : 1]);
+    if (c.reference) lines.push(refLabel(c.reference) + ": " + c.reference);
+    const e = (c.events || [])[c.events.length - 1];
+    if (e) lines.push(shortDate(e.date) + ": " + (ml ? e.note_ml : e.note_en));
+    if (c.next) lines.push((ml ? "അടുത്തത്: " : "Next: ") + (ml ? c.next.ml : c.next.en));
+  });
+  if (!open.length) lines.push("", ml ? "ഇതുവരെ ആവശ്യങ്ങളൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല." : "No cases recorded yet.");
+  return lines.join("\n").trim();
+}
+/* Checked 7 Dec 2026: 1076 is on cmo.kerala.gov.in. The Akshaya portal lists centres by district at /centers?district=N, N in Kerala's
+   usual order (Kottayam 5, Ernakulam 7, Kozhikode 11 seen in search results; the site does not answer outside India, so the rest is that order). */
+const CMO_URL = "https://cmo.kerala.gov.in/index-en.html";
+const akshayaList = () => "https://akshaya.kerala.gov.in/centers" + (view?.district?.n ? "?district=" + view.district.n : "");
+function openPerson() {
+  closeHelp(); closeDisplay();
+  const ml = lang === "ml", lb = view?.local_body ? L(view.local_body) : "", dist = view?.district;
+  const place = (icon, title, text, ...extra) => el("div", { class: "card person-card" }, el("div", { class: "person-head" }, ic(icon, 24), el("b", {}, title)), el("p", {}, text), ...extra);
+  const summary = caseSummary();
+  $("#personBody").replaceChildren(
+    place("home", ml ? `${lb || "നിങ്ങളുടെ പഞ്ചായത്ത് / നഗരസഭ"} ഓഫീസ്` : `${lb || "Your panchayat or municipality"} office`,
+      ml ? "ക്ഷേമ പെൻഷൻ വിഭാഗത്തിൽ ചോദിക്കൂ. പെൻഷൻ എന്തുകൊണ്ട് നിന്നു എന്ന് അവർക്ക് നോക്കാം, പരാതിയും അപ്പീലും സ്വീകരിക്കാം."
+         : "Ask for the welfare pension section. They can look up why a pension stopped, and take a complaint or an appeal."),
+    place("idcard", ml ? "അക്ഷയ കേന്ദ്രം" : "Akshaya centre",
+      ml ? "മസ്റ്ററിംഗിനും ഓൺലൈൻ അപേക്ഷകൾക്കും അക്ഷയ കേന്ദ്രം സഹായിക്കും. ജില്ലയിലെ കേന്ദ്രങ്ങളുടെ ഫോൺ നമ്പറുകൾ ഈ പട്ടികയിലുണ്ട്. തുറന്നില്ലെങ്കിൽ, അടുത്തുള്ള കേന്ദ്രം പഞ്ചായത്ത് ഓഫീസിൽ ചോദിക്കാം."
+         : "An Akshaya centre helps with mustering and online forms. This list has the centres in your district with their phone numbers. If it does not open, your panchayat office can tell you the nearest one.",
+      el("a", { class: "btn", href: akshayaList(), target: "_blank", rel: "noopener" }, ic("link", 20),
+        dist ? (ml ? `${dist.ml} ജില്ലയിലെ അക്ഷയ കേന്ദ്രങ്ങൾ` : `Akshaya centres in ${dist.en}`) : (ml ? "അക്ഷയ കേന്ദ്രങ്ങൾ" : "Akshaya centres"))),
+    place("phone", ml ? "1076 · കേരള മുഖ്യമന്ത്രിയുടെ പരാതി ഹെൽപ്പ്‌ലൈൻ (സൗജന്യം)" : "1076 · Kerala Chief Minister's grievance helpline (toll-free)",
+      ml ? "പരാതി ആരും കേൾക്കുന്നില്ലെങ്കിൽ ഇവിടെ വിളിക്കാം. cmo.kerala.gov.in വഴി ഓൺലൈനായി പരാതി നൽകാം, അതിന്റെ സ്ഥിതിയും അറിയാം."
+         : "For a complaint nobody is acting on. You can also file it online at cmo.kerala.gov.in and check its status there.",
+      el("div", { class: "row wrap" },
+        el("a", { class: "btn", href: "tel:1076" }, ic("phone", 20), t("call_btn")),
+        el("a", { class: "btn", href: CMO_URL, target: "_blank", rel: "noopener" }, ic("link", 20), "cmo.kerala.gov.in"))),
+    el("div", { class: "card person-card summary" }, el("div", { class: "person-head" }, ic("doc", 24), el("b", {}, t("summary_h"))),
+      el("pre", { class: "case-summary" }, summary),
+      el("div", { class: "row wrap" },
+        el("button", { class: "chipbtn", type: "button", onclick: () => speak(summary.replace(/\n+/g, ". "), { force: true }) }, ic("play", 20), t("read_aloud")),
+        el("button", { class: "chipbtn", type: "button", onclick: () => navigator.clipboard.writeText(summary).then(() => toast(t("copied")), () => toast(t("copy_fail"))) }, ic("copy", 20), t("copy_btn")))),
+    el("p", { class: "note" }, t("not_linked")));
+  $("#personSheet").hidden = false;
+  narrate({ short: both("person_h"), ml: "ഇവിടെ നിങ്ങളുടെ പഞ്ചായത്ത് ഓഫീസ്, അക്ഷയ കേന്ദ്രം, 1076 ഹെൽപ്പ്‌ലൈൻ എന്നിവയുണ്ട്. നിങ്ങളുടെ ആവശ്യത്തിന്റെ ചുരുക്കവും ഉണ്ട്; അത് വായിച്ചു കേൾപ്പിക്കാം, അല്ലെങ്കിൽ കാണിക്കാം.",
+    en: "Here are your panchayat office, an Akshaya centre and the 1076 helpline, with a short summary of your case to read out or show." });
+}
+function closePerson() { $("#personSheet").hidden = true; stopPlayback(); }
+$("#personClose").onclick = closePerson;
+$("#personSheet").addEventListener("click", e => { if (e.target === $("#personSheet")) closePerson(); });
+addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("#personSheet").hidden) closePerson(); else if (!$("#helpSheet").hidden) closeHelp(); });
 
 /* ------------------------------------------------------------ boot */
 /* ------------------------------------------------------------ sign in: phone number + SMS code (every step narrated) */
