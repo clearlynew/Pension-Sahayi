@@ -186,6 +186,11 @@ def _call_bedrock(text: str, system: str | None = None, boost: int = 1) -> str:
     id enabled in your account/region; credentials come from the usual AWS env vars / profile."""
     import boto3  # lazy: only needed for this provider
     from botocore.config import Config
+    # docker-compose passes unset keys through as EMPTY strings; botocore then tries an empty bearer token / key instead of
+    # the server's instance role, and every call fails with IncompleteSignatureException. An empty key means "not set".
+    for k in ("AWS_BEARER_TOKEN_BEDROCK", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
+        if k in os.environ and not os.environ[k].strip():
+            del os.environ[k]
     client = boto3.client("bedrock-runtime", region_name=(os.environ.get("AWS_REGION") or "us-east-1"),
                           config=Config(read_timeout=_timeout(), connect_timeout=5, retries={"max_attempts": 1}))
     out = client.converse(
