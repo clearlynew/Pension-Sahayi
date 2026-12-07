@@ -604,12 +604,22 @@ def decorate(S: Sess, v: dict) -> dict:
     v["mode"] = S.mode
     v["stage"] = S.ctx["stage"]
     v["n"] = S.ctx["turns"]
+    v["progress"] = _progress(S)
     v["fails"] = S.ctx.get("fails", 0)                      # failed answers in a row: the app offers help after one, more after two
     lb = S.prof("local_body")                                # for "Talk to someone": the person's own panchayat / municipality office
     v["local_body"] = {"ml": (S.ctx["profile"].get("local_body") or {}).get("ml") or lb, "en": lb} if lb else None
     d = places.district_of(lb) if lb else None                # its district, for the Akshaya centre list of that district
     v["district"] = {**d, "n": [e for e, _ in places.DISTRICTS].index(d["en"]) + 1} if d and d["en"] in dict(places.DISTRICTS) else None
     return v
+
+
+def _progress(S: Sess) -> dict | None:
+    """{"n": 3, "of": 6} while the questions of a case with three or more of them are asked; None otherwise."""
+    case, cur = S.ctx.get("case"), S.ctx.get("cur")
+    if S.ctx["stage"] not in ("ask", "confirm") or not case or S.ctx.get("detour"):
+        return None
+    qs = [x for x in PLANS.get(case.get("type"), []) if not x.startswith("@")]
+    return {"n": qs.index(cur) + 1, "of": len(qs)} if cur in qs and len(qs) >= 3 else None
 
 
 def _stage_brief(S: Sess) -> dict:
@@ -761,7 +771,7 @@ def ask_field(S: Sess, fid: str, prefix: tuple | None = None) -> dict:
     if raw:
         val = parse_field(S, f, str(raw))
         if val and "error" not in val:
-            return confirm_candidate(S, fid, val)
+            return accept(S, fid, val, str(raw))
     ml, en = f.ask(S) if callable(f.ask) else f.ask
     if prefix:
         ml, en = prefix[0] + " " + ml, prefix[1] + " " + en
@@ -773,6 +783,23 @@ def ask_field(S: Sess, fid: str, prefix: tuple | None = None) -> dict:
     if fid == "local_body":
         ui["dontknow"] = True
     return _v(S, ml, en, "ask", ui)
+
+
+def accept(S: Sess, fid: str, val: dict, text: str = "") -> dict:
+    """An answer that was understood. Confirm in proportion to risk: a pick from a short list (which pension, yes / no questions) is
+    taken at once and said back ("Okay: Widow pension."), and stays editable on its chip and in the letter before anything is sent.
+    Names, dates, numbers and free text, which go into a letter word for word, still get "is that right?". So does a choice
+    heard inside a long sentence (more than 6 words), where a mixed answer ("yes, but wait...") is likelier."""
+    f = FIELDS[fid]
+    if f.kind != "choice" or len(text.split()) > 6:
+        return confirm_candidate(S, fid, val)
+    S.ctx.update(cur=fid, cand=val)
+    v = commit(S)
+    v["reply"]["ml"] = f"ശരി: {val['ml']}. " + v["reply"]["ml"]
+    v["reply"]["en"] = f"Okay: {val['en']}. " + v["reply"]["en"]
+    if S.ctx.get("last_view"):
+        S.ctx["last_view"]["reply"] = v["reply"]
+    return v
 
 
 def confirm_candidate(S: Sess, fid: str, val: dict, prefix: tuple | None = None) -> dict:
@@ -881,7 +908,7 @@ def on_ask(S: Sess, inp: dict) -> dict:
         return _unclear_msg(S, val["error"])
     if not val:
         return _unclear(S, text)
-    return confirm_candidate(S, fid, val)
+    return accept(S, fid, val, text)
 
 
 def _unclear_msg(S, msg) -> dict:
@@ -1238,6 +1265,9 @@ def on_consent(S: Sess, inp: dict) -> dict:
         S.consent = json.dumps({"given": True, "at": S.today().isoformat(), "how": inp.get("how", "voice"),
                                 "wording": "spoken or tapped yes to the saved-data notice"})
         S.ctx["plan"] = list(ONBOARD)
+        if inp.get("who") and not S.ctx["profile"].get("role"):           # already answered on the home screen: not asked again
+            c = next(c for c in FIELDS["role"].choices if c["key"] == inp["who"])
+            S.ctx["profile"]["role"] = _val(c["key"], c["ml"], c["en"])
         return advance(S)
     if yn in ("no", "change"):
         return _v(S, "ശരി, ഒന്നും സൂക്ഷിക്കില്ല. സമ്മതമാണെങ്കിൽ എപ്പോൾ വേണമെങ്കിലും വീണ്ടും വരൂ.",
@@ -2399,6 +2429,8 @@ def turn(c, sid: str, inp: dict) -> dict:
                    for r in (inp.get("recent") or [])[-6:] if isinstance(r, dict)]
     S.recent = n["recent"]
     n["yn"] = tu.yes_no(text) if text else None
+    if inp.get("who") in ("pensioner", "caregiver"):                     # the home screen's "Who is using this?" tap (an explicit choice)
+        n["who"] = inp["who"]
 
     # ---- explicit taps -------------------------------------------------
     if action == "answer":

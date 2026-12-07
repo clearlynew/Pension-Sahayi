@@ -100,6 +100,13 @@ const I = {
   the_question: ["ചോദ്യം", "The question"], person_h: ["ആരോടെങ്കിലും സംസാരിക്കാം", "Talk to someone"],
   summary_h: ["നിങ്ങളുടെ ആവശ്യം, വായിച്ചു കേൾപ്പിക്കാനോ കാണിക്കാനോ", "Your case, to read out or show"], read_aloud: ["വായിച്ചു കേൾക്കാം", "Read aloud"],
   copy_btn: ["പകർത്തൂ", "Copy"], copied: ["പകർത്തി", "Copied"], copy_fail: ["പകർത്താൻ കഴിഞ്ഞില്ല; സ്ക്രീൻ കാണിച്ചാൽ മതി", "Could not copy; just show the screen"],
+  screen_help_on: ["സ്ക്രീൻ വിശദീകരണം: ഓൺ", "Screen explanations: on"], screen_help_off: ["സ്ക്രീൻ വിശദീകരണം: ഓഫ്", "Screen explanations: off"],
+  screen_help_note: ["ഓൺ ആണെങ്കിൽ ഓരോ സ്ക്രീനും എന്തിനാണെന്ന് പറയും. ഓഫ് ആണെങ്കിൽ പേര് മാത്രം.", "On: each screen says what it is for. Off: it says only its name."],
+  who_h: ["ആരാണ് ഇത് ഉപയോഗിക്കുന്നത്?", "Who is using this?"],
+  who_me: ["ഞാൻ തന്നെ", "Me"], who_me_d: ["പെൻഷൻ എനിക്കാണ്", "The pension is mine"],
+  who_help: ["മറ്റൊരാളെ സഹായിക്കുന്നു", "I am helping someone"], who_help_d: ["അമ്മ, അച്ഛൻ, ബന്ധു അല്ലെങ്കിൽ അയൽക്കാർ", "A parent, relative or neighbour"],
+  who_note: ["ഇത് പിന്നീട് മാറ്റാം.", "You can change this later."],
+  tour_next: ["അടുത്തത്", "Next"], tour_done: ["തുടങ്ങാം", "Got it"], tour_skip: ["ഒഴിവാക്കൂ", "Skip"], tour_again: ["എങ്ങനെ ഉപയോഗിക്കാം: വീണ്ടും കാണിക്കൂ", "Show me around again"],
   call_btn: ["1076 വിളിക്കൂ", "Call 1076"], not_linked: ["പെൻഷൻ സഹായി ഒരു മാതൃകയാണ്; ഈ ഓഫീസുകളുമായി ബന്ധിപ്പിച്ചിട്ടില്ല.", "Pension Sahayi is a prototype and is not connected to these offices."],
 };
 const STATUS = { Drafted: ["ഡ്രാഫ്റ്റ്", "Drafted"], Submitted: ["സമർപ്പിച്ചു", "Submitted"], Waiting: ["കാത്തിരിക്കുന്നു", "Waiting"],
@@ -218,9 +225,11 @@ const ev_target_is_lang = (e) => !!(e && e.target && e.target.closest && e.targe
 }, true));
 /* Demo mode (any demo account): the app talks less. Screens say only their name, so a demo on stage keeps moving. */
 const demoMode = () => account === "demo";
+/* Spoken help (Settings): on, each screen says what it is for; off, only its name. Off by default in a demo, which has to keep moving. */
+const screenHelp = () => { const s = store.get("screenhelp"); return s ? s === "on" : !demoMode(); };
 const both = (k) => ({ ml: I[k][0], en: I[k][1] });
 function narrate(n) {
-  if (demoMode() && n && n.short) n = n.short;
+  if (!screenHelp() && n && n.short) n = n.short;
   lastNarr = n;
   if (!narrationOn) return Promise.resolve();
   if (!gestured) { queuedNarr = n; return Promise.resolve(); }
@@ -249,6 +258,8 @@ const N = {
   badCode: { ml: "ആറ് അക്കം നൽകൂ.", en: "Enter all six digits." },
   network: { ml: "ഇപ്പോൾ ബന്ധപ്പെടാൻ കഴിയുന്നില്ല. ഒന്നുകൂടി ശ്രമിക്കൂ.", en: "Cannot connect right now. Please try again." },
   welcome: { ml: "സ്വാഗതം. നമുക്ക് തുടങ്ങാം.", en: "Welcome. Let us begin." },
+  who: { short: both("who_h"), ml: "ആരാണ് ഇത് ഉപയോഗിക്കുന്നത്? പെൻഷൻ നിങ്ങളുടേതാണെങ്കിൽ 'ഞാൻ തന്നെ' തൊടൂ. മറ്റൊരാളെ സഹായിക്കുകയാണെങ്കിൽ രണ്ടാമത്തേത് തൊടൂ.",
+    en: "Who is using this? Tap 'Me' if the pension is yours, or the second one if you are helping someone." },
   welcomeBack: { ml: "വീണ്ടും സ്വാഗതം.", en: "Welcome back." },
   talk: { short: both("tab_talk"), ml: "ഇത് സംസാര സ്ക്രീൻ. മൈക്കിൽ തൊട്ട് സംസാരിക്കാം, അല്ലെങ്കിൽ താഴെ എഴുതാം.", en: "This is the talk screen. Tap the microphone to speak, or type below." },
   cases: (n) => ({ short: both("tab_cases"), ml: `ഇത് നിങ്ങളുടെ ആവശ്യങ്ങൾ. ഓരോ ആവശ്യത്തിന്റെയും അവസ്ഥ ഇവിടെ കാണാം. ${n ? n + " ആവശ്യങ്ങൾ ഉണ്ട്." : "ഇതുവരെ ആവശ്യങ്ങളില്ല."} താഴെ ഓർമ്മപ്പെടുത്തലുകൾ കാണാം. ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ മുകളിലെ ക്രമീകരണങ്ങളിൽ ഉണ്ട്.`,
@@ -283,6 +294,8 @@ function applyStatic() {
     b.replaceChildren(ic(narrationOn ? "speaker" : "mute", 24)); b.setAttribute("aria-pressed", String(!narrationOn));
     b.setAttribute("aria-label", t(narrationOn ? "voice_mute" : "voice_unmute")); b.title = t(narrationOn ? "voice_mute" : "voice_unmute");
   });
+  const sh = screenHelp();
+  $("#screenHelpBtn").replaceChildren(ic(sh ? "speaker" : "mute", 22), t(sh ? "screen_help_on" : "screen_help_off")); $("#screenHelpBtn").setAttribute("aria-pressed", sh);
   if (!$("#login").hidden) renderLoginText();
   setMicState(micState);
 }
@@ -295,6 +308,7 @@ function toggleVoice() {
   if (narrationOn) speak(t("voice_on"), { force: true }); else { stopPlayback(); toast(t("voice_off")); }
 }
 $("#voiceBtn").onclick = toggleVoice;
+$("#screenHelpBtn").onclick = () => { store.set("screenhelp", screenHelp() ? "off" : "on"); applyStatic(); toast(t(screenHelp() ? "screen_help_on" : "screen_help_off")); };
 document.querySelectorAll(".js-voice").forEach(b => b.onclick = toggleVoice);
 function setLang(l) {
   lang = l; store.set("lang", lang); applyStatic(); render(); renderCases(); renderFamily();
@@ -430,7 +444,9 @@ async function turn(payload, { speakReply = true, label = "" } = {}) {
   try {
     stopPlayback();
     addUser(sayLabel(payload, label));
-    const r = await api("/api/turn", { session_id: sid, ...payload, ...(payload.text ? { recent: recentForServer().slice(0, -1) } : {}) });
+    const who = view?.stage === "consent" ? store.get("who") : null;          // the home screen's "Who is using this?", given with the consent
+    const r = await api("/api/turn", { session_id: sid, ...payload, ...(who ? { who } : {}), ...(payload.text ? { recent: recentForServer().slice(0, -1) } : {}) });
+    if (who && r.view?.stage !== "consent") store.del("who");
     if (r.view?.deleted) { store.del("chat:" + sid); store.del("sid"); store.del("token"); token = null; sid = null; chatLog = []; view = r.view; chatLog.push({ role: "app", ml: view.reply.ml, en: view.reply.en }); render(); await speak(L(view.reply)); showRestart(); return; }
     takeResponse(r); addApp(view); render(); if (speakReply) speakView(view);
   } catch (e) {
@@ -550,6 +566,11 @@ function renderUI() {
     el("button", { class: "btn primary", onclick: say(yesLbl, { action: "answer", value: "yes" }) }, yesLbl),
     el("button", { class: "btn", onclick: say(noLbl, { action: "answer", value: "no" }) }, noLbl));
   const backBtn = () => el("button", { class: "btn ghost backbtn", onclick: say(t("back"), { action: "back" }) }, t("back"));
+  if (view.progress) {                                  // "Question 3 of 6": how far through this problem's questions
+    const { n, of } = view.progress, bar = el("i");
+    bar.style.width = Math.round(100 * n / of) + "%";
+    box.append(el("div", { class: "q-progress", role: "status" }, el("span", {}, lang === "ml" ? `ചോദ്യം ${n} / ${of}` : `Question ${n} of ${of}`), el("span", { class: "q-bar", "aria-hidden": "true" }, bar)));
+  }
   if (view.stage === "idle" && u.kind === "idle" && !u.checklist) box.append(situationCards());
   if (u.kind === "yesno") box.append(yn(u.yes ? L(u.yes) : t("yes"), u.no ? L(u.no) : t("no")));
   if (view.stage === "consent") box.append(el("a", { class: "privacy-link", href: "/privacy" + (lang === "en" ? "#en" : "") }, ic("link", 20), t("consent_more")));
@@ -1050,7 +1071,7 @@ function renderNeedHelp() {
     el("div", { class: "row wrap" }, chip, el("button", { class: "chipbtn", type: "button", onclick: openPerson }, ic("phone", 20), t("person_h"))));
   $("#ui").append(card);
 }
-const anySheetOpen = () => ["#helpSheet", "#personSheet", "#settings", "#letterSheet", "#dialog", "#login", "#splash", "#demoSheet"].some(s => !$(s).hidden);
+const anySheetOpen = () => ["#helpSheet", "#personSheet", "#settings", "#letterSheet", "#dialog", "#login", "#splash", "#demoSheet", "#whoSheet", "#tour"].some(s => !$(s).hidden);
 function armIdle() {
   clearTimeout(idleT);
   idleT = setTimeout(() => {
@@ -1273,6 +1294,56 @@ document.querySelectorAll("[data-who]").forEach(b => b.onclick = async () => {
     enterApp("demo:" + b.dataset.who);
   } catch { toast(t("type_now")); }
 });
+/* First run: "Who is using this?" before signing in. The answer goes with the consent "yes", so the first question is not asked again. */
+function openWho() { $("#whoSheet").hidden = false; narrate(N.who); $("#whoSheet .persona").focus(); }
+const closeWho = () => { $("#whoSheet").hidden = true; };
+document.querySelectorAll("[data-role]").forEach(b => b.onclick = () => { store.set("who", b.dataset.role); closeWho(); showLogin(); });
+$("#whoClose").onclick = () => { closeWho(); narrate(N.splash()); };
+$("#whoSheet").addEventListener("click", e => { if (e.target === $("#whoSheet")) closeWho(); });
+
+/* First-run tour: three things, each pointed at (the microphone, Help, the tabs). Once per device; "Show me around again" is in Help. */
+const TOUR = [
+  { at: "#micBtn", ml: "മൈക്കിൽ തൊട്ട് സംസാരിക്കൂ. താഴെ എഴുതാനും പറ്റും.", en: "Tap the microphone and speak. You can also type below." },
+  { at: "#helpBtn", ml: "എന്ത് പറയണമെന്ന് അറിയില്ലെങ്കിൽ സഹായം തൊടൂ, അല്ലെങ്കിൽ 'സഹായം' എന്ന് പറയൂ.", en: "Not sure what to say? Tap Help, or just say 'help'." },
+  { at: ".tabs", ml: "നിങ്ങളുടെ ആവശ്യങ്ങളും കുടുംബത്തിനുള്ള വിവരങ്ങളും ഇവിടെയാണ്.", en: "Your cases and the family updates are here." },
+];
+let tourI = 0, tourEnd = null;
+function tourShow() {
+  const s = TOUR[tourI], r = $(s.at).getBoundingClientRect(), ring = $("#tourRing"), card = $("#tourCard");
+  Object.assign(ring.style, { left: r.left - 6 + "px", top: r.top - 6 + "px", width: r.width + 12 + "px", height: r.height + 12 + "px" });
+  $("#tourText").textContent = L(s);
+  $("#tourStep").textContent = `${tourI + 1} / ${TOUR.length}`;
+  $("#tourNext").textContent = t(tourI === TOUR.length - 1 ? "tour_done" : "tour_next");
+  // the card goes below what it points at, else above, else beside it (the tabs are a tall column on wide screens), never over it
+  Object.assign(card.style, { top: "", bottom: "", left: "", right: "", margin: "", maxHeight: "" });
+  const ch = card.offsetHeight, cw = card.offsetWidth, below = innerHeight - r.bottom, above = r.top;
+  const side = innerWidth - r.right >= cw + 24 ? "right" : r.left >= cw + 24 ? "left" : null;
+  if (below >= ch + 24) card.style.top = Math.round(r.bottom + 16) + "px";
+  else if (above >= ch + 24) card.style.bottom = Math.round(innerHeight - r.top + 16) + "px";
+  else if (side) {
+    card.style.top = Math.max(8, Math.round((innerHeight - ch) / 2)) + "px";
+    card.style.maxHeight = innerHeight - 16 + "px";
+    Object.assign(card.style, side === "right" ? { left: Math.round(r.right + 16) + "px", right: "auto", margin: "0" } : { right: Math.round(innerWidth - r.left + 16) + "px", left: "auto", margin: "0" });
+  } else {                                                       // a small phone with the largest text: the bigger gap, the words scroll
+    card.style.maxHeight = Math.max(below, above) - 24 + "px";
+    if (below >= above) card.style.top = Math.round(r.bottom + 16) + "px"; else card.style.bottom = Math.round(innerHeight - r.top + 16) + "px";
+  }
+  narrate(s);
+  $("#tourNext").focus();
+}
+function runTour() {
+  return new Promise(res => { showTab("talk"); tourI = 0; tourEnd = res; $("#tour").hidden = false; tourShow(); });
+}
+function endTour() {
+  $("#tour").hidden = true; store.set("tour", "done"); stopPlayback();
+  const r = tourEnd; tourEnd = null; if (r) r();
+}
+$("#tourNext").onclick = () => (tourI < TOUR.length - 1 ? (tourI++, tourShow()) : endTour());
+$("#tourSkip").onclick = endTour;
+$("#tourAgain").onclick = () => { closeHelp(); runTour(); };
+addEventListener("resize", () => { if (!$("#tour").hidden) tourShow(); });
+addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!$("#tour").hidden) endTour(); else if (!$("#whoSheet").hidden) closeWho(); });
+
 async function enterApp(fresh) {
   $("#splash").hidden = true; $("#login").hidden = true; closeDemo();
   showTab("talk"); loadLog();
@@ -1280,6 +1351,7 @@ async function enterApp(fresh) {
   applyStatic(); render(); renderCases(); renderFamily();
   const last = [...chatLog].reverse().find(m => m.role !== "user");
   await narrate(String(fresh).startsWith("demo") ? (N.demoWho[String(fresh).split(":")[1]] || N.demoWho.fresh) : fresh ? N.welcome : N.welcomeBack);
+  if (fresh && store.get("tour") !== "done") await runTour();       // first time on this device: show the three things first
   if (view?.ui?.kind === "letter") speakView(view); else speak(withOptions(last ? spoken(last) : spoken(view.reply), view));
 }
 
@@ -1295,5 +1367,5 @@ async function boot() {
   if (narrationOn) ttsFetch(spoken(N.splash()).replace(/\n+/g, ". ")).catch(() => {});     // ready before the first tap, so the welcome starts at once
   narrate(N.splash());
 }
-$("#startBtn").onclick = () => (token ? enterApp(false) : showLogin());
+$("#startBtn").onclick = () => (token ? enterApp(false) : openWho());
 boot().catch(() => { $("#splashText").textContent = "Server not reachable. Please reload."; });

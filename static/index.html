@@ -72,6 +72,8 @@
       </div>
       <h2 data-i="narr_h"></h2>
       <button id="voiceBtn" class="btn" type="button"></button>
+      <button id="screenHelpBtn" class="btn" type="button"></button>
+      <p class="note" data-i="screen_help_note"></p>
     </section>
     <section class="set">
       <h2 data-i="look_h"></h2>
@@ -167,6 +169,30 @@
     <p class="help-intro" data-i="help_intro"></p>
     <div id="helpActions" class="help-grid"></div>
     <div id="helpSay" class="help-say"></div>
+    <button id="tourAgain" class="chipbtn" type="button" data-i="tour_again"></button>
+  </div>
+</div>
+
+<!-- FIRST RUN: who is using this? Sent with the consent answer, so the question is not asked again -->
+<div id="whoSheet" class="modal sheetm" role="dialog" aria-modal="true" aria-labelledby="whoH" hidden>
+  <div class="modal-card sheetcard">
+    <div class="sheet-bar"><h2 id="whoH" data-i="who_h"></h2><button id="whoClose" class="x-btn" type="button" aria-label="Close"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width:2.8"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="persona-grid">
+      <button class="persona" type="button" data-role="pensioner"><span class="pav" aria-hidden="true"><svg class="i" width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-7 8-7s8 3 8 7"/></svg></span><b data-i="who_me"></b><span data-i="who_me_d"></span></button>
+      <button class="persona" type="button" data-role="caregiver"><span class="pav" aria-hidden="true"><svg class="i" width="26" height="26" viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 21c0-3.5 2.7-6 6-6s6 2.5 6 6M14 15.5c.9-.4 1.9-.5 3-.5 2.8 0 5 2 5 5"/></svg></span><b data-i="who_help"></b><span data-i="who_help_d"></span></button>
+    </div>
+    <p class="note" data-i="who_note"></p>
+  </div>
+</div>
+
+<!-- FIRST-RUN TOUR: three things, each pointed at -->
+<div id="tour" class="tour" role="dialog" aria-modal="true" aria-labelledby="tourText" hidden>
+  <div id="tourRing" class="tour-ring" aria-hidden="true"></div>
+  <div id="tourCard" class="tour-card">
+    <p id="tourText"></p>
+    <div class="tour-foot"><span id="tourStep" class="note"></span>
+      <button id="tourSkip" class="btn ghost" type="button" data-i="tour_skip"></button>
+      <button id="tourNext" class="btn primary" type="button"></button></div>
   </div>
 </div>
 

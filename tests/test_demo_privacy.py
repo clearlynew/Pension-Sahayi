@@ -36,7 +36,8 @@ def test_the_privacy_notice_is_linked_from_the_consent_question_the_home_screen_
 # ---- demo mode --------------------------------------------------------------------------------
 def test_demo_mode_speaks_short_lines_and_starts_over_in_one_tap():
     assert "const demoMode = () => account === \"demo\"" in JS
-    assert "if (demoMode() && n && n.short) n = n.short;" in JS
+    assert "if (!screenHelp() && n && n.short) n = n.short;" in JS
+    assert 'return s ? s === "on" : !demoMode();' in JS               # spoken help: off by default in a demo, a setting otherwise
     for k in ("talk: { short:", "family: { short:", "familyOff: { short:", "cases: (n) => ({ short:"):
         assert k in JS, k
     assert '$("#clockReset").onclick = () => demoMode() ? resetDemo() : $("#resetBtn").click();' in JS      # no question in a demo

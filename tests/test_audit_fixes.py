@@ -61,7 +61,7 @@ def test_the_malayalam_home_delivery_phrase_goes_straight_to_its_own_questions()
     c = Chat(); onboard(c)
     c.say("വീട്ടിൽ പെൻഷൻ എത്തിക്കുന്നത് നിന്നു")
     assert c.view["ui"]["field"] == "aadhaar_linked"
-    c.say("ഇല്ല"); c.say("അതെ"); c.say("അല്ല"); c.say("അതെ")
+    c.say("ഇല്ല"); c.say("അല്ല")                                     # two yes / no questions, each taken at once
     assert c.stage == "guide_steps" and "Step 1 of 4" in c.view["reply"]["en"]          # the bank steps, not an offer of a second problem
 
 

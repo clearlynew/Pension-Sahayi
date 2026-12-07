@@ -35,7 +35,7 @@ def test_fisheries_name_mismatch_says_to_go_to_the_fisheries_office():
 
 def test_mustering_at_home_writes_to_the_secretary_and_names_the_fee_and_the_drive():
     c = Chat(); onboard(c)
-    c.say("മസ്റ്ററിംഗ് വേണം"); c.say("ഇല്ല"); c.say("yes")
+    c.say("മസ്റ്ററിംഗ് വേണം"); c.say("ഇല്ല")                   # a yes / no question: taken at once
     L = c.view["ui"]["letter"]
     assert "Secretary" in L["body_en"] and "mustering to be done at my home through an Akshaya centre" in L["body_en"]
     assert "Request for pension mustering at home" in L["body_en"] and L["body"].count("\n") > 5
@@ -46,7 +46,7 @@ def test_mustering_at_home_writes_to_the_secretary_and_names_the_fee_and_the_dri
 
 def test_mustering_at_the_centre_gives_the_usual_fee_and_the_2026_drive():
     c = Chat(); onboard(c)
-    c.say("മസ്റ്ററിംഗ് വേണം"); c.say("അതെ"); c.say("yes")
+    c.say("മസ്റ്ററിംഗ് വേണം"); c.say("അതെ")
     en = c.view["reply"]["en"]
     assert "₹30" in en and "thirty-first of October" in en and "ended" in en      # the test clock is after the drive
     assert c.stage == "guide_steps" and "Step 1 of 3" in en                          # then the steps, one at a time
@@ -58,7 +58,7 @@ def test_mustering_at_the_centre_gives_the_usual_fee_and_the_2026_drive():
 
 def test_typing_a_new_problem_in_the_middle_of_a_guide_starts_that_problem():
     c = Chat(); onboard(c)
-    c.say("doorstep delivery ended"); c.say("അറിയില്ല"); c.say("yes"); c.say("no"); c.say("yes")
+    c.say("doorstep delivery ended"); c.say("അറിയില്ല"); c.say("no")
     assert c.stage == "guide_steps"
     c.say("my pension stopped")
     assert c.stage != "guide_steps" and "not clear" not in c.view["reply"]["en"]
@@ -67,8 +67,8 @@ def test_typing_a_new_problem_in_the_middle_of_a_guide_starts_that_problem():
 def test_doorstep_delivery_explains_the_order_and_the_bedridden_exemption():
     c = Chat(); onboard(c)
     c.say("doorstep delivery ended")
-    c.say("അതെ"); c.say("yes")                                         # linked to Aadhaar
-    c.say("yes"); c.say("yes")                                         # completely bedridden
+    c.say("അതെ")                                                       # linked to Aadhaar
+    c.say("yes")                                                       # completely bedridden
     en = c.view["reply"]["en"]
     assert "twenty-seventh of July" in en and "completely bedridden" in en and "pension section" in en
     acts = [a["en"] for a in c.snap["cases"][0]["actions"]]

@@ -42,6 +42,11 @@ class Chat:
         self.snap = r
         return self.view
 
+    def ans(self, text):
+        """Answer, and say yes to "is that right?" if it is asked (a pick from a short list is taken without it)."""
+        self.say(text)
+        return self.say("yes") if self.stage == "confirm" else self.view
+
     @property
     def ml(self):
         return self.view["reply"]["ml"]
@@ -54,10 +59,10 @@ class Chat:
 def onboard(chat, role="pensioner", family="അതെ"):
     chat.say("അതെ")                      # consent
     assert chat.stage == "ask"
-    chat.say(role); chat.say("അതെ")      # role + confirm
+    chat.ans(role)                       # a choice: taken at once, no "is that right?"
     chat.say("Mary Thomas"); chat.say("yes")
     chat.say("Kodungallur"); chat.say("yes")
-    chat.say(family); v = chat.say("അതെ")
+    v = chat.ans(family)
     if chat.view["ui"].get("field") == "family_cc":         # only asked when family are to be kept updated; skipped here (so no number is asked either)
         assert "country code" in chat.view["reply"]["en"] and chat.view["ui"]["optional"]
         v = chat.say("skip")
@@ -84,9 +89,9 @@ def test_consent_required_and_delete():
 def test_confirm_before_next_question_and_correction():
     c = Chat()
     c.say("yes")
-    c.say("pensioner")
-    assert c.stage == "confirm" and c.view["ui"]["chip"]["field"] == "role"
-    c.say("അതെ")
+    c.say("pensioner")                    # a pick from a short list: said back and taken, no "is that right?"
+    assert c.stage == "ask" and c.view["ui"]["field"] == "name" and c.view["reply"]["en"].startswith("Okay: Pensioner.")
+    assert any(ch["field"] == "role" for ch in c.view["saved"])            # still editable on its chip
     c.say("Mery")
     assert c.stage == "confirm"
     c.say("അല്ല, Mary")                    # correction re-confirms, does not advance
@@ -216,13 +221,13 @@ def test_replied_stops_proposals():
 def test_mustering_doorstep_document_check():
     c = Chat(); onboard(c)
     c.say("മസ്റ്ററിംഗ് വേണം"); assert c.view["ui"]["field"] == "akshaya_reach"
-    c.say("ഇല്ല"); c.say("yes")
+    c.ans("ഇല്ല")
     assert c.stage == "letter_review" and "വീട്ടിലെത്തി പെൻഷൻ മസ്റ്ററിംഗ്" in c.ml        # cannot reach the centre: a request to the Secretary
     c.say("ശരി")
     assert c.snap["cases"][0]["status"] == "Waiting"
     c.say("doorstep delivery ended")
-    c.say("അറിയില്ല"); c.say("yes")
-    c.say("അല്ല"); c.say("yes")                                       # not bedridden
+    c.ans("അറിയില്ല")
+    c.ans("അല്ല")                                                     # not bedridden
     assert c.stage == "guide_steps" and "checklist" not in c.view["ui"] and "Step 1 of 4" in c.view["reply"]["en"]   # guided, one step at a time
     assert any(r["text_en"].startswith("Time for the bank visit") for r in c.snap["reminders"])
     for _ in range(4):
@@ -260,7 +265,7 @@ def test_privacy_and_language_and_two_problems():
     c.say("മസ്റ്ററിംഗ്, പിന്നെ പരാതിയും ഉണ്ട്")
     assert c.snap  # queued second problem is offered at the end
     assert c.stage == "classify_confirm"      # tie -> "Is this about X?"
-    c.say("yes"); c.say("yes"); c.say("yes")
+    c.say("yes"); c.say("yes")                # "is this about mustering?" yes; "can you reach the centre?" yes (a choice: no confirm step)
     assert c.stage == "queue_offer" and "പരാതി" in c.ml
     # OTP is dropped, never stored
     c.say("no")
@@ -278,7 +283,7 @@ def test_interrupted_resume():
     c.say("My widow pension stopped")
     sid = c.sid
     v = client.get(f"/api/session/{sid}").json()["view"]
-    assert v["resumed"] and v["stage"] == "confirm" and "നമുക്ക് നിർത്തിയിടത്തുനിന്ന് തുടരാം" in v["reply"]["ml"]
+    assert v["resumed"] and v["stage"] == "ask" and v["ui"]["field"] == "aadhaar_name" and "നമുക്ക് നിർത്തിയിടത്തുനിന്ന് തുടരാം" in v["reply"]["ml"]
 
 
 def test_guided_mode_takes_user_reference():
@@ -398,7 +403,7 @@ def test_sentence_is_not_a_name_and_earlier_letter_can_be_reopened(monkeypatch):
     from backend import llm
     monkeypatch.setattr(llm, "extract_name", lambda t: None)
     c = Chat(); onboard(c)
-    c.say("My fisheries pension stopped"); c.say("yes")
+    c.say("My fisheries pension stopped")                    # the pension named in the sentence is taken at once
     c.say("ഒരു O-യെ ഉള്ളൂ")                          # a remark, not a name
     assert c.stage == "ask" and "വ്യക്തമായില്ല" in c.ml
     c.say("K. Mary")
@@ -461,7 +466,7 @@ def test_questions_and_interruptions_are_handled_inline(monkeypatch):
 
 def test_passbook_same_as_aadhaar():
     c = Chat(); onboard(c)
-    c.say("My fisheries pension stopped"); c.say("yes")
+    c.say("My fisheries pension stopped")                    # the pension named in the sentence is taken at once
     c.say("Hima Prasobh"); c.say("yes")
     c.say("Aadhaar-ലെ ഒരേ പേര് തന്നെ")                          # "the same name as on Aadhaar"
     assert c.stage == "confirm" and c.view["ui"]["chip"]["value"]["en"] == "Hima Prasobh"
@@ -473,12 +478,12 @@ def test_names_are_transcribed_in_one_script(monkeypatch):
     modes = []
     monkeypatch.setattr(speech, "stt", lambda wav, mode=None, lang="ml": modes.append(mode) or "ഹിമ")
     c = Chat()
-    c.say("അതെ"); c.say("pensioner"); c.say("yes")
+    c.say("അതെ"); c.say("pensioner")
     assert c.view["ui"]["field"] == "name"
     client.post(f"/api/stt?sid={c.sid}", content=b"RIFF" + b"\0" * 2000, headers={"content-type": "audio/wav"})
     c.say("Mary"); c.say("yes"); c.say("Kodungallur")                 # local body is also a place name
     client.post(f"/api/stt?sid={c.sid}", content=b"RIFF" + b"\0" * 2000, headers={"content-type": "audio/wav"})
-    c.say("yes"); c.say("അതെ"); c.say("yes")                          # a yes/no step keeps the mixed mode
+    c.say("yes")                                                      # the next question (keep family updated?) is a yes/no step: mixed mode
     client.post(f"/api/stt?sid={c.sid}", content=b"RIFF" + b"\0" * 2000, headers={"content-type": "audio/wav"})
     assert modes == ["transcribe", "transcribe", "codemix"]
 
@@ -514,7 +519,9 @@ def test_role_answers_in_many_wordings_and_llm_picks_a_choice(monkeypatch):
     from backend import llm
     def role(text):
         c = Chat(); c.say("അതെ"); c.say(text)
-        return c.view["ui"]["chip"]["value"]["en"] if c.stage == "confirm" else c.stage
+        if c.stage == "confirm":
+            return c.view["ui"]["chip"]["value"]["en"]
+        return next((ch["value"]["en"] for ch in c.view["saved"] if ch["field"] == "role"), c.stage)
     for t in ("പെൻഷൻ വാങ്ങുന്ന ആൾ.", "Pension വാങ്ങുന്ന ആൾ", "ഞാൻ തന്നെ", "njan pensioner aanu", "I am the pension holder", "ഞാനാണ് പെൻഷൻ വാങ്ങുന്നത്"):
         assert role(t) == "Pensioner", t
     for t in ("ഞാൻ മകനാണ്", "അമ്മയ്ക്ക് വേണ്ടി സംസാരിക്കുന്നു", "I am helping my father", "sahayi aanu", "മറ്റൊരാൾ"):
