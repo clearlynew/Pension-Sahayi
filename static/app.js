@@ -101,6 +101,9 @@ const I = {
   summary_h: ["നിങ്ങളുടെ ആവശ്യം, വായിച്ചു കേൾപ്പിക്കാനോ കാണിക്കാനോ", "Your case, to read out or show"], read_aloud: ["വായിച്ചു കേൾക്കാം", "Read aloud"],
   copy_btn: ["പകർത്തൂ", "Copy"], copied: ["പകർത്തി", "Copied"], copy_fail: ["പകർത്താൻ കഴിഞ്ഞില്ല; സ്ക്രീൻ കാണിച്ചാൽ മതി", "Could not copy; just show the screen"],
   screen_help_on: ["സ്ക്രീൻ വിശദീകരണം: ഓൺ", "Screen explanations: on"], screen_help_off: ["സ്ക്രീൻ വിശദീകരണം: ഓഫ്", "Screen explanations: off"],
+  improve_on: ["ആപ്പ് നന്നാക്കാൻ സഹായിക്കൽ: ഓൺ", "Help improve the app: on"], improve_off: ["ആപ്പ് നന്നാക്കാൻ സഹായിക്കൽ: ഓഫ്", "Help improve the app: off"],
+  improve_note: ["ഓൺ ആണെങ്കിൽ, ആപ്പിന് മനസ്സിലാകാത്ത വാക്യങ്ങൾ മാത്രം, പേരുകളും അക്കങ്ങളും മാറ്റിയ ശേഷം, 90 ദിവസം സൂക്ഷിക്കും. ഒരാൾ അവ വായിച്ച് ആപ്പ് നന്നാക്കും. ഓഫ് ആക്കിയാൽ അവ ഉടൻ മായും.",
+                 "On: only the sentences the app did not understand are kept, with names and numbers removed, for 90 days. A person reads them to improve the app. Turning it off erases them at once."],
   screen_help_note: ["ഓൺ ആണെങ്കിൽ ഓരോ സ്ക്രീനും എന്തിനാണെന്ന് പറയും. ഓഫ് ആണെങ്കിൽ പേര് മാത്രം.", "On: each screen says what it is for. Off: it says only its name."],
   who_h: ["ആരാണ് ഇത് ഉപയോഗിക്കുന്നത്?", "Who is using this?"],
   who_me: ["ഞാൻ തന്നെ", "Me"], who_me_d: ["പെൻഷൻ എനിക്കാണ്", "The pension is mine"],
@@ -304,6 +307,8 @@ function applyStatic() {
   });
   const sh = screenHelp();
   $("#screenHelpBtn").replaceChildren(ic(sh ? "speaker" : "mute", 22), t(sh ? "screen_help_on" : "screen_help_off")); $("#screenHelpBtn").setAttribute("aria-pressed", sh);
+  const imp = !!snap.improve;
+  $("#improveBtn").replaceChildren(t(imp ? "improve_on" : "improve_off")); $("#improveBtn").setAttribute("aria-pressed", imp); $("#improveBtn").disabled = !sid;
   if (!$("#login").hidden) renderLoginText();
   setMicState(micState);
 }
@@ -318,6 +323,11 @@ function toggleVoice() {
 $("#voiceBtn").onclick = toggleVoice;
 $("#screenHelpBtn").onclick = () => { store.set("screenhelp", screenHelp() ? "off" : "on"); applyStatic(); toast(t(screenHelp() ? "screen_help_on" : "screen_help_off")); };
 document.querySelectorAll(".js-voice").forEach(b => b.onclick = toggleVoice);
+$("#improveBtn").onclick = async () => {                   // opt-in: keep misread sentences (scrubbed) for review; off erases them
+  if (!sid) return;
+  try { const r = await api("/api/settings", { session_id: sid, improve: !snap.improve }); snap.improve = r.improve; applyStatic(); toast(t(r.improve ? "improve_on" : "improve_off")); }
+  catch { toast(t("type_now")); }
+};
 function setLang(l) {
   lang = l; store.set("lang", lang); applyStatic(); render(); renderCases(); renderFamily();
   // On the home or sign-in screen, switching language reads that screen again in the new language; elsewhere it just confirms.
@@ -340,7 +350,7 @@ document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => {
   voiceGender = b.dataset.voice; store.set("voice", voiceGender); applyStatic();
   speak(spoken({ ml: "ഇതാണ് എന്റെ ശബ്ദം. ഞാൻ നിങ്ങളെ സഹായിക്കാം.", en: "This is my voice. I am here to help you." }), { force: true });        // a short sample of the voice just chosen
 });
-$("#profileBtn").onclick = () => { $("#settings").hidden = false; narrate({ short: both("settings_h"), ml: "ഇത് ക്രമീകരണങ്ങൾ. ശബ്ദം, രൂപം, ഭാഷ, ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ ഇവിടെ ഉണ്ട്.", en: "These are the settings: voice, look, language, log out, delete my data and the demo tools." }); };
+$("#profileBtn").onclick = () => { applyStatic(); $("#settings").hidden = false; narrate({ short: both("settings_h"), ml: "ഇത് ക്രമീകരണങ്ങൾ. ശബ്ദം, രൂപം, ഭാഷ, ലോഗൗട്ട്, വിവരങ്ങൾ മായ്ക്കൽ, ഡെമോ ഉപകരണങ്ങൾ എന്നിവ ഇവിടെ ഉണ്ട്.", en: "These are the settings: voice, look, language, log out, delete my data and the demo tools." }); };
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#settings").hidden && $("#dialog").hidden) $("#settingsClose").click(); });
 $("#settingsClose").onclick = () => { $("#settings").hidden = true; stopPlayback(); };
 $("#settings").addEventListener("click", e => { if (e.target === $("#settings")) $("#settingsClose").click(); });      // a tap on the dimmed area outside the card closes it

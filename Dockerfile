@@ -12,6 +12,7 @@ COPY voices voices
 RUN python scripts/fetch_voices.py
 
 COPY backend backend
+COPY scripts/misreads.py scripts/misreads.py
 COPY static static
 
 EXPOSE 8000

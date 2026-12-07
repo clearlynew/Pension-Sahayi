@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 
 from contextlib import asynccontextmanager
 
-from . import auth, db, flow, metrics, places, seed, speech, voice
+from . import auth, db, flow, metrics, misreads, places, seed, speech, voice
 
 ROOT = Path(__file__).resolve().parent.parent
 # The home screen's spoken welcome, said once at start-up so the first visitor hears it at once (it must match N.splash in static/app.js).
@@ -335,8 +335,12 @@ def settings(request: Request, body: dict = Body(...)):
             S.mode = body["submit_mode"]
         if body.get("lang") in ("ml", "en"):
             S.lang = body["lang"]
+        if isinstance(body.get("improve"), bool):          # opt-in "help improve the app"; turning it off erases what it kept
+            S.ctx["improve"] = body["improve"]
+            if not body["improve"]:
+                misreads.forget(c, S.id)
         S.save()
-        return {"ok": True, "mode": S.mode, "lang": S.lang}
+        return {"ok": True, "mode": S.mode, "lang": S.lang, "improve": bool(S.ctx.get("improve"))}
 
 
 @app.post("/api/fastforward")

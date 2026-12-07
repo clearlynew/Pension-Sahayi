@@ -1,5 +1,5 @@
 """SQLite storage. Only confirmed details are stored - never raw transcripts,
-audio, full Aadhaar numbers, OTPs or passwords."""
+audio, full Aadhaar numbers, OTPs or passwords. (One opt-in exception: misread sentences, scrubbed, see backend/misreads.py.)"""
 from __future__ import annotations
 
 import json
@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS reminders(
 CREATE TABLE IF NOT EXISTS feed(
   id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL REFERENCES sessions(id), day INTEGER, kind TEXT,
   text_ml TEXT, text_en TEXT, letter_id INTEGER);
+-- Opt-in only (backend/misreads.py): sentences the app could not understand, scrubbed of digits and names, kept 90 days.
+CREATE TABLE IF NOT EXISTS misreads(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP, stage TEXT, field TEXT,
+  lang TEXT, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ref_counter(k INTEGER PRIMARY KEY CHECK (k=1), n INTEGER);
 INSERT OR IGNORE INTO ref_counter VALUES (1, 4811);
 -- Indexes on the columns every screen filters by (without them each request scans whole tables).
@@ -48,6 +52,7 @@ CREATE INDEX IF NOT EXISTS ix_letters_case ON letters(case_id, id);
 CREATE INDEX IF NOT EXISTS ix_letters_session ON letters(session_id);
 CREATE INDEX IF NOT EXISTS ix_reminders_session ON reminders(session_id, fired, due_day);
 CREATE INDEX IF NOT EXISTS ix_feed_session ON feed(session_id, id);
+CREATE INDEX IF NOT EXISTS ix_misreads_session ON misreads(session_id);
 """
 
 _TABLES = ("case_events", "letters", "reminders", "feed", "cases", "sessions")
@@ -148,7 +153,7 @@ def erase_session(c, sid: str, keep_account: bool = False) -> None:
     case_ids = [r[0] for r in c.execute("SELECT id FROM cases WHERE session_id=?", (sid,))]
     for cid in case_ids:
         c.execute("DELETE FROM case_events WHERE case_id=?", (cid,))
-    for t in ("letters", "reminders", "feed", "cases"):
+    for t in ("letters", "reminders", "feed", "cases", "misreads"):
         c.execute(f"DELETE FROM {t} WHERE session_id=?", (sid,))
     c.execute("DELETE FROM sessions WHERE id=?", (sid,))
     if uid is not None and not keep_account:

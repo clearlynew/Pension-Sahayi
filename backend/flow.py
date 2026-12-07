@@ -18,7 +18,7 @@ import uuid
 from dataclasses import asdict
 from datetime import date, timedelta
 
-from . import db, edits, filing, letters, llm, mismatch, phrasebook, places, policy
+from . import db, edits, filing, letters, llm, mismatch, misreads, phrasebook, places, policy
 from . import textutil as tu
 
 # ------------------------------------------------------------------ constants
@@ -718,6 +718,14 @@ def smart_recover(S: Sess, heard: str) -> dict | None:
         S.recovering = False
 
 
+def _keep_misread(S: Sess, heard: str) -> None:
+    """Opt-in "help improve the app": keep a sentence the app gave up on, scrubbed (backend/misreads.py). Off unless turned on."""
+    if S.ctx.get("improve"):
+        cur = S.ctx.get("cur")
+        misreads.record(S.c, S.id, heard, S.ctx["stage"], cur, FIELDS[cur].kind if cur in FIELDS else None, S.lang,
+                        S.ctx.get("profile") or {}, {k: f.kind for k, f in FIELDS.items()})
+
+
 def _unclear(S: Sess, heard: str = "", extra: tuple | None = None, reason: str | None = None) -> dict:
     """Repeat what was heard + the standard apology; after two failures expose tap/text fallbacks."""
     if heard and reason is None:
@@ -725,6 +733,8 @@ def _unclear(S: Sess, heard: str = "", extra: tuple | None = None, reason: str |
         if v is not None:
             return v
     S.ctx["fails"] += 1
+    if heard and reason in (None, "", "language"):
+        _keep_misread(S, heard)
     lv = copy.deepcopy(S.ctx.get("last_view") or {"ui": {"kind": "none"}})
     ml = UNCLEAR_ML
     en = UNCLEAR_EN
@@ -1196,6 +1206,7 @@ def on_idle(S: Sess, inp: dict) -> dict:
         if v is not None:
             return v
         if len(text.split()) >= 3:                        # a whole sentence about something else: say what the app is for, don't ask to repeat it
+            _keep_misread(S, text)
             return finish(S, REDIRECT)
         return _unclear(S, text, reason="")
     if conf >= 0.75 and not res["unclear"]:
@@ -2926,5 +2937,5 @@ def snapshot(c, sid: str) -> dict:
         if f["letter_id"]:
             L = db.row(c, "SELECT id,body,body_en,status,flag_note FROM letters WHERE id=?", f["letter_id"])
             f["letter"] = L
-    return {"cases": cases, "reminders": rem, "attention": attention, "feed": feed, "family": S.family, "mode": S.mode, "day": S.off,
+    return {"cases": cases, "reminders": rem, "attention": attention, "feed": feed, "family": S.family, "mode": S.mode, "improve": bool(S.ctx.get("improve")), "day": S.off,
             "today": {"iso": S.today().isoformat(), "ml": tu.ml_date(S.today()), "en": tu.en_date(S.today())}}

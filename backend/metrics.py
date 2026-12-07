@@ -64,7 +64,8 @@ def snapshot(c=None) -> dict:
                          "accounts": q("SELECT COUNT(*) FROM users")[0][0],
                          "cases_by_status": {s: n for s, n in q("SELECT status, COUNT(*) FROM cases GROUP BY status")},
                          "letters_by_status": {s: n for s, n in q("SELECT status, COUNT(*) FROM letters GROUP BY status")},
-                         "reminders_waiting": q("SELECT COUNT(*) FROM reminders WHERE fired=0")[0][0]}
+                         "reminders_waiting": q("SELECT COUNT(*) FROM reminders WHERE fired=0")[0][0],
+                         "misread_sentences_kept": q("SELECT COUNT(*) FROM misreads")[0][0]}
     return out
 
 
@@ -91,5 +92,5 @@ def page(m: dict) -> str:
             f"<h2>Requests</h2><table>{rows(req)}</table>"
             f"<h2>Time per request (ms)</h2><div class=scroll><table><tr><th>route</th><th>requests</th><th>p50</th><th>p95</th><th>p99</th></tr>{routes}</table></div>"
             f"<h2>Understanding and voice</h2><table>{rows(m['events'])}</table>"
-            f"<h2>Stored</h2><table>{rows({'sessions': st.get('sessions', 0), 'accounts': st.get('accounts', 0), 'reminders waiting': st.get('reminders_waiting', 0)})}"
+            f"<h2>Stored</h2><table>{rows({'sessions': st.get('sessions', 0), 'accounts': st.get('accounts', 0), 'reminders waiting': st.get('reminders_waiting', 0), 'misread sentences kept (opt-in)': st.get('misread_sentences_kept', 0)})}"
             f"{rows({'cases: ' + k: v for k, v in st.get('cases_by_status', {}).items()})}{rows({'letters: ' + k: v for k, v in st.get('letters_by_status', {}).items()})}</table>")
