@@ -134,7 +134,7 @@ Everything above works offline except listening, which needs the internet in Chr
 |---|---|---|
 | Spoken replies | Offline **Piper** voices in `voices/`: Malayalam (female, male) and English (female, male) | `SARVAM_API_KEY`: Sarvam's natural Malayalam and English voice |
 | Listening | The browser's speech recognition (sends audio to Google; needs internet and microphone permission), or typing | `SARVAM_API_KEY`: Sarvam speech-to-text |
-| Understanding sentences | Keyword rules for the six situations in Malayalam, English and typed Malayalam (roughly 90% on a test set; when unsure it asks or shows the six cards, and every answer is confirmed as a chip) | An LLM (AWS Bedrock, Groq or Anthropic): long or unusual sentences, questions, references to earlier work |
+| Understanding sentences | Keyword rules for the six situations in Malayalam, English and typed Malayalam (88% on a frozen hold-out of 84 unseen sentences; when unsure it asks or shows the six cards, and every answer is confirmed as a chip) | An LLM (AWS Bedrock, Groq or Anthropic): long or unusual sentences, questions, references to earlier work |
 
 If a service fails or a key is missing, the terminal says so and the app falls back (Sarvam, then Piper, then the browser voice, then text). It never crashes.
 
@@ -193,11 +193,11 @@ python scripts/fetch_voices.py   # once: the voice tests use the offline voices
 pytest -q                        # 298 tests, no keys needed
 ```
 
-About 6,100 lines of Python in `backend/`, 1,500 lines of front end in `static/`, and 2,100 lines of tests. The tests drive whole journeys through the
+About 6,800 lines of Python in `backend/`, 2,050 lines of front end in `static/`, and 3,200 lines of tests (December 2026). The tests drive whole journeys through the
 real endpoints (every case type, both roles, both languages), plus voice fallbacks, security, and the matching rules. A GitHub Actions workflow
 runs them and builds the image on every push.
 
-`python -m tests.phrasing_report` runs about 500 ways people say things (changes, yes and no, the six situations) through the keyword rules, with no model, and lists every sentence they misread. When someone finds a new misread phrasing, add one line to `tests/phrasing_corpus.py`, fix the technique, and the test keeps it fixed.
+`python -m tests.phrasing_report` runs about 500 ways people say things (changes, yes and no, the six situations) through the keyword rules, with no model. It scores 100% because every sentence in it was added after the rules misread it, so it only protects against regressions: when someone finds a new misread phrasing, add one line to `tests/phrasing_corpus.py`, fix the technique, and the test keeps it fixed. The honest accuracy number comes from `python -m tests.test_holdout`, a frozen set of 84 sentences that were never used to tune the rules (88% when it was written: 85% on the six situations, 88% on yes, no and change, 100% on change requests). Do not tune the rules to those sentences; write a new set to measure again.
 
 `backend/` flow, letters, edits, mismatch, places, voice, speech, llm, auth, seed (demo people) · `static/` the app · `voices/` offline voices ·
 `tests/` · `Dockerfile`, `docker-compose.yml`

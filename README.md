@@ -2,8 +2,6 @@
 
 [![CI](https://github.com/clearlynew/pension-sahayi/actions/workflows/ci.yml/badge.svg)](https://github.com/clearlynew/pension-sahayi/actions/workflows/ci.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
-![Tests: 298](https://img.shields.io/badge/tests-298%20passing-2e7d32)
-![Coverage: 89%](https://img.shields.io/badge/coverage-89%25-2e7d32)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **A voice-first Malayalam assistant that helps elderly Kerala welfare pensioners fix a stopped pension: it finds out what went wrong,
@@ -51,7 +49,7 @@ flowchart LR
 Design decisions worth knowing:
 
 - **The language model never acts.** It only turns a sentence into a case type and details. A server-side state machine decides and performs every step, and anything that sends or changes data needs the person's confirmation. This keeps a model mistake from ever sending a letter.
-- **It works with no API keys and degrades gracefully.** Without a model it falls back to keyword rules (about 90% on a 500-phrase test set); without a speech service it uses offline Piper voices, then the browser's voice, then text. It never crashes because a service is missing.
+- **It works with no API keys and degrades gracefully.** Without a model it falls back to keyword rules (88% on a frozen hold-out of 84 sentences it had never seen, see `tests/holdout_corpus.py`; the language model covers the long tail); without a speech service it uses offline Piper voices, then the browser's voice, then text. It never crashes because a service is missing.
 - **Government rules live in data, not code.** Who handles each pension, appeal levels and time limits are in `backend/policy.json`, each rule with its source and date, so a changed order is a one-line edit.
 - **Letters are fixed templates** filled from confirmed details, so the wording sent to a government office is predictable and reviewable.
 - **Privacy by default.** No audio or transcripts are stored, Aadhaar is masked to four digits, phone numbers are stored as a keyed hash, and "Delete my data" erases the account.
@@ -62,9 +60,9 @@ Design decisions worth knowing:
 
 ## Quality
 
-- **298 tests, 89% line coverage, no keys or network needed for the app logic.** The tests drive whole user journeys through the real HTTP endpoints (every case type, both roles, both languages), plus voice fallbacks, security and the matching rules.
+- **Close to 300 tests, about 89% line coverage (CI fails below 85%), no keys or network needed for the app logic.** The tests drive whole user journeys through the real HTTP endpoints (every case type, both roles, both languages), plus voice fallbacks, security and the matching rules.
 - **Security is tested:** strict Content-Security-Policy, no HTML-injection path, owner checks on every session call, request-size and rate limits (`tests/test_security.py`).
-- **Language quality is measured:** `python -m tests.phrasing_report` runs about 500 real ways people phrase things through the rules and lists every misread.
+- **Language quality is measured, two ways.** `python -m tests.phrasing_report` runs about 500 phrasings through the rules; it scores 100% because every sentence in it was added after the rules once misread it, so it only guards against regressions. `python -m tests.test_holdout` runs a **frozen hold-out of 84 unseen sentences** (never used to tune the rules) and lists every miss: that is the honest number.
 
 ```bash
 pip install -r requirements-dev.txt
