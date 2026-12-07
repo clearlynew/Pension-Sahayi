@@ -3,7 +3,8 @@
 
     python scripts/misreads.py                 # newest first, as a table
     python scripts/misreads.py --csv > m.csv   # for a spreadsheet
-    # on the server:  docker compose exec pension-sahayi python scripts/misreads.py
+    # on the server (as the app user, so the database files stay its own):
+    #   docker compose exec -u app pension-sahayi python scripts/misreads.py
 
 Sentences are already scrubbed (digits, saved names and places, capitalised words), but read them before sharing: a Malayalam-script
 name the person never saved can remain. Never shows who said what. Entries older than 90 days are deleted when this runs.

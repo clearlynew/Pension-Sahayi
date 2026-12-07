@@ -173,6 +173,8 @@ ID shows up at once (it only answers from your own machine or network).
 - Web hardening is tested: strict Content-Security-Policy, no HTML injection path, no CORS, every session call checks its owner, request size and
   rate limits, no keys in the repo or the browser, dependencies pinned and scanned. Details are in `tests/test_security.py`.
 - The full privacy notice, in Malayalam and English, is in the app at **`/privacy`** (linked from the home screen and the consent step).
+- "Help improve the app" (Settings, off unless turned on) keeps only sentences the app could not understand, with numbers and the person's
+  saved names and places removed, for 90 days; turning it off or "Delete my data" erases them. Review them with `scripts/misreads.py`.
 - The metrics page (`/metrics`, JSON at `/api/metrics`) shows totals only: request counts and times, which path understood each sentence,
   which voice spoke, and how many cases and letters are stored. No names, numbers or sentences.
 
@@ -182,7 +184,7 @@ ID shows up at once (it only answers from your own machine or network).
 |---|---|
 | Any 6 digits sign in; anyone who knows a number can open it | Real one-time SMS codes through an SMS provider, limited tries |
 | Simulated K-SMART submission | Integration with the K-SMART portal, or a guided hand-off |
-| SQLite file, container as root | Managed Postgres, encrypted storage, non-root container, HTTPS at the edge |
+| SQLite file with a daily copy on the disk and a daily AWS snapshot of the whole disk (7 of each kept); the container runs as a normal user | Managed Postgres with point-in-time recovery, encrypted storage, HTTPS at the edge |
 | Offline Piper voices; browser speech recognition | Sarvam for speech in both directions (key kept on the server) |
 | Wikidata place list | The Local Self Government Department's official list |
 

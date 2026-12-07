@@ -1,6 +1,7 @@
 """Pension Sahayi - FastAPI app. Run:  uvicorn backend.main:app --reload"""
 from __future__ import annotations
 
+import asyncio
 import os
 import threading
 import time
@@ -38,7 +39,22 @@ async def lifespan(_app):
     except Exception as e:                        # a backup problem must never stop the app
         print(f"  Database  : backup skipped ({type(e).__name__})", flush=True)
     voice.warm(WARM_LINES)
+    task = asyncio.create_task(_daily_backups())
     yield
+    task.cancel()
+
+
+BACKUP_CHECK_S = 3600       # look once an hour; db.backup() makes one copy per date and keeps the newest 7
+
+
+async def _daily_backups():
+    """A backup every day the app is running, not only when it starts (the privacy notice promises daily copies kept 7 days)."""
+    while True:
+        await asyncio.sleep(BACKUP_CHECK_S)
+        try:
+            await asyncio.to_thread(db.backup)
+        except Exception as e:                    # never let a backup problem stop the app; try again next hour
+            print(f"  Database  : backup failed ({type(e).__name__})", flush=True)
 
 
 app = FastAPI(title="Pension Sahayi", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)   # no public API explorer
@@ -123,6 +139,8 @@ async def guard(request: Request, call_next):
         if path in ("/api/auth/demo", "/api/auth/verify", "/api/auth/request") and _too_many("s:" + who, RL_SIGNUP, 600):
             return JSONResponse({"error": "slow_down"}, status_code=429)
         if path in ("/api/turn", "/api/stt", "/api/fastforward", "/api/demo/reset") and _too_many("t:" + who, RL_TURN, 60):
+            return JSONResponse({"error": "slow_down"}, status_code=429)
+        if path == "/mock/ksmart/submit" and _too_many("k:" + who, RL_SIGNUP, 600):    # no sign-in needed and each call writes a number
             return JSONResponse({"error": "slow_down"}, status_code=429)
     elif path == "/api/places" and _too_many("p:" + _visitor(request), RL_TURN * 5 if RL_TURN else 0, 60):
         return JSONResponse({"error": "slow_down"}, status_code=429)

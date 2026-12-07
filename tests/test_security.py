@@ -40,6 +40,16 @@ def test_signup_and_conversation_rate_limits(monkeypatch):
     main._hits.clear()
 
 
+def test_the_mock_portal_is_rate_limited_too(monkeypatch):
+    monkeypatch.setattr(main, "RL_SIGNUP", 2)
+    main._hits.clear()
+    codes = [client.post("/mock/ksmart/submit", json={}).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]                                    # no sign-in, and each call takes a number: limited
+    assert client.post("/api/auth/demo", json={}).status_code == 200    # its own count: sign-ins are not used up by it
+    monkeypatch.setattr(main, "RL_SIGNUP", 0)
+    main._hits.clear()
+
+
 def test_deep_health_check_cannot_be_used_to_run_up_llm_bills(monkeypatch):
     from backend import llm
     calls = []
@@ -186,3 +196,24 @@ def test_page_and_scripts_are_revalidated_and_chrome_is_told_not_to_translate():
     assert r.status_code == 304
     html = client.get("/").text
     assert 'translate="no"' in html and 'name="google" content="notranslate"' in html      # Chrome must not auto-translate the Malayalam screens
+
+
+def test_backups_are_made_every_day_while_running_not_only_at_start(monkeypatch):
+    """The privacy notice promises daily copies kept 7 days: the app checks every hour, not only when it starts."""
+    import asyncio
+    from backend import db
+    calls = []
+    monkeypatch.setattr(main, "BACKUP_CHECK_S", 0.01)
+
+    def fake_backup():
+        calls.append(1)
+        if len(calls) == 2:
+            raise OSError("disk full")
+    monkeypatch.setattr(db, "backup", fake_backup)
+
+    async def run():
+        task = asyncio.create_task(main._daily_backups())
+        await asyncio.sleep(0.1)
+        task.cancel()
+    asyncio.run(run())
+    assert len(calls) >= 3                     # kept going after a failed backup
