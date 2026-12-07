@@ -2823,10 +2823,10 @@ def on_next_steps(S: Sess, inp: dict) -> dict:
                  "I will take you through filing a grievance on K-SMART Public Grievance Redressal (PGR), one step at a time. If a son or daughter files it, choose 'Applying for other Person'.")
         outro = ("പരാതി സമർപ്പിച്ചു, നന്നായി! കിട്ടിയ അക്നോളജ്മെന്റ് സൂക്ഷിക്കൂ. "
                  f"ഇതിന് പുറമെ മുഖ്യമന്ത്രിയുടെ പൊതുജന പരാതി പരിഹാര സംവിധാനത്തിലും പരാതി നൽകാം: ഏകദേശം {tu.ml_number(g['decided_within_days'])} ദിവസത്തിനകം തീരുമാനം ഉണ്ടാകും, "
-                 f"ഡോക്കറ്റ് നമ്പറും രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പറും ഉപയോഗിച്ച് നില അറിയാം, ഹെൽപ്പ്ലൈൻ {tu.spoken_ref(g['helpline'])}. തൃപ്തിയില്ലെങ്കിൽ പഴയ ഡോക്കറ്റ് ചൂണ്ടിക്കാട്ടി വീണ്ടും പരാതി നൽകാം.",
+                 f"ഡോക്കറ്റ് നമ്പറും രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പറും ഉപയോഗിച്ച് നില അറിയാം, ഹെൽപ്പ്ലൈൻ {tu.spoken_ref(g['helpline'])}. തൃപ്തിയില്ലെങ്കിൽ അതേ ഹെൽപ്പ്ലൈനിൽ വിളിച്ച് ഇനി എന്ത് ചെയ്യാമെന്ന് ചോദിക്കാം.",
                  "The grievance is filed, well done! Keep the acknowledgement you received. "
                  f"You can also use the Chief Minister's Public Grievance Redressal System: it decides in about {g['decided_within_days']} days, you can track it with the docket number and the registered mobile number, "
-                 f"and the helpline is {g['helpline']}. If you are not satisfied, file again quoting the earlier docket.")
+                 f"and the helpline is {g['helpline']}. If you are not satisfied, call the same helpline and ask what you can do next.")
         return start_guide(S, steps, intro, outro)
     if pick == "legal":
         la = policy.value("legal_aid")

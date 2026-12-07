@@ -40,6 +40,9 @@ def test_the_grievance_walks_through_the_ksmart_steps_one_at_a_time_then_gives_t
         c.say(None, action="answer", value="yes")
     en = c.view["reply"]["en"]
     assert c.stage == "idle" and "Chief Minister" in en and "1076" in en and "15 days" in en and "docket" in en
+    # re-filing "quoting the earlier docket" is not confirmed by an official source (policy.json check_note): only "ask on the helpline"
+    assert "quoting the earlier docket" not in en and "call the same helpline and ask what you can do next" in en
+    assert "പഴയ ഡോക്കറ്റ്" not in c.view["reply"]["ml"] and "ഹെൽപ്പ്ലൈനിൽ വിളിച്ച്" in c.view["reply"]["ml"]
 
 
 def test_a_step_that_cannot_be_done_ends_kindly_and_can_be_restarted_from_next_steps():
