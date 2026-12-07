@@ -8,7 +8,7 @@ const I = {
   splash: ["പെൻഷൻ പ്രശ്നങ്ങളിൽ ഞാൻ സഹായിക്കും. മലയാളത്തിൽ സംസാരിച്ചാൽ മതി.", "I help with pension problems. Just speak in Malayalam or English."],
   display: ["കാഴ്ച", "Display"], privacy_link: ["സ്വകാര്യതാ അറിയിപ്പ്", "Privacy notice"],
   consent_more: ["നിങ്ങളുടെ വിവരങ്ങൾ എങ്ങനെ ഉപയോഗിക്കുന്നു എന്ന് വായിക്കൂ", "Read how your details are used"],
-  demo_bar: ["ഡെമോ: ആളുകളും വിവരങ്ങളും സാങ്കൽപ്പികമാണ്, ഒന്നും ശരിക്കും അയയ്ക്കുന്നില്ല.", "Demo: made-up people, nothing is really sent."], dm_size: ["അക്ഷര വലുപ്പം", "Text size"], dm_theme: ["വെളിച്ചം / ഇരുട്ട്", "Light / dark"], dm_motion: ["ചലിക്കുന്ന ചിത്രങ്ങൾ", "Moving pictures"],
+  demo_bar: ["ഡെമോ · സാങ്കൽപ്പിക ആളുകൾ", "Demo · made-up people"], dm_size: ["അക്ഷര വലുപ്പം", "Text size"], dm_theme: ["വെളിച്ചം / ഇരുട്ട്", "Light / dark"], dm_motion: ["ചലിക്കുന്ന ചിത്രങ്ങൾ", "Moving pictures"],
   resume_splash: ["നമുക്ക് നിർത്തിയിടത്തുനിന്ന് തുടരാം.", "Let us continue where we stopped."],
   tap_to_speak: ["സംസാരിക്കാൻ തൊടൂ", "Tap to speak"], listening: ["കേൾക്കുന്നു… (നിർത്താൻ തൊടൂ)", "Listening… (tap to stop)"],
   speaking: ["പറയുന്നു… (നിർത്താൻ തൊടൂ)", "Speaking… (tap to stop)"], thinking: ["ആലോചിക്കുന്നു…", "Thinking…"],

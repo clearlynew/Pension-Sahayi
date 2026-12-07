@@ -51,3 +51,10 @@ def test_the_home_screen_is_short():
     assert 'id="splashNote"' not in HTML and "splash_note" not in JS
     assert re.search(r'splash: \["[^"]+", "I help with pension problems\.', JS)
     assert 'data-i="not_connected"' in HTML                         # the one small disclaimer stays
+
+
+def test_narrow_screens_do_not_squeeze_the_demo_bar_the_title_or_the_centre_column():
+    css = (STATIC / "style.css").read_text(encoding="utf8")
+    assert "#clockText{flex:1 1 11rem;min-width:0}" in css and ".clock-bar{flex-wrap:wrap" in css      # the button goes under the text, never over it
+    assert "text-overflow:clip" in css and "@media (max-width:340px){.t-title{font-size:clamp(12px,4.1vw,15px)}" in css
+    assert "@media (min-width:900px) and (max-width:1199px){" in css and ":root{--nav-w:224px;--side-w:280px}" in css
