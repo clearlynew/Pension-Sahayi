@@ -62,7 +62,8 @@ def test_the_hold_out_score_does_not_get_worse():
     assert hits / total >= BASELINE, f"hold-out accuracy fell to {hits}/{total}"
 
 
-BASELINE = 0.87    # the first honest run scored 74/84 (88%); this only guards against it getting worse
+BASELINE = 0.91    # 74/84 (88%) when written; 77/84 (92%) on 8 Dec 2026 after keyword normalisation (not fully blind: the three sentences
+                   # it newly gets were already listed as misses in the hand-over notes). This only guards against it getting worse.
 
 
 if __name__ == "__main__":

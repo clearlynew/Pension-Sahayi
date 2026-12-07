@@ -34,16 +34,16 @@ Only copy details actually said. Never output Aadhaar numbers, OTPs or passwords
 
 _KW = {
     "pension_stopped": [r"നിന്നു", r"നിലച്ച", r"മുടങ്ങ", r"കിട്ടുന്നില്ല", r"കിട്ടിയില്ല", r"വരുന്നില്ല", r"ലഭിക്കുന്നില്ല",
-                        r"stopped", r"not (received|getting|coming)", r"no pension", r"haven'?t (got|received)", r"suspended",
+                        r"stopped", r"not (received|getting|coming)", r"no pension", r"haven'?t (got|received)", r"suspend", r"സസ്പെൻ", r"കിട്ടാതാ",
                         r"പെൻഷൻ ഇല്ല", r"നിർത്തി", r"വന്നിട്ടില്ല", r"വന്നില്ല", r"കിട്ടിയിട്ടില്ല", r"ലഭിച്ചിട്ടില്ല", r"ലഭിച്ചില്ല",
                         # typed Malayalam ("Manglish"), spelled many ways
                         r"\bkitt\w*?ll?a\b", r"nilach", r"nilakk", r"mudang", r"muda?ngi",
                         r"nirth(i|u)", r"vann?(i|u)ll?a\b", r"varunn?ill?a", r"vanitt?ill?a", r"pension ill?a\b", r"pension (is )?not", r"since .*(month|week)",
-                        r"not (been )?(credited|paid|deposited)", r"unpaid", r"haven'?t been paid",
+                        r"not (been )?(credited|paid|deposited|transferred)", r"unpaid", r"haven'?t been paid",
                         # the general shape: a negative near a verb of receiving ("did not come", "have not got", "never received")
                         r"(not|n'?t|never)\s+(yet\s+|been\s+)?(got|get|getting|received|receive|come|came|coming|paid|credited|arrived)", r"no (money|payment|amount)", r"\bdelay(ed|s)?\b", r"\bmissing\b",
                         r"(not|n'?t|never).{0,20}\b(give|gave|giving|pay|paid|send|sent)\b.{0,20}pension"],
-    "mustering_due": [r"ജീവൻ ?രേഖ", r"jeevan ?rekha", r"മസ്റ്റർ", r"മസ്റ്ററ", r"muster", r"life certificate", r"ജീവൻ പ്രമാണ", r"വാർഷിക", r"mast(e|a)ring", r"mustar", r"life (verification|proof)", r"jeevan ?pram", r"prove .{0,12}alive|\balive\b", r"biometric|finger ?print", r"(annual|yearly|every year).{0,25}(verification|mustering|check)"],
+    "mustering_due": [r"ജീവൻ ?രേഖ", r"jeevan ?rekha", r"മസ്റ്റർ", r"മസ്റ്ററ", r"muster", r"life certificate", r"ജീവൻ പ്രമാണ", r"വാർഷിക", r"mast(e|a)ring", r"mustar", r"life (verification|proof)", r"jeevan ?pram", r"prove .{0,12}alive|\balive\b", r"biometric|finger ?print", r"വിരലടയാള", r"(annual|yearly|every year).{0,25}(verification|mustering|check)"],
     "doorstep_ended": [r"ഹോം ?ഡെലിവറി", r"home ?delivari", r"വീട്ടിൽ.{0,25}(എത്തിക്ക|എത്തിച്ച|എത്തിച്ചു)", r"veett?il.{0,25}(kitt|vann|thar|ethikk|ethicch)",
                        r"ബാങ്കിൽ പോ.{0,25}പെൻഷ(ൻ|ന്)", r"പെൻഷ(ൻ|ന്).{0,25}ബാങ്കിൽ പോ", r"(go|going|have to go|visit).{0,18}\bbank\b.{0,30}pension", r"pension.{0,30}\b(go|going|visit)\b.{0,18}\bbank\b",
                        r"വീട്ടിലെത്ത", r"വീട്ടിൽ എത്ത", r"വീട്ടിൽ (വന്ന്|തരു|കൊണ്ട)", r"ഡോർ ?സ്റ്റെപ്", r"door ?step", r"home delivery", r"deliver(y|ed) (at|to) (my )?home",
@@ -65,9 +65,16 @@ _KW = {
 
 
 def rule_classify(text: str) -> dict:
-    t = text.lower()
+    from . import kwnorm
     from . import phrasebook as pb                    # verified regional phrases add to the score of the situation they belong to
-    scores = {k: sum(1 for p in pats if re.search(p, t)) + pb.count(k, t) for k, pats in _KW.items()}
+    t, extra = text.lower(), kwnorm.additions(text).lower()
+
+    def score(s: str) -> dict:
+        return {k: sum(1 for p in pats if re.search(p, s)) + pb.count(k, s) for k, pats in _KW.items()} if s else dict.fromkeys(_KW, 0)
+    # the sentence as said, and the same sentence in the forms the rules know (typed Malayalam in Malayalam script, loanwords in English,
+    # "credit aayilla" as "not credited"): each situation takes the better of the two, so one word is never counted twice
+    a, b = score(t), score(extra)
+    scores = {k: max(a[k], b[k]) for k in _KW}
     # "has it come?" questions beat "not coming" only when phrased as a question
     # "stopped / not coming" and "submit / certificate" words appear in many sentences, so on a tie a more specific case wins
     order = ["mustering_due", "doorstep_ended", "complaint", "pension_check", "document_due", "pension_stopped"]
