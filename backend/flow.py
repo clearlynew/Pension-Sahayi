@@ -18,7 +18,7 @@ import uuid
 from dataclasses import asdict
 from datetime import date, timedelta
 
-from . import db, edits, letters, llm, mismatch, phrasebook, places, policy
+from . import db, edits, filing, letters, llm, mismatch, phrasebook, places, policy
 from . import textutil as tu
 
 # ------------------------------------------------------------------ constants
@@ -1777,9 +1777,36 @@ def approve_letter(S: Sess) -> dict:
         return _v(S, "ശരി. ഈ കത്ത് K-SMART പോർട്ടലിൽ നിങ്ങൾ സമർപ്പിക്കൂ. അവിടെ നിന്ന് കിട്ടിയ റഫറൻസ് നമ്പർ പറയൂ.",
                   "Okay. Please submit this letter on the K-SMART portal yourself, then tell me the reference number you get.",
                   "ask", {"kind": "ask", "field": "reference", "input": "text", "optional": False,
-                          "buttons": [{"value": "later", "ml": "പിന്നീട് പറയാം", "en": "I'll tell you later"}]})
+                          "buttons": [{"value": "later", "ml": "പിന്നീട് പറയാം", "en": "I'll tell you later"}],
+                          "filing": db.row(S.c, "SELECT case_id FROM letters WHERE id=?", lid)["case_id"]})
     ref = db.next_reference(S.c)        # the app's own case ID: this simulated send produces no government reference
     return finalize(S, ref)
+
+
+def record_reference(S: Sess, case_id: int, text: str) -> dict:
+    """The reference number the portal gave, typed into the filing pack. A letter waiting to be filed (guided mode) is marked sent with it;
+    a letter the app already sent (simulated) keeps its history and gets the real number added. Kept exactly as the portal gave it."""
+    c = db.row(S.c, "SELECT * FROM cases WHERE id=? AND session_id=?", case_id, S.id)
+    lv = copy.deepcopy(S.ctx.get("last_view") or {"ui": {"kind": "none"}})
+    keep = lambda ml, en: _v(S, ml, en, None, lv.get("ui"))                 # answer without leaving the current question
+    val = parse_field(S, FIELDS["reference"], text) if c else None
+    if not val or "error" in val:
+        return keep("ഇത് ഒരു റഫറൻസ് നമ്പർ പോലെ തോന്നുന്നില്ല. പോർട്ടലിൽ കാണുന്നതുപോലെ തന്നെ ടൈപ്പ് ചെയ്യൂ.",
+                    "That does not look like a reference number. Type it exactly as the portal shows it.")
+    ref = val["v"]
+    pending = db.row(S.c, "SELECT * FROM letters WHERE case_id=? AND status='approved' ORDER BY id DESC LIMIT 1", case_id)
+    if pending:
+        if S.ctx["stage"] not in ("idle", "cards") and not (S.ctx["stage"] == "ask" and S.ctx.get("cur") == "reference"):
+            return keep("ആദ്യം ഇപ്പോഴത്തെ ചോദ്യം പൂർത്തിയാക്കൂ; പിന്നെ റഫറൻസ് നമ്പർ ചേർക്കാം.", "Finish the current question first, then add the reference number.")
+        S.ctx["letter_id"] = pending["id"]
+        return finalize(S, ref)
+    sent = db.row(S.c, "SELECT * FROM letters WHERE case_id=? AND status='sent' ORDER BY id DESC LIMIT 1", case_id)
+    if not sent:
+        return keep("ഈ ആവശ്യത്തിന് അയയ്ക്കാനുള്ള കത്ത് ഇതുവരെ ഇല്ല.", "There is no letter to file for this case yet.")
+    db.update(S.c, "letters", sent["id"], reference=ref)
+    db.update(S.c, "cases", case_id, reference=ref)
+    _event(S, case_id, c["status"], f"ഔദ്യോഗിക റഫറൻസ് നമ്പർ ചേർത്തു: {ref}", f"Official reference number added: {ref}")
+    return keep(f"റഫറൻസ് നമ്പർ സൂക്ഷിച്ചു: {ref}.", f"Reference number saved: {ref}.")   # shown exactly as the portal gave it, to compare
 
 
 def finalize(S: Sess, ref: str) -> dict:
@@ -2454,6 +2481,10 @@ def turn(c, sid: str, inp: dict) -> dict:
         ctx["last_view"] = lv
         S.save()
         return decorate(S, lv)
+    elif action == "set_reference" and inp.get("case_id") is not None:
+        v = record_reference(S, int(inp["case_id"]), str(inp.get("value") or ""))
+        S.save()
+        return decorate(S, v)
     elif action == "enable_family":
         if S.ctx["stage"] != "idle":                  # not in the middle of a question or a letter
             lv = copy.deepcopy(S.ctx["last_view"])
@@ -2869,7 +2900,7 @@ def snapshot(c, sid: str) -> dict:
     cases = db.rows(c, "SELECT * FROM cases WHERE session_id=? ORDER BY id DESC", sid)
     for cs in cases:
         cs["slots"] = json.loads(cs["slots"] or "{}")
-        cs["slots"].pop("_flags", None)
+        cs["flags"] = cs["slots"].pop("_flags", None) or []
         cs["status_ml"] = STATUS_ML[cs["status"]]
         cs["events"] = db.rows(c, "SELECT * FROM case_events WHERE case_id=? ORDER BY id", cs["id"])
         for e in cs["events"]:
@@ -2885,6 +2916,7 @@ def snapshot(c, sid: str) -> dict:
     for cs in cases:
         cs["next"] = next_step(S, cs, rem)
         cs["actions"] = case_actions(S, cs)
+        cs["filing"] = filing.pack(cs, S.ctx["profile"], S.prof("role"))     # how to file it yourself: portal, details to copy, documents
         cs["level"] = cs.get("level") or 0
         if cs["next"]["needs_you"]:
             attention.append({"case_id": cs["id"], "ml": cs["next"]["ml"], "en": cs["next"]["en"]})

@@ -107,6 +107,14 @@ const I = {
   who_help: ["മറ്റൊരാളെ സഹായിക്കുന്നു", "I am helping someone"], who_help_d: ["അമ്മ, അച്ഛൻ, ബന്ധു അല്ലെങ്കിൽ അയൽക്കാർ", "A parent, relative or neighbour"],
   who_note: ["ഇത് പിന്നീട് മാറ്റാം.", "You can change this later."],
   tour_next: ["അടുത്തത്", "Next"], tour_done: ["തുടങ്ങാം", "Got it"], tour_skip: ["ഒഴിവാക്കൂ", "Skip"], tour_again: ["എങ്ങനെ ഉപയോഗിക്കാം: വീണ്ടും കാണിക്കൂ", "Show me around again"],
+  filing_btn: ["സ്വയം ഫയൽ ചെയ്യാൻ", "File it yourself"], filing_h: ["സ്വയം ഫയൽ ചെയ്യാൻ", "File it yourself"],
+  where_h: ["എവിടെ നൽകണം", "Where to file"], fields_h: ["ഈ ക്രമത്തിൽ പകർത്തൂ", "Copy these, in this order"],
+  docs_h: ["കയ്യിൽ കരുതേണ്ടവ", "Keep these ready"], docs_note: ["ഓഫീസ് മറ്റു രേഖകളും ചോദിച്ചേക്കാം.", "The office may ask for others too."],
+  ref_h: ["റഫറൻസ് നമ്പർ", "Reference number"], ref_ask: ["ഫയൽ ചെയ്തപ്പോൾ കിട്ടിയ നമ്പർ ഇവിടെ ചേർക്കൂ. ഞാൻ അതുവെച്ച് പിന്തുടരും.", "Add the number you got when you filed it. I will follow up with it."],
+  ref_save: ["സൂക്ഷിക്കൂ", "Save"], ref_saved: ["സൂക്ഷിച്ച നമ്പർ", "Saved number"],
+  ref_first: ["ആദ്യം കത്ത് ശരിയാണെന്ന് ഉറപ്പിക്കൂ; പിന്നെ ഫയൽ ചെയ്ത് നമ്പർ ഇവിടെ ചേർക്കാം.", "First approve the letter; then file it and add the number here."],
+  sim_sent: ["ഈ ആപ്പ് ഇത് 'അയച്ചത്' ഒരു സിമുലേഷൻ മാത്രമാണ്. ശരിക്കും നൽകാൻ മുകളിലെ വഴി ഉപയോഗിക്കൂ, എന്നിട്ട് നമ്പർ ചേർക്കൂ.", "The app only 'sent' this as a simulation. To really file it, use the steps above, then add the number."],
+  files_nothing: ["പെൻഷൻ സഹായി സർക്കാരിൽ ഒന്നും ഫയൽ ചെയ്യുന്നില്ല. നിങ്ങളോ സഹായിക്കുന്ന ആളോ ആണ് ഫയൽ ചെയ്യുന്നത്.", "Pension Sahayi files nothing with the government. You, or the person helping you, file it."],
   call_btn: ["1076 വിളിക്കൂ", "Call 1076"], not_linked: ["പെൻഷൻ സഹായി ഒരു മാതൃകയാണ്; ഈ ഓഫീസുകളുമായി ബന്ധിപ്പിച്ചിട്ടില്ല.", "Pension Sahayi is a prototype and is not connected to these offices."],
 };
 const STATUS = { Drafted: ["ഡ്രാഫ്റ്റ്", "Drafted"], Submitted: ["സമർപ്പിച്ചു", "Submitted"], Waiting: ["കാത്തിരിക്കുന്നു", "Waiting"],
@@ -574,6 +582,7 @@ function renderUI() {
   if (view.stage === "idle" && u.kind === "idle" && !u.checklist) box.append(situationCards());
   if (u.kind === "yesno") box.append(yn(u.yes ? L(u.yes) : t("yes"), u.no ? L(u.no) : t("no")));
   if (view.stage === "consent") box.append(el("a", { class: "privacy-link", href: "/privacy" + (lang === "en" ? "#en" : "") }, ic("link", 20), t("consent_more")));
+  if (u.filing) box.append(el("button", { class: "btn", onclick: () => openFiling(u.filing) }, ic("send", 22), t("filing_btn")));
   if (u.link) box.append(el("a", { class: "btn", href: u.link, target: "_blank", rel: "noopener" }, ic("link", 20), "welfarepension.lsgkerala.gov.in"));
   if (u.kind === "confirm") {
     const c = u.chip;
@@ -705,9 +714,9 @@ function renderCases() {
         el("span", { class: "status st-" + c.status }, ic(ICON[c.status], 18), STATUS[c.status][lang === "ml" ? 0 : 1])),
       progress(c),
       c.next ? el("div", { class: "next" + (c.next.needs_you ? " needs" : "") }, ic(c.next.needs_you ? "bell" : "arrow", 20), el("span", {}, lang === "ml" ? c.next.ml : c.next.en)) : "",
-      c.reference ? el("div", { class: "refline" }, el("span", { class: "tag" }, t("sim")), refLabel(c.reference) + ": " + c.reference) : "",
+      c.reference ? el("div", { class: "refline" }, isInternalRef(c.reference) ? el("span", { class: "tag" }, t("sim")) : "", refLabel(c.reference) + ": " + c.reference) : "",   // a real portal number is not "simulated"
       el("ul", { class: "timeline" }, c.events.map(e => el("li", {}, `${shortDate(e.date)}: ${lang === "ml" ? e.note_ml : e.note_en}`))),
-      el("div", { class: "case-acts" }, acts),
+      el("div", { class: "case-acts" }, acts, c.filing ? el("button", { class: "btn", onclick: () => openFiling(c.id) }, ic("send", 22), t("filing_btn")) : ""),
       (c.letters || []).length ? el("details", { class: "case-letters" }, el("summary", {}, ic("mail", 20), `${t("letters_h")} (${c.letters.length})`),
         ...c.letters.slice().reverse().map(l => letterRow(l))) : "",
       (c.actions || []).some(a => a.key === "appeal") ? el("div", { class: "note" }, t("appeal_hint")) : ""));
@@ -1071,7 +1080,7 @@ function renderNeedHelp() {
     el("div", { class: "row wrap" }, chip, el("button", { class: "chipbtn", type: "button", onclick: openPerson }, ic("phone", 20), t("person_h"))));
   $("#ui").append(card);
 }
-const anySheetOpen = () => ["#helpSheet", "#personSheet", "#settings", "#letterSheet", "#dialog", "#login", "#splash", "#demoSheet", "#whoSheet", "#tour"].some(s => !$(s).hidden);
+const anySheetOpen = () => ["#helpSheet", "#personSheet", "#filingSheet", "#settings", "#letterSheet", "#dialog", "#login", "#splash", "#demoSheet", "#whoSheet", "#tour"].some(s => !$(s).hidden);
 function armIdle() {
   clearTimeout(idleT);
   idleT = setTimeout(() => {
@@ -1134,6 +1143,50 @@ function openPerson() {
   narrate({ short: both("person_h"), ml: "ഇവിടെ നിങ്ങളുടെ പഞ്ചായത്ത് ഓഫീസ്, അക്ഷയ കേന്ദ്രം, 1076 ഹെൽപ്പ്‌ലൈൻ എന്നിവയുണ്ട്. നിങ്ങളുടെ ആവശ്യത്തിന്റെ ചുരുക്കവും ഉണ്ട്; അത് വായിച്ചു കേൾപ്പിക്കാം, അല്ലെങ്കിൽ കാണിക്കാം.",
     en: "Here are your panchayat office, an Akshaya centre and the 1076 helpline, with a short summary of your case to read out or show." });
 }
+/* File it yourself: where, the portal buttons, the details in the order the K-SMART form asks for them (each with Copy), the documents
+   (ticks kept on this phone only) and the reference number the portal gives back. Built by the server (backend/filing.py). */
+function openFiling(cid) {
+  const c = (snap.cases || []).find(x => x.id === cid), p = c && c.filing;
+  if (!p) return;
+  closeHelp(); closeDisplay();
+  const copy = (text) => el("button", { class: "chipbtn", type: "button", onclick: () => navigator.clipboard.writeText(text).then(() => toast(t("copied")), () => toast(t("copy_fail"))) }, ic("copy", 18), t("copy_btn"));
+  const sec = (title, ...kids) => el("section", { class: "card filing-sec" }, el("h3", {}, title), ...kids);
+  const dkey = "docs:" + sid + ":" + cid;
+  let ticked = []; try { ticked = JSON.parse(store.get(dkey) || "[]"); } catch {}
+  const docs = p.documents.map(d => {
+    const box = el("input", { type: "checkbox", onchange: () => { ticked = box.checked ? [...new Set([...ticked, d.key])] : ticked.filter(k => k !== d.key); store.set(dkey, JSON.stringify(ticked)); } });
+    box.checked = ticked.includes(d.key);
+    return el("li", {}, el("label", { class: "doc-row" }, box, el("span", {}, L(d))));
+  });
+  const refBox = el("input", { type: "text", class: "ref-input", autocomplete: "off", spellcheck: "false", "aria-label": t("ref_h") });
+  const saveRef = async () => {
+    const v = refBox.value.trim(); if (!v) return refBox.focus();
+    await turn({ action: "set_reference", case_id: cid, value: v }, { label: t("ref_h") + ": " + v, speakReply: false });
+    toast(L(view.reply)); openFiling(cid);
+  };
+  refBox.addEventListener("keydown", e => { if (e.key === "Enter") saveRef(); });
+  $("#filingBody").replaceChildren(
+    el("p", { class: "note" }, lang === "ml" ? c.title_ml : c.title_en),
+    sec(t("where_h"), el("p", {}, L(p.where)), p.portals.length ? el("div", { class: "row wrap" },
+      p.portals.map(x => el("a", { class: "btn", href: x.url, target: "_blank", rel: "noopener" }, ic("link", 20), L(x)))) : ""),
+    p.fields.length ? sec(t("fields_h"), el("ol", { class: "f-list" }, p.fields.map(f => {
+      const v = L(f.value);
+      return el("li", { class: "f-row" }, el("div", { class: "f-main" }, el("b", {}, L(f.label)),
+        v ? el("div", { class: "f-val" + (f.key === "description" ? " long" : "") }, v) : el("div", { class: "note" }, f.hint ? L(f.hint) : "")), v ? copy(v) : "");
+    }))) : "",
+    sec(t("docs_h"), el("ul", { class: "doc-list" }, docs), el("p", { class: "note" }, t("docs_note"))),
+    sec(t("ref_h"),
+      p.reference ? el("p", {}, el("b", {}, t("ref_saved") + ": "), p.reference) : "",
+      p.letter_status === "sent" && !p.reference ? el("p", { class: "note" }, t("sim_sent")) : "",
+      p.can_record ? [el("p", {}, t("ref_ask")), el("div", { class: "ref-row" }, refBox, el("button", { class: "btn primary", type: "button", onclick: saveRef }, t("ref_save")))]
+        : el("p", { class: "note" }, t("ref_first"))),
+    el("p", { class: "note" }, t("files_nothing")));
+  $("#filingSheet").hidden = false;
+}
+const closeFiling = () => { $("#filingSheet").hidden = true; };
+$("#filingClose").onclick = closeFiling;
+$("#filingSheet").addEventListener("click", e => { if (e.target === $("#filingSheet")) closeFiling(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("#filingSheet").hidden) closeFiling(); });
 function closePerson() { $("#personSheet").hidden = true; stopPlayback(); }
 $("#personClose").onclick = closePerson;
 $("#personSheet").addEventListener("click", e => { if (e.target === $("#personSheet")) closePerson(); });

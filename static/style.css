@@ -603,3 +603,19 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 #tourAgain{margin-top:1rem}
 #ui{grid-template-columns:minmax(0,1fr)}             /* a long option never makes the answer area wider than the screen */
 @media (max-width:400px){.opts{grid-template-columns:minmax(0,1fr)}.opt{min-width:0;overflow-wrap:anywhere}}
+/* file it yourself */
+.filing-body{display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+.filing-sec h3{margin:0 0 .5rem;font-size:1rem}
+.filing-sec p{margin:.2rem 0 .6rem}
+.f-list{list-style:decimal;margin:0;padding-left:min(1.4rem,8vw);display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem}
+.f-row{padding-left:.2rem}
+.f-row>.f-main{min-width:0}
+.f-row>.chipbtn{margin-top:.35rem}
+.f-val{margin-top:.15rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.f-val.long{max-height:9rem;overflow-y:auto;padding:.5rem .7rem;border-radius:12px;background:var(--surf);font-size:.9rem}
+.doc-list{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}
+.doc-row{display:flex;align-items:flex-start;gap:.6rem;min-height:44px;cursor:pointer}
+.doc-row input{width:1.4rem;height:1.4rem;flex:none;margin-top:.1rem;accent-color:var(--acc)}
+.ref-row{display:flex;flex-wrap:wrap;gap:.5rem}
+.ref-input{flex:1 1 10rem;min-width:0;min-height:48px;padding:0 .8rem;border-radius:14px;border:1.5px solid var(--line);background:var(--surf2);color:var(--ink);font:inherit;text-transform:uppercase}
+@media (max-width:400px){.filing-sec{padding-inline:12px}.f-row>.chipbtn{max-width:100%}}
