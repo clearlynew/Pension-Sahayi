@@ -5,9 +5,8 @@ const I = {
   tab_family: ["കുടുംബം", "Family"], replay: ["വീണ്ടും കേൾക്കാം", "Replay"], type: ["ടൈപ്പ് ചെയ്യാം", "Type instead"],
   send: ["അയയ്ക്കൂ", "Send"], placeholder: ["ഇവിടെ എഴുതാം...", "Type a message..."], yes: ["ശരി", "Yes"], no: ["അല്ല", "No"], send_yes: ["ശരി, അയയ്ക്കൂ", "Yes, send it"],
   change: ["മാറ്റണം", "Change it"], cancel: ["വേണ്ട", "No, don't send"], start: ["തുടങ്ങാം", "Start"],
-  splash: ["മൈക്കിൽ തൊട്ട് മലയാളത്തിൽ സംസാരിച്ചാൽ മതി. ഇംഗ്ലീഷ് കലർത്തിയാലും കുഴപ്പമില്ല.",
-           "Tap the microphone and speak in Malayalam. Mixing in English is fine."],
-  splash_note: ["ബ്രൗസർ ശബ്ദം അനുവദിക്കാൻ സ്ക്രീനിൽ എവിടെയെങ്കിലും ഒരു തവണ തൊടൂ; ഞാൻ ഈ പേജ് വായിച്ചു കേൾപ്പിക്കും. മൈക്ക് ചോദിക്കുമ്പോൾ 'അനുവദിക്കുക' തൊടൂ.", "Tap anywhere once and I will read this page aloud (browsers block sound until you tap). Allow the microphone when asked."],
+  splash: ["പെൻഷൻ പ്രശ്നങ്ങളിൽ ഞാൻ സഹായിക്കും. മലയാളത്തിൽ സംസാരിച്ചാൽ മതി.", "I help with pension problems. Just speak in Malayalam or English."],
+  display: ["കാഴ്ച", "Display"], dm_size: ["അക്ഷര വലുപ്പം", "Text size"], dm_theme: ["വെളിച്ചം / ഇരുട്ട്", "Light / dark"], dm_motion: ["ചലിക്കുന്ന ചിത്രങ്ങൾ", "Moving pictures"],
   resume_splash: ["നമുക്ക് നിർത്തിയിടത്തുനിന്ന് തുടരാം.", "Let us continue where we stopped."],
   tap_to_speak: ["സംസാരിക്കാൻ തൊടൂ", "Tap to speak"], listening: ["കേൾക്കുന്നു… (നിർത്താൻ തൊടൂ)", "Listening… (tap to stop)"],
   speaking: ["പറയുന്നു… (നിർത്താൻ തൊടൂ)", "Speaking… (tap to stop)"], thinking: ["ആലോചിക്കുന്നു…", "Thinking…"],
@@ -261,7 +260,9 @@ function applyStatic() {
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === voiceGender));
   applyMotion();
   $("#splashText").textContent = view?.resumed ? t("resume_splash") : t("splash");
-  $("#startLbl").textContent = t("start"); $("#splashNote").textContent = t("splash_note");
+  $("#startLbl").textContent = t("start");
+  document.querySelectorAll(".js-display").forEach(b => { b.setAttribute("aria-label", t("display")); b.title = t("display"); });
+  $("#displayMenu").setAttribute("aria-label", t("display"));
   $("#voiceBtn").replaceChildren(ic(narrationOn ? "speaker" : "mute", 22), narrationOn ? t("voice_on") : t("voice_off")); $("#voiceBtn").setAttribute("aria-pressed", narrationOn);
   document.querySelectorAll(".js-voice").forEach(b => {      // the speaker button in the top bars: one tap silences the voice, another brings it back
     b.replaceChildren(ic(narrationOn ? "speaker" : "mute", 24)); b.setAttribute("aria-pressed", String(!narrationOn));
@@ -323,20 +324,30 @@ function applyMotion() {
 }
 document.querySelectorAll(".js-motion").forEach(b => b.onclick = () => { motionChoice = motionChoice === "on" ? "off" : "on"; store.set("motion", motionChoice); applyMotion(); });
 applyMotion();
+/* the "Aa" button in either top bar opens a small Display menu (text size, light/dark, moving pictures) under it; a tap outside or Escape closes it */
+function closeDisplay() { $("#displayMenu").hidden = true; document.querySelectorAll(".js-display").forEach(b => b.setAttribute("aria-expanded", "false")); }
+document.querySelectorAll(".js-display").forEach(b => b.onclick = (e) => {
+  e.stopPropagation();
+  const m = $("#displayMenu"), open = m.hidden;
+  closeDisplay();
+  if (!open) return;
+  const r = b.getBoundingClientRect();
+  m.style.top = Math.round(r.bottom + 8) + "px";
+  m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + "px";
+  m.hidden = false; b.setAttribute("aria-expanded", "true");
+  const left = m.getBoundingClientRect().left;
+  if (left < 8) m.style.right = Math.max(8, parseInt(m.style.right) - (8 - left)) + "px";      // never past the left edge of a narrow phone
+});
+document.addEventListener("click", e => { if (!$("#displayMenu").hidden && !e.target.closest("#displayMenu")) closeDisplay(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("#displayMenu").hidden) closeDisplay(); });
+addEventListener("resize", closeDisplay);
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   showTab(b.dataset.tab);
   narrate(b.dataset.tab === "cases" ? casesNarr() : b.dataset.tab === "family" ? (snap.family ? N.family : N.familyOff) : N.talk);
 });
 const casesNarr = () => N.cases((snap.cases || []).filter(c => c.status !== "Resolved").length);
 $("#casesListen").onclick = () => speak(spoken(casesNarr()), { force: true });
-/* "Listen" always reads the screen you are on: the last thing said in the chat (or the letter), the cases summary, or the family page. */
-function listenHere() {
-  const tab = document.body.dataset.tab || "talk";
-  if (tab === "cases") return speak(spoken(casesNarr()), { force: true });
-  if (tab === "family") return speak(spoken(snap.family ? N.family : N.familyOff), { force: true });
-  $("#replayBtn").onclick();
-}
-["#listenBtn", "#talkListen", "#familyListen"].forEach(id => { const b = $(id); if (b) b.onclick = listenHere; });
+$("#familyListen").onclick = () => speak(spoken(snap.family ? N.family : N.familyOff), { force: true });
 /* The bar with the microphone floats over the bottom of the page; keep the end of the page (the end of a letter!) clear of it. */
 try { const mb = $("#micBar"); new ResizeObserver(() => document.documentElement.style.setProperty("--mic-h", (mb.offsetHeight + 24) + "px")).observe(mb); } catch {}
 function showTab(name) {
@@ -378,9 +389,14 @@ function addApp(v) {
 function recentForServer() { return chatLog.slice(-6).map(m => ({ role: m.role === "user" ? "user" : "assistant", text: m.role === "user" ? m.text : m.ml })); }
 function renderChat() {
   const box = $("#chat"); box.replaceChildren();
-  chatLog.forEach((m, i) => box.append(el("div", { class: "bubble " + (m.role === "user" ? "user" : "app") + (i === chatLog.length - 1 && m.role !== "user" ? " latest" : "") },
-    m.role === "user" ? m.text : (lang === "ml" ? m.ml : m.en))));
-  $("#replayBtn").hidden = !chatLog.length;
+  const lastApp = chatLog.map(m => m.role).lastIndexOf("app");
+  chatLog.forEach((m, i) => {
+    if (m.role === "user") return box.append(el("div", { class: "bubble user" }, m.text));
+    // every reply has its own Listen chip; the latest one reads the letter (or the reply with its options), as the old Replay button did
+    const say = el("button", { class: "say-chip", type: "button", onclick: () => i === lastApp ? replayLatest() : speak(spoken(m), { force: true }) },
+      ic("play", 18), el("span", {}, t("listen")));
+    box.append(el("div", { class: "bubble app" + (i === lastApp && i === chatLog.length - 1 ? " latest" : "") }, el("span", {}, lang === "ml" ? m.ml : m.en), say));
+  });
   $("#audioNote").textContent = lang === "en" ? "🔊 Spoken in Malayalam" : "";
   requestAnimationFrame(() => $("#ui").scrollIntoView({ block: "nearest", behavior: "smooth" }));
 }
@@ -588,7 +604,7 @@ function openEdit(c, onsave) {
 }
 function openType() { $("#typeInput").focus({ preventScroll: true }); }
 $("#typeForm").onsubmit = (e) => { e.preventDefault(); const v = $("#typeInput").value.trim(); if (!v) return; $("#typeInput").value = ""; $("#heard").textContent = ""; turn({ text: v }); };
-$("#replayBtn").onclick = () => { const last = [...chatLog].reverse().find(m => m.role !== "user"); if (view?.ui?.kind === "letter") readLetter(view, { force: true }); else if (last) speak(withOptions(spoken(last), view), { force: true }); };
+function replayLatest() { const last = [...chatLog].reverse().find(m => m.role !== "user"); if (view?.ui?.kind === "letter") readLetter(view, { force: true }); else if (last) speak(withOptions(spoken(last), view), { force: true }); }
 
 /* ------------------------------------------------------------ cases / reminders / demo controls */
 /* Every letter of a case (sent or draft) can be read again: a row with its kind, date and state, and a viewer with the Malayalam letter, its English meaning,
@@ -1024,7 +1040,7 @@ const listenNarr = () => {
   const n = !$("#splash").hidden ? N.splash() : (!$("#login").hidden && curNarr) ? curNarr : lastNarr;
   if (n) speak(spoken(n), { force: true });
 };
-$("#loginListen").onclick = $("#splashListen").onclick = listenNarr;
+$("#loginListen").onclick = listenNarr;
 document.querySelectorAll(".js-listen-splash").forEach(b => b.onclick = listenNarr);
 /* Everything that belongs to one person lives in this browser only for as long as they are signed in. Signing out, switching to another
    account or losing the login wipes it, so the next person never sees the last person's chat or details. Language, text size, theme

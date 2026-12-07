@@ -21,12 +21,9 @@
     <span class="logo-tile" aria-hidden="true"><svg class="i" width="28" height="28" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" style="stroke-width:3"/></svg></span>
     <b class="home-brand" data-i="title"></b>
     <div class="home-tools">
-      <button class="hb js-theme" type="button" aria-label="Theme"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
-      <button class="hb js-motion" type="button" aria-label="Motion"></button>
-      <button class="hb js-voice" type="button" aria-label="Voice"></button>
       <button class="hb lat js-lang only-d" type="button" aria-label="Language"></button>
-      <div class="sizegrp" role="group" aria-label="Text size"><button type="button" class="lat js-size-down" aria-label="Smaller text">A−</button><button type="button" class="lat js-size-up" aria-label="Larger text">A+</button></div>
-      <button id="splashListen" class="listen-btn only-m" type="button" aria-label="Listen"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+      <button class="hb js-voice" type="button" aria-label="Voice"></button>
+      <button class="hb js-display" type="button" aria-label="Display" aria-haspopup="true" aria-expanded="false"><span class="aa lat" aria-hidden="true">Aa</span></button>
     </div>
   </div>
   <div class="home-body">
@@ -35,16 +32,15 @@
       <div class="title-card only-m"><span class="h1like" data-i="title"></span></div>
     </div>
     <div class="home-copy">
-      <div class="home-h1row"><h1 id="splashH" class="home-title" data-i="title"></h1>
-        <button class="listen-btn sq js-listen-splash only-d" type="button" aria-label="Listen"><svg class="i" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button></div>
+      <div class="home-h1row"><h1 id="splashH" class="home-title" data-i="title"></h1></div>
       <div class="seg2 langtabs" role="group" aria-label="Language">
         <button type="button" data-lang="ml">മലയാളം</button><button type="button" data-lang="en" class="lat">English</button>
       </div>
-      <p id="splashText" class="lead"></p>
+      <div class="purpose-row"><p id="splashText" class="lead"></p>
+        <button class="say-chip js-listen-splash" type="button"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span data-i="listen"></span></button></div>
       <div class="grow"></div>
       <button id="startBtn" class="start-btn" type="button"><span id="startLbl"></span><span class="go" aria-hidden="true"><svg class="i" width="28" height="28" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></button>
       <button id="demoBtn" class="demo-btn" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span data-i="try_demo"></span></button>
-      <p id="splashNote" class="note"></p>
       <p class="note fineprint" data-i="not_connected"></p>
     </div>
   </div>
@@ -149,7 +145,7 @@
         <button id="changeNum2" class="btn" type="button" data-i="login_change"></button>
       </div>
     </div>
-    <button id="loginListen" class="listen-btn inline" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span data-i="listen"></span></button>
+    <button id="loginListen" class="listen-btn inline" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span data-i="listen"></span></button>
     <p class="note" data-i="login_note"></p>
   </div>
 </div>
@@ -184,27 +180,31 @@
   <span id="acctChip" class="acct-chip" hidden></span>
   <button class="hb lat js-lang t-lang" id="langBtn" type="button" aria-label="Language"></button>
   <button class="hb js-voice t-voice" type="button" aria-label="Voice"></button>
+  <button class="hb js-display t-display" type="button" aria-label="Display" aria-haspopup="true" aria-expanded="false"><span class="aa lat" aria-hidden="true">Aa</span></button>
   <button id="profileBtn" class="hb t-prof" type="button" aria-label="Settings"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></button>
   </div>
-  <div class="top-r2">
-  <div class="sizegrp t-size" role="group" aria-label="Text size"><button id="sizeDown" type="button" class="lat js-size-down" aria-label="Smaller text">A−</button><button id="sizeUp" type="button" class="lat js-size-up" aria-label="Larger text">A+</button></div>
-  <button class="hb js-theme t-theme" type="button" aria-label="Theme"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
-  <button id="listenBtn" class="listen-btn t-listen" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span data-i="listen"></span></button>
-  </div>
 </header>
+
+<!-- DISPLAY MENU: text size, light/dark, moving pictures (opened from the "Aa" button in either top bar) -->
+<div id="displayMenu" class="display-menu" role="dialog" aria-label="Display" hidden>
+  <div class="dm-row"><span data-i="dm_size"></span>
+    <div class="sizegrp" role="group" aria-label="Text size"><button id="sizeDown" type="button" class="lat js-size-down" aria-label="Smaller text">A−</button><button id="sizeUp" type="button" class="lat js-size-up" aria-label="Larger text">A+</button></div></div>
+  <div class="dm-row"><span data-i="dm_theme"></span>
+    <button class="dm-btn js-theme" type="button" aria-label="Theme"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></div>
+  <div class="dm-row"><span data-i="dm_motion"></span>
+    <button class="dm-btn js-motion" type="button" aria-label="Motion"></button></div>
+</div>
 
 <main>
   <!-- TALK -->
   <section id="tab-talk" class="tab">
     <div class="side side-talk">
-      <button id="talkListen" class="listen-btn wide only-d" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span data-i="listen"></span></button>
       <div id="saved" class="saved" aria-label="Saved details"></div>
     </div>
     <div class="scroll talk-main">
       <div id="pendingBar" class="pending" hidden></div>
       <div id="chat" class="chatlog" aria-live="polite" aria-label="Conversation"></div>
       <div class="row replay-row">
-        <button id="replayBtn" class="chipbtn soft" hidden><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span data-i="replay"></span></button>
         <span id="audioNote" class="note"></span>
       </div>
       <div id="letterBox"></div>
@@ -218,7 +218,7 @@
   <section id="tab-cases" class="tab" hidden>
     <div class="cases-main">
       <div class="h-row"><h2 data-i="cases_h"></h2>
-        <button id="casesListen" class="listen-btn" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span data-i="listen"></span></button></div>
+        <button id="casesListen" class="listen-btn" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span data-i="listen"></span></button></div>
       <div id="caseList"></div>
     </div>
     <div class="side side-cases">
@@ -239,7 +239,7 @@
       </div>
       <div class="fam-copy">
         <h2 id="famTitle" class="fam-title"></h2>
-        <button id="familyListen" class="listen-btn wide only-d" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span data-i="listen"></span></button>
+        <button id="familyListen" class="listen-btn wide only-d" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span data-i="listen"></span></button>
         <p class="wa-foot desk-note"><svg class="i" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2 3l-.5 3H19a2 2 0 0 1 2 2.4l-1.4 6A2 2 0 0 1 17.7 20H7"/></svg><span data-i="wa_foot"></span></p>
       </div>
       <div class="phone" aria-label="Simulated WhatsApp">

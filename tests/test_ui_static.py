@@ -121,5 +121,5 @@ def test_the_family_tab_hides_the_simulated_chat_when_family_updates_are_off():
 
 def test_small_phone_header_rules_and_big_radio_buttons_exist():
     css = (STATIC / "style.css").read_text(encoding="utf8")
-    assert "@media (max-width:380px)" in css and "@media (max-width:340px)" in css and ".t-listen span{display:none}" in css
+    assert "@media (max-width:380px)" in css and "@media (max-width:340px)" in css and ".top-r2" not in css      # one header row now
     assert ".modes input{width:32px;height:32px" in css

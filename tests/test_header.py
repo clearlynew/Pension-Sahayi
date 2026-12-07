@@ -1,0 +1,53 @@
+"""The top bars: one speaker icon (sound on/off), an "Aa" Display menu for text size, theme and motion, and Listen next to what it reads."""
+import re
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+HTML = (STATIC / "index.html").read_text(encoding="utf8")
+JS = (STATIC / "app.js").read_text(encoding="utf8")
+SPEAKER = '<path d="M4 9v6h4l5 4V5L8 9z"/>'
+
+
+def _header():
+    return HTML[HTML.index('<header class="top">'):HTML.index("</header>")]
+
+
+def _home_bar():
+    return HTML[HTML.index('<div class="home-bar">'):HTML.index('<div class="home-body">')]
+
+
+def test_each_top_bar_has_exactly_one_speaker_and_it_is_the_sound_switch():
+    for bar in (_header(), _home_bar()):
+        assert bar.count("js-voice") == 1
+        assert SPEAKER not in bar                    # the sound switch draws its icon in JS; no second speaker-shaped button
+        assert "listen" not in bar.lower()
+
+
+def test_the_talk_header_is_one_row_with_language_sound_display_and_settings():
+    h = _header()
+    assert "top-r2" not in h
+    order = [h.index(k) for k in ("t-title", "js-lang", "js-voice", "js-display", 'id="profileBtn"')]
+    assert order == sorted(order)
+    assert "js-size" not in h and "js-theme" not in h and "js-motion" not in h
+
+
+def test_text_size_theme_and_motion_live_in_one_display_menu():
+    m = HTML[HTML.index('id="displayMenu"'):]
+    m = m[:m.index("</div>\n</div>") + 12]
+    for k in ("js-size-down", "js-size-up", "js-theme", "js-motion"):
+        assert HTML.count(k) == 1 and k in m
+    assert HTML.count("js-display") == 2 and "function closeDisplay" in JS
+
+
+def test_listen_buttons_use_a_play_icon_not_the_speaker():
+    for idv in ("casesListen", "familyListen", "loginListen"):
+        i = HTML.index(f'id="{idv}"')
+        assert SPEAKER not in HTML[i:HTML.index("</button>", i)]
+    assert 'class="say-chip js-listen-splash"' in HTML
+    assert 'ic("play", 18)' in JS and "replayLatest()" in JS        # each reply in the chat has its own Listen chip
+
+
+def test_the_home_screen_is_short():
+    assert 'id="splashNote"' not in HTML and "splash_note" not in JS
+    assert re.search(r'splash: \["[^"]+", "I help with pension problems\.', JS)
+    assert 'data-i="not_connected"' in HTML                         # the one small disclaimer stays
