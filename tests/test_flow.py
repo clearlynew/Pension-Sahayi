@@ -327,6 +327,18 @@ def test_llm_provider_switch_and_fallback(monkeypatch):
     assert llm.provider() == "bedrock"
 
 
+def test_keyword_rules_answer_when_the_model_is_not_sure(monkeypatch):
+    from backend import llm
+    unsure = '{"case_type":"unsupported","confidence":0.4,"unclear":true,"slots":{},"reply_ml":""}'
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setitem(llm.PROVIDERS, "groq", lambda t: unsure)
+    r = llm.classify("pension kittunnilla")                                      # the model shrugs; the keyword rules know it
+    assert r["case_type"] == "pension_stopped" and r["source"] == "rules"
+    off = llm.classify("ration kada eppol thurakkum")                            # both unsure: still "not a pension problem"
+    assert off["case_type"] == "unsupported" and off["source"] == "groq"
+    assert client.get("/api/metrics").json()["events"].get("model unsure, keywords used", 0) >= 1
+
+
 def _to_letter_review(c):
     c.say("complaint")
     for a in ("Office Y", "slow", "a month", "act"):

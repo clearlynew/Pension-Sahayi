@@ -257,6 +257,14 @@ def classify(text: str) -> dict:
     if prov:
         try:
             out = validate(_ask_json(prov, text))
+            if out and out["case_type"] == "unsupported":
+                # The model is not sure. On a frozen new set (tests/fresh_corpus.py, 9 Dec 2026) asking the keyword rules next took
+                # Nova Pro from 58 to 63 of 72 pension problems, with no off-topic sentence wrongly taken.
+                rules = rule_classify(text)
+                if rules["case_type"] != "unsupported":
+                    rules["source"] = "rules"
+                    metrics.event("model unsure, keywords used")
+                    return rules
             if out:
                 out["source"] = prov
                 metrics.event("understood: " + prov)
