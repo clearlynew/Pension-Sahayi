@@ -39,8 +39,12 @@ def walk(page: Page, base: str, width: int) -> list[str]:
     page.click("#demoBtn")
     page.click("[data-who=mary]")
     page.wait_for_selector("#ui", state="visible", timeout=15000)
-    if page.is_visible("#tourSkip"):                       # the first-run tour
-        page.click("#tourSkip")
+    for _ in range(16):                                    # the first-run tour can appear a moment after the demo opens: wait for it, skip it
+        if page.is_visible("#tourSkip"):
+            page.click("#tourSkip")
+            page.wait_for_selector("#tour", state="hidden", timeout=5000)
+            break
+        page.wait_for_timeout(250)
     check("demo opens", page.is_visible("#micBtn") and page.is_visible("#typeInput"))
 
     before = page.locator("#chat .bubble.app").count()

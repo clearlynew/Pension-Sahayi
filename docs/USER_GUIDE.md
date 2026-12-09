@@ -166,7 +166,8 @@ ID shows up at once (it only answers from your own machine or network).
 
 ## Privacy and safety
 
-- Only confirmed details are stored. **No audio or transcripts are stored.** A full Aadhaar number is never requested or kept (masked to the
+- Only confirmed details are stored. **No audio and no transcripts are stored**; the one exception is the opt-in "help improve the app" setting
+  below, which keeps only misheard sentences, as text, with names and numbers removed. A full Aadhaar number is never requested or kept (masked to the
   last four digits); spoken OTPs and passwords are dropped. Phone numbers are kept only as a keyed hash plus the last three digits.
 - **Delete my data** erases everything, including the account.
 - The family can see and flag, never approve. A caregiver must tick the pensioner's agreement.
@@ -223,8 +224,9 @@ Other checks, each runnable on its own:
   They must be replaced (Sarvam's licensed voice, or a CC BY voice) before any commercial use; details in `voices/README.md`. The Malayalam voice is
   understandable but not natural; Sarvam is the natural option.
 - The fonts in `static/fonts/` (Noto Sans Malayalam and Atkinson Hyperlegible) are under the SIL Open Font License 1.1 and are served from the app itself, so the screen looks the same offline.
-- A native speaker reviewed the app's Malayalam wording in December 2026. Text added after that review has **not** been reviewed yet: the Help sheet,
-  the first-run questions and tour, the filing pack, and the word lists in `backend/kwnorm.py`; nor has the name dictionary (`backend/translit_ml.py`).
+- A native Malayalam speaker reviewed the app's wording in December 2026, including the text added later (the Help sheet, the first-run questions and
+  tour, the filing pack, the opt-in setting and the word lists in `backend/kwnorm.py`). The name dictionary (`backend/translit_ml.py`) has not been
+  checked name by name, and nothing has yet been tried with older users themselves.
 - The place list comes from Wikidata (CC0) plus six corporations added by hand (`backend/data/README.md`); check it against the official list.
 - Voice input without a Sarvam key works only in Chrome and Edge (their built-in speech recognition, which needs the internet); in other browsers use typing. Real microphone behaviour varies by browser and device.
 - **The app can only do so much, and the government has to reply.** Pension Sahayi prepares the letters, reminds, and keeps chasing, but it files nothing itself and is not connected to any government system, so it cannot see a decision or make an office act. Whether a pension is restored depends on the department actually replying and acting. What the app changes is that the pensioner knows what to send, to whom, and when to push again.

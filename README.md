@@ -52,7 +52,7 @@ Design decisions worth knowing:
 - **It works with no API keys and degrades gracefully.** Without a model it falls back to keyword rules (92% on a frozen hold-out of 84 sentences, see `tests/holdout_corpus.py`: 88% when it was written, 92% after keyword normalisation was added, a rescore that was not fully blind because the three sentences it newly gets were already known misses; the language model covers the long tail); without a speech service it uses offline Piper voices, then the browser's voice, then text. It never crashes because a service is missing.
 - **Government rules live in data, not code.** Who handles each pension, appeal levels and time limits are in `backend/policy.json`, each rule with its source and date, so a changed order is a one-line edit.
 - **Letters are fixed templates** filled from confirmed details, so the wording sent to a government office is predictable and reviewable.
-- **Privacy by default.** No audio or transcripts are stored, Aadhaar is masked to four digits, phone numbers are stored as a keyed hash, and "Delete my data" erases the account.
+- **Privacy by default.** No audio is ever stored and no transcripts are kept (only if the person opts in, misheard sentences are kept as text with names and numbers removed, for 90 days); Aadhaar is masked to four digits, phone numbers are stored as a keyed hash, and "Delete my data" erases the account.
 
 ## Tech stack
 
@@ -65,7 +65,7 @@ Design decisions worth knowing:
   ([docs/LOADTEST.md](docs/LOADTEST.md)), a metrics page at `/metrics` (totals only), and a CI warning for any government rule not confirmed
   in six months (`scripts/rules_freshness.py`).
 - **Security is tested:** strict Content-Security-Policy, no HTML-injection path, owner checks on every session call, request-size and rate limits (`tests/test_security.py`).
-- **Language quality is measured, two ways.** `python -m tests.phrasing_report` runs about 500 phrasings through the rules; it scores 100% because every sentence in it was added after the rules once misread it, so it only guards against regressions. `python -m tests.test_holdout` runs a **frozen hold-out of 84 unseen sentences** (never used to tune the rules) and lists every miss: that is the honest number.
+- **Language quality is measured, two ways.** `python -m tests.phrasing_report` runs about 500 phrasings through the rules; it scores 100% because every sentence in it was added after the rules once misread it, so it only guards against regressions. `python -m tests.test_holdout` runs a **frozen hold-out of 84 unseen sentences** (never used to tune the rules) and lists every miss: that is the honest number. `tests/fresh_corpus.py` is a second frozen set (90 sentences, mostly Malayalam and typed Malayalam, plus off-topic requests): the keyword rules alone understand 48 of its 72 pension problems, Amazon Nova Pro 58, and Nova Pro with the keyword rules asked next when it is unsure (what the app does) 63, with no off-topic sentence taken as a pension problem.
 
 ```bash
 pip install -r requirements-dev.txt
