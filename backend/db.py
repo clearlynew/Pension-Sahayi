@@ -1,5 +1,6 @@
 """SQLite storage. Only confirmed details are stored - never raw transcripts,
-audio, full Aadhaar numbers, OTPs or passwords. (One opt-in exception: misread sentences, scrubbed, see backend/misreads.py.)"""
+audio, full Aadhaar numbers, OTPs or passwords. (One opt-in exception: misread sentences, scrubbed, see backend/misreads.py.)
+For Telegram family updates only the linked chat id is kept (backend/telegram.py)."""
 from __future__ import annotations
 
 import json
@@ -41,6 +42,14 @@ CREATE TABLE IF NOT EXISTS feed(
 CREATE TABLE IF NOT EXISTS misreads(
   id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP, stage TEXT, field TEXT,
   lang TEXT, text TEXT NOT NULL);
+-- Telegram family updates (backend/telegram.py): unused one-time link codes, linked chats (only the chat id), unsent messages.
+CREATE TABLE IF NOT EXISTS tg_links(code TEXT PRIMARY KEY, session_id TEXT NOT NULL, expires REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS tg_chats(
+  chat_id INTEGER NOT NULL, session_id TEXT NOT NULL, linked REAL, pending_letter INTEGER, pending_until REAL,
+  PRIMARY KEY (chat_id, session_id));
+CREATE TABLE IF NOT EXISTS tg_outbox(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, chat_id INTEGER, text TEXT NOT NULL, letter_id INTEGER,
+  tries INTEGER DEFAULT 0, created REAL);
 CREATE TABLE IF NOT EXISTS ref_counter(k INTEGER PRIMARY KEY CHECK (k=1), n INTEGER);
 INSERT OR IGNORE INTO ref_counter VALUES (1, 4811);
 -- Indexes on the columns every screen filters by (without them each request scans whole tables).
@@ -53,6 +62,8 @@ CREATE INDEX IF NOT EXISTS ix_letters_session ON letters(session_id);
 CREATE INDEX IF NOT EXISTS ix_reminders_session ON reminders(session_id, fired, due_day);
 CREATE INDEX IF NOT EXISTS ix_feed_session ON feed(session_id, id);
 CREATE INDEX IF NOT EXISTS ix_misreads_session ON misreads(session_id);
+CREATE INDEX IF NOT EXISTS ix_tg_chats_session ON tg_chats(session_id);
+CREATE INDEX IF NOT EXISTS ix_tg_links_session ON tg_links(session_id);
 """
 
 _TABLES = ("case_events", "letters", "reminders", "feed", "cases", "sessions")
@@ -153,7 +164,7 @@ def erase_session(c, sid: str, keep_account: bool = False) -> None:
     case_ids = [r[0] for r in c.execute("SELECT id FROM cases WHERE session_id=?", (sid,))]
     for cid in case_ids:
         c.execute("DELETE FROM case_events WHERE case_id=?", (cid,))
-    for t in ("letters", "reminders", "feed", "cases", "misreads"):
+    for t in ("letters", "reminders", "feed", "cases", "misreads", "tg_links", "tg_chats", "tg_outbox"):
         c.execute(f"DELETE FROM {t} WHERE session_id=?", (sid,))
     c.execute("DELETE FROM sessions WHERE id=?", (sid,))
     if uid is not None and not keep_account:

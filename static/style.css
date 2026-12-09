@@ -151,6 +151,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .bubble.app{align-self:flex-start;background:var(--card);box-shadow:var(--shadow);border-radius:6px 22px 22px 22px}
 .bubble.user{align-self:flex-end;background:var(--info-bg);color:var(--info-fg);border-radius:22px 6px 22px 22px;font-weight:700;padding:.5rem 1rem}
 .bubble.app.latest{font-weight:600}
+.bubble.app.news{box-shadow:inset 4px 0 0 var(--warn-fg),var(--shadow)}
 @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .replay-row{margin:.3rem 0}
 
@@ -347,7 +348,12 @@ details.demo summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 
 /* ---------- simulated WhatsApp, drawn as a phone ---------- */
 .fam-main{display:flex;flex-direction:column;gap:14px;min-height:100%}
-.fam-copy{display:none}
+.fam-copy{display:contents}   /* on a phone only the Telegram card shows from here (title and notes are for wide screens) */
+@media (max-width:899px){.fam-copy .fam-title{display:none}.fam-main .tg-card{order:1}.fam-main .mob-note{order:2}}   /* phone: the chat first, the Telegram card under it */
+.tg-card{display:grid;gap:.6rem;max-width:26rem;width:100%;margin:0 auto}.tg-card h3{margin:0;font-size:1.05rem}.tg-card p{margin:0;font-size:.92rem;line-height:1.55}
+.tg-status{font-weight:700;color:var(--ink)}
+.tg-link{display:grid;gap:.6rem;justify-items:center;text-align:center}
+.tg-qr{background:#fff;padding:10px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);width:min(240px,100%)}.tg-qr svg{display:block;width:100%;height:auto}
 .phone{width:100%;max-width:26rem;margin:0 auto;flex:1;min-height:22rem;border-radius:28px;background:var(--wa-bg);overflow:hidden;box-shadow:inset 0 0 0 1.5px var(--line);position:relative;display:flex;flex-direction:column}
 .phone-notch{display:none}
 .wa-head{background:var(--me);color:var(--ink);padding:.7rem .9rem;display:flex;gap:.65rem;align-items:center}
@@ -370,7 +376,7 @@ details.demo summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .wa-input{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;background:var(--card);color:var(--acc)}
 .wa-fake{flex:1;height:40px;border-radius:999px;background:var(--me);color:var(--muted);padding:0 .9rem;line-height:40px;font-size:.9rem}
 .wa-foot{display:flex;gap:.9rem;align-items:flex-start;background:var(--card);box-shadow:inset 4px 0 0 var(--acc),var(--shadow);border-radius:20px;padding:.9rem 1rem;margin:0;font-size:.9rem;line-height:1.6;color:var(--ink)}
-.wa-foot .i{color:var(--acc);margin-top:.15rem}
+.wa-foot .i{color:var(--acc);margin-top:.15rem}.wa-foot>span{min-width:0;overflow-wrap:anywhere}
 .desk-note{display:none}
 
 /* ---------- wide screens: header, sidebar, centre column, right panel ---------- */
@@ -399,8 +405,8 @@ details.demo summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
   .side-cases{grid-area:side;overflow-y:auto;padding:20px 24px 24px 0}
   .side-cases h2{margin-top:.6rem}
   .side-cases .rem{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:1rem}
-  .fam-main{grid-column:2/4;grid-row:2/4;flex-direction:row;align-items:center;justify-content:center;gap:56px;overflow-y:auto;padding:24px 40px;min-height:0}
-  .fam-copy{display:flex;flex-direction:column;gap:18px;max-width:28rem;flex:1}
+  .fam-main{grid-column:2/4;grid-row:2/4;flex-direction:row;align-items:safe center;justify-content:center;gap:56px;overflow-y:auto;padding:24px 40px;min-height:0}
+  .fam-copy{display:flex;flex-direction:column;gap:18px;max-width:28rem;flex:1}.tg-card{margin:0}
   .fam-title{font-size:2rem;margin:0;line-height:1.3}.fam-copy .listen-btn.wide{width:auto;align-self:flex-start;padding:0 24px}
   .desk-note{display:flex}.mob-note{display:none}
   .phone{flex:none;width:370px;height:min(720px,calc(100dvh - 8rem));min-height:420px;border:9px solid var(--frame);border-radius:42px;margin:0;box-shadow:var(--shadow-lg)}

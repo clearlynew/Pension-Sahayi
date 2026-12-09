@@ -26,7 +26,8 @@ write to or what to say. Even after a complaint is filed, nobody follows up, so 
 - **Finds the cause.** A rule-based name and date check spots mismatches such as an initial on one record and the full name on another, and says how they are really fixed.
 - **Writes the letter** in Malayalam (with an English version alongside), addressed to the right office out of 1,034 Kerala local bodies, and **sends it only after the pensioner's own "yes"**.
 - **Keeps chasing.** Each case has a timeline: a follow-up letter at day 15, then the formal appeal chain under the Kerala Right to Public Service Act once the 40-day service time has passed.
-- **Keeps family in the loop.** A family member sees every letter and can flag a mistake, but can never approve one.
+- **Keeps family in the loop.** A family member sees every letter and can flag a mistake, but can never approve one. With a Telegram bot token set,
+  they get the updates for real on Telegram: scan a QR code in the Family tab, press Start, and drafts arrive with a *Flag a mistake* button.
 
 | Writes the letter | Tracks every case | Keeps family informed |
 |---|---|---|

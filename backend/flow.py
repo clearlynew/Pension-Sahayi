@@ -18,7 +18,7 @@ import uuid
 from dataclasses import asdict
 from datetime import date, timedelta
 
-from . import db, edits, filing, letters, llm, mismatch, misreads, phrasebook, places, policy
+from . import db, edits, filing, letters, llm, mismatch, misreads, phrasebook, places, policy, telegram
 from . import textutil as tu
 
 # ------------------------------------------------------------------ constants
@@ -431,6 +431,8 @@ class Sess:
     def save(self):
         db.update(self.c, "sessions", self.id, ctx=json.dumps(self.ctx), day_offset=self.off, submit_mode=self.mode,
                   lang=self.lang, consent=self.consent)
+        if not self.family and telegram.linked(self.c, self.id):
+            telegram.unlink(self.c, self.id)                    # family updates turned off: Telegram stops too, and the family is told
 
 
 def new_session(c, user_id: int | None = None) -> str:
@@ -1342,6 +1344,7 @@ def _set_status(S: Sess, cid: int, status: str, ml: str, en: str):
 def _feed(S: Sess, kind: str, ml: str, en: str, letter_id: int | None = None):
     if S.family:
         db.insert(S.c, "feed", session_id=S.id, day=S.off, kind=kind, text_ml=ml, text_en=en, letter_id=letter_id)
+        telegram.queue(S.c, S.id, kind, ml, en, letter_id)          # the same line, for real, to any linked Telegram chat
 
 
 def _reminder(S: Sess, cid: int, due_day: int, ml: str, en: str):
@@ -2305,7 +2308,9 @@ def on_proposal(S: Sess, inp: dict) -> dict:
     return _unclear(S, inp.get("text", ""))
 
 
-def family_flag(S: Sess, letter_id: int, note: str) -> dict | None:
+def family_flag(S: Sess, letter_id: int, note: str, live: bool = True) -> dict | None:
+    """A family member flags a mistake in a draft. live=False (a flag from Telegram, while the pensioner's screen may be open on
+    something else) never changes the conversation's step: the flag waits as a proposal, like any other news."""
     note, _ = tu.sanitize(note)
     L = db.row(S.c, "SELECT * FROM letters WHERE id=? AND session_id=?", letter_id, S.id)
     if not L or L["status"] in ("sent", "cancelled"):
@@ -2313,7 +2318,7 @@ def family_flag(S: Sess, letter_id: int, note: str) -> dict | None:
     note = note or "ഒരു തിരുത്ത് വേണം"
     db.update(S.c, "letters", letter_id, flag_note=note[:300], status="changes_requested")
     _feed(S, "flag", f"തെറ്റ് ചൂണ്ടിക്കാട്ടി: {note[:300]}", f"Flagged a mistake: {note[:300]}", letter_id)
-    if S.ctx["stage"] in ("letter_review", "letter_change") and S.ctx.get("letter_id") == letter_id:
+    if live and S.ctx["stage"] in ("letter_review", "letter_change") and S.ctx.get("letter_id") == letter_id:
         S.ctx["tick"] = False
         return change_prompt(S, note[:300])
     S.ctx["proposals"].append({"kind": "flag", "letter_id": letter_id, "case_id": L["case_id"]})
@@ -2938,4 +2943,5 @@ def snapshot(c, sid: str) -> dict:
             L = db.row(c, "SELECT id,body,body_en,status,flag_note FROM letters WHERE id=?", f["letter_id"])
             f["letter"] = L
     return {"cases": cases, "reminders": rem, "attention": attention, "feed": feed, "family": S.family, "mode": S.mode, "improve": bool(S.ctx.get("improve")), "day": S.off,
+            "telegram": {"on": telegram.enabled(), "linked": telegram.linked(c, sid)},
             "today": {"iso": S.today().isoformat(), "ml": tu.ml_date(S.today()), "en": tu.en_date(S.today())}}

@@ -64,6 +64,15 @@ const I = {
   reset: ["↺ ഡെമോ ഡാറ്റ റീസെറ്റ് ചെയ്യൂ", "↺ Reset demo data"],
   reset_ask: ["ഈ അക്കൗണ്ടിലെ ആവശ്യങ്ങളും സംഭാഷണവും ആദ്യത്തെ അവസ്ഥയിലേക്ക് മാറ്റട്ടെ?", "Put this account's cases and chat back to how they started?"], logout_ask: ["ഈ ഉപകരണത്തിൽ നിന്ന് ലോഗൗട്ട് ചെയ്യട്ടെ?", "Log out on this device?"],
   reset_done: ["ഡെമോ ഡാറ്റ റീസെറ്റ് ചെയ്തു.", "Demo data reset."],
+  tg_h: ["ടെലിഗ്രാമിൽ കുടുംബത്തിന് യഥാർത്ഥ അറിയിപ്പുകൾ", "Real updates for family on Telegram"],
+  tg_t: ["ഇവിടെ കാണിക്കുന്ന ചാറ്റ് ഒരു മാതൃക മാത്രം. ഇതേ വിവരങ്ങൾ കുടുംബാംഗത്തിന് ടെലിഗ്രാമിൽ ലഭിക്കും: അവരുടെ ഫോണിൽ കോഡ് സ്കാൻ ചെയ്ത് Start അമർത്തിയാൽ മതി. അവർക്ക് തെറ്റ് ചൂണ്ടിക്കാട്ടാം; അംഗീകരിക്കാനാവില്ല.",
+         "The chat shown here is a simulation. A family member can get the same updates on Telegram: they scan the code with their phone and press Start. They can flag a mistake, never approve."],
+  tg_link_btn: ["കോഡ് കാണിക്കൂ", "Show the code"], tg_open: ["ടെലിഗ്രാമിൽ തുറക്കൂ", "Open in Telegram"],
+  tg_once: ["ഈ കോഡ് ഒരു തവണ, 15 മിനിറ്റിനുള്ളിൽ മാത്രം പ്രവർത്തിക്കും.", "This code works once, for 15 minutes."],
+  tg_stop: ["ടെലിഗ്രാം അറിയിപ്പുകൾ നിർത്തൂ", "Stop Telegram updates"], tg_none: ["ഇതുവരെ ആരെയും ബന്ധിപ്പിച്ചിട്ടില്ല.", "No one is linked yet."],
+  tg_fail: ["ടെലിഗ്രാമുമായി ബന്ധപ്പെടാനായില്ല. കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ.", "Could not reach Telegram. Try again in a moment."],
+  tg_stop_q: ["ബന്ധിപ്പിച്ച കുടുംബാംഗത്തെ അറിയിക്കും; പിന്നെ സന്ദേശങ്ങൾ വരില്ല.", "The linked family member is told, and gets no more messages."],
+  tg_linked: ["ബന്ധിപ്പിച്ചു ✔", "Linked ✔"], tg_stopped: ["ടെലിഗ്രാം അറിയിപ്പുകൾ നിർത്തി", "Telegram updates stopped"],
   seen: ["👍 കണ്ടു", "👍 Seen"], flag: ["⚠ തെറ്റ് ചൂണ്ടിക്കാട്ടുക", "⚠ Flag a mistake"], flag_ask: ["എന്താണ് തെറ്റ്?", "What is wrong?"],
   fam_off: ["കുടുംബത്തെ അറിയിക്കാൻ സമ്മതിച്ചിട്ടില്ല.", "Family updates are off."],
   tick: ["പെൻഷൻകാരൻ സമ്മതിക്കുന്നു", "The pensioner agrees"], letter_note: ["കത്ത് മലയാളത്തിലാണ്.", "The letter is in Malayalam."],
@@ -436,13 +445,13 @@ function addApp(v) {
 function recentForServer() { return chatLog.slice(-6).map(m => ({ role: m.role === "user" ? "user" : "assistant", text: m.role === "user" ? m.text : m.ml })); }
 function renderChat() {
   const box = $("#chat"); box.replaceChildren();
-  const lastApp = chatLog.map(m => m.role).lastIndexOf("app");
+  const lastApp = chatLog.map(m => m.role === "app" && !m.news ? "app" : "").lastIndexOf("app");     // news from family is not "the latest reply"
   chatLog.forEach((m, i) => {
     if (m.role === "user") return box.append(el("div", { class: "bubble user" }, m.text));
     // every reply has its own Listen chip; the latest one reads the letter (or the reply with its options), as the old Replay button did
     const say = el("button", { class: "say-chip", type: "button", onclick: () => i === lastApp ? replayLatest() : speak(spoken(m), { force: true }) },
       ic("play", 18), el("span", {}, t("listen")));
-    box.append(el("div", { class: "bubble app" + (i === lastApp && i === chatLog.length - 1 ? " latest" : "") }, el("span", {}, lang === "ml" ? m.ml : m.en), say));
+    box.append(el("div", { class: "bubble app" + (m.news ? " news" : "") + (i === lastApp && i === chatLog.length - 1 ? " latest" : "") }, el("span", {}, lang === "ml" ? m.ml : m.en), say));
   });
   $("#audioNote").textContent = lang === "en" ? "🔊 Spoken in Malayalam" : "";
   requestAnimationFrame(() => $("#ui").scrollIntoView({ block: "nearest", behavior: "smooth" }));
@@ -765,7 +774,65 @@ document.querySelectorAll("[data-ff]").forEach(b => b.onclick = () => fastForwar
 $("#deleteBtn").onclick = () => { $("#settings").hidden = true; showTab("talk"); turn({ action: "delete_request" }, { label: t("delete") }); };
 
 /* ------------------------------------------------------------ simulated WhatsApp family view */
+/* Real family updates on Telegram (shown only when the server has a bot token and family updates are on) */
+const tgCount = (n) => lang === "ml" ? `${n} കുടുംബാംഗത്തെ ബന്ധിപ്പിച്ചിട്ടുണ്ട്` : `${n} family member${n > 1 ? "s" : ""} linked`;
+let tgWatch = null;
+function renderTelegram() {
+  const tg = snap.telegram || {}, card = $("#tgCard"); if (!card) return;
+  card.hidden = !tg.on || !snap.family;
+  $("#tgStatus").textContent = tg.linked ? tgCount(tg.linked) : t("tg_none");
+  $("#tgStop").hidden = !tg.linked;
+}
+function drawQr(rows) {             // the server sends the QR as rows of 0/1; drawn here as an SVG (no HTML from the server)
+  const NS = "http://www.w3.org/2000/svg", n = rows.length, q = 4, svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${n + 2 * q} ${n + 2 * q}`); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "QR code");
+  svg.setAttribute("shape-rendering", "crispEdges");
+  let d = "";
+  rows.forEach((r, y) => { for (let x = 0; x < n; x++) if (r[x] === "1") { let w = 1; while (r[x + w] === "1") w++; d += `M${x + q} ${y + q}h${w}v1h-${w}z`; x += w - 1; } });
+  const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("fill", "#000"); svg.append(p);
+  return svg;
+}
+$("#tgLinkBtn").onclick = async () => {
+  let r; try { r = await api("/api/telegram/link", { session_id: sid }); } catch { return toast(t("tg_fail"), 6000); }
+  $("#tgQr").replaceChildren(drawQr(r.qr)); $("#tgOpen").href = r.url; $("#tgLink").hidden = false;
+  const before = snap.telegram?.linked || 0, until = Date.now() + r.minutes * 60000;
+  clearInterval(tgWatch);
+  tgWatch = setInterval(async () => {          // watch for the family member pressing Start, then hide the code
+    if (Date.now() > until || $("#tab-family").hidden) { clearInterval(tgWatch); $("#tgLink").hidden = true; return; }
+    try {
+      const s = await api("/api/telegram/status", { session_id: sid });
+      if (s.linked > before) { clearInterval(tgWatch); $("#tgLink").hidden = true; snap.telegram = s; renderTelegram(); toast(t("tg_linked")); }
+    } catch {}
+  }, 3000);
+};
+$("#tgStop").onclick = async () => {
+  if (!await ask({ icon: "warn", title: t("tg_stop") + "?", body: t("tg_stop_q"), ok: t("tg_stop"), cancel: t("cancel_btn") })) return;
+  try { takeResponse(await api("/api/telegram/unlink", { session_id: sid })); toast(t("tg_stopped")); } catch { toast(t("tg_fail"), 6000); }
+};
+
+/* A flag sent from Telegram reaches the server, not this page. While someone is linked and the page is in view, look for news every
+   15 seconds: refresh the cases and the family feed, light the bell, and say what came. Never changes what is on screen. */
+setInterval(async () => {
+  if (!token || !sid || document.hidden || !snap.telegram?.linked) return;
+  let r; try { r = await api("/api/session/" + encodeURIComponent(sid), null, "GET"); } catch { return; }
+  const sig = (x) => JSON.stringify([(x.feed || []).map(f => [f.id, f.letter?.status]), (x.cases || []).map(c => [c.id, c.status]), x.telegram]);
+  if (sig(r) === sig(snap) && r.view?.pending === view?.pending) return;       // nothing new: leave the screen alone
+  const seen = new Set((snap.feed || []).map(f => f.id)), fresh = (r.feed || []).filter(f => !seen.has(f.id) && f.kind === "flag");
+  const { view: v, ...rest } = r; snap = rest;
+  if (view && v) { view.pending = v.pending; renderPending(); }
+  renderCases(); renderFamily();
+  fresh.forEach(f => {                       // said in the chat as well, like any other news, and read aloud if reading is on
+    const note = (f.letter?.flag_note || "").trim(), idle = view?.stage === "idle";
+    const m = { role: "app", news: true,
+      ml: "⚠ കുടുംബം കത്തിൽ ഒരു തെറ്റ് ചൂണ്ടിക്കാട്ടി" + (note ? `: “${note}”.` : ".") + (idle ? " കാണാൻ താഴെ 'കേൾക്കൂ' തൊടൂ." : " കത്ത് മാറ്റാം, അല്ലെങ്കിൽ അങ്ങനെ തന്നെ അയയ്ക്കാം; തീരുമാനം നിങ്ങളുടേതാണ്."),
+      en: "⚠ Your family flagged a mistake in the letter" + (note ? `: “${note}”.` : ".") + (idle ? " Tap 'Hear it' below to see it." : " You can change the letter, or send it as it is; it is your decision.") };
+    chatLog.push(m); saveLog(); renderChat(); speak(spoken(m));
+    toast(m[lang === "ml" ? "ml" : "en"], 9000);
+  });
+}, 15000);
+
 function renderFamily() {
+  renderTelegram();
   const feed = $("#waFeed"); if (!feed) return; feed.replaceChildren();
   $("#waTitle").textContent = $("#famTitle").textContent = (lang === "ml" ? "കുടുംബം · " : "Family · ") + (view?.first_name || "");
   const off = !snap.family;                                        // family updates off: no simulated WhatsApp, an explanation and a switch instead

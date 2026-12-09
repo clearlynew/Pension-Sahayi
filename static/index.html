@@ -299,6 +299,20 @@
       <div class="fam-copy">
         <h2 id="famTitle" class="fam-title"></h2>
         <button id="familyListen" class="listen-btn wide only-d" type="button"><svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span data-i="listen"></span></button>
+        <div id="tgCard" class="card tg-card" hidden>
+          <h3 data-i="tg_h"></h3>
+          <p data-i="tg_t"></p>
+          <p id="tgStatus" class="tg-status" aria-live="polite"></p>
+          <div id="tgLink" class="tg-link" hidden>
+            <div id="tgQr" class="tg-qr"></div>
+            <a id="tgOpen" class="btn" target="_blank" rel="noopener"><span data-i="tg_open"></span></a>
+            <p class="note" data-i="tg_once"></p>
+          </div>
+          <div class="row wrap">
+            <button id="tgLinkBtn" class="btn primary" type="button" data-i="tg_link_btn"></button>
+            <button id="tgStop" class="btn" type="button" data-i="tg_stop" hidden></button>
+          </div>
+        </div>
         <p class="wa-foot desk-note"><svg class="i" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2 3l-.5 3H19a2 2 0 0 1 2 2.4l-1.4 6A2 2 0 0 1 17.7 20H7"/></svg><span data-i="wa_foot"></span></p>
       </div>
       <div class="phone" aria-label="Simulated WhatsApp">

@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from contextlib import asynccontextmanager
 
-from . import auth, db, flow, metrics, misreads, places, seed, speech, voice
+from . import auth, db, flow, metrics, misreads, places, seed, speech, telegram, voice
 
 ROOT = Path(__file__).resolve().parent.parent
 # The home screen's spoken welcome, said once at start-up so the first visitor hears it at once (it must match N.splash in static/app.js).
@@ -39,12 +39,59 @@ async def lifespan(_app):
     except Exception as e:                        # a backup problem must never stop the app
         print(f"  Database  : backup skipped ({type(e).__name__})", flush=True)
     voice.warm(WARM_LINES)
-    task = asyncio.create_task(_daily_backups())
+    tasks = [asyncio.create_task(_daily_backups())]
+    if telegram.enabled():
+        print("  Telegram  : family updates on (long polling; run only one copy of the app with this bot token)", flush=True)
+        tasks += [asyncio.create_task(_telegram_poll()), asyncio.create_task(_telegram_send())]
     yield
-    task.cancel()
+    for t in tasks:
+        t.cancel()
 
 
 BACKUP_CHECK_S = 3600       # look once an hour; db.backup() makes one copy per date and keeps the newest 7
+
+
+def _tg_flag(sid: str, letter_id: int, note: str) -> bool:
+    """A "Flag a mistake" from Telegram: recorded exactly like the app's Flag button, under the conversation's lock."""
+    with session_lock(sid), db.conn() as c:
+        L = db.row(c, "SELECT status FROM letters WHERE id=? AND session_id=?", letter_id, sid)
+        if not L or L["status"] in ("sent", "cancelled", "approved"):
+            return False
+        S = flow.Sess(c, sid)
+        flow.family_flag(S, letter_id, note, live=False)
+        S.save()
+        return True
+
+
+async def _telegram_poll():
+    """Long-poll Telegram for /start, /stop and Flag taps. Waits longer after each failure; never stops the app."""
+    offset, wait, warned = 0, 5, False
+    while True:
+        try:
+            offset = await asyncio.to_thread(telegram.poll_once, offset, _tg_flag)
+            wait, warned = 5, False
+        except telegram.Conflict:
+            if not warned:
+                print("  Telegram  : another copy of the app is using this bot token; waiting", flush=True)
+                warned = True
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            print(f"  Telegram  : poll failed ({str(e)[:100] if isinstance(e, RuntimeError) else type(e).__name__}); retrying in {wait}s", flush=True)
+            await asyncio.sleep(wait)
+            wait = min(wait * 2, 60)
+
+
+async def _telegram_send():
+    while True:
+        await asyncio.sleep(2)
+        try:
+            await asyncio.to_thread(telegram.drain)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            print(f"  Telegram  : send failed ({type(e).__name__})", flush=True)
 
 
 async def _daily_backups():
@@ -136,7 +183,7 @@ async def guard(request: Request, call_next):
         if cl.isdigit() and int(cl) > (5_000_000 if path == "/api/stt" else MAX_BODY):
             return JSONResponse({"error": "too_large"}, status_code=413)
         who = _visitor(request)
-        if path in ("/api/auth/demo", "/api/auth/verify", "/api/auth/request") and _too_many("s:" + who, RL_SIGNUP, 600):
+        if path in ("/api/auth/demo", "/api/auth/verify", "/api/auth/request", "/api/telegram/link") and _too_many("s:" + who, RL_SIGNUP, 600):
             return JSONResponse({"error": "slow_down"}, status_code=429)
         if path in ("/api/turn", "/api/stt", "/api/fastforward", "/api/demo/reset") and _too_many("t:" + who, RL_TURN, 60):
             return JSONResponse({"error": "slow_down"}, status_code=429)
@@ -386,6 +433,36 @@ def family_flag(request: Request, body: dict = Body(...)):
             S.ctx["turns"] += 1          # a new assistant message: the chat must show it (it hides repeats of the same turn number)
         S.save()
         return {"view": flow.decorate(S, v) if v else None, **flow.snapshot(c, S.id)}
+
+
+@app.post("/api/telegram/link")
+def telegram_link(request: Request, body: dict = Body(...)):
+    """A one-time code (QR and t.me link) that links one family member's Telegram to this conversation."""
+    if not telegram.enabled():
+        raise HTTPException(404, "telegram is not set up")
+    with db.conn() as c:
+        S = _S(c, body.get("session_id", ""), request)
+        if not S.family:
+            raise HTTPException(409, "family updates are off")
+        try:
+            return telegram.new_link(c, S.id)
+        except Exception as e:
+            raise HTTPException(503, f"telegram unavailable ({type(e).__name__})") from None
+
+
+@app.post("/api/telegram/status")
+def telegram_status(request: Request, body: dict = Body(...)):
+    with db.conn() as c:
+        S = _S(c, body.get("session_id", ""), request)
+        return {"on": telegram.enabled(), "linked": telegram.linked(c, S.id)}
+
+
+@app.post("/api/telegram/unlink")
+def telegram_unlink(request: Request, body: dict = Body(...)):
+    with session_lock(body.get("session_id", "")), db.conn() as c:
+        S = _S(c, body.get("session_id", ""), request)
+        telegram.unlink(c, S.id)
+        return flow.snapshot(c, S.id)
 
 
 @app.post("/api/family/seen")
