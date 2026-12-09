@@ -47,7 +47,7 @@ const I = {
   more_opts: ["ഇതൊന്നുമല്ല, കൂടുതൽ കാണിക്കൂ", "None of these, show more"], other_opt: ["മറ്റൊന്ന് (ഞാൻ എഴുതാം)", "Other (I will type it)"],
   pick_h: ["ഒന്ന് തൊടൂ, അല്ലെങ്കിൽ താഴെ എഴുതാം:", "Tap one, or type below:"], dont_know: ["അറിയില്ല, ജില്ല വഴി കണ്ടെത്താം", "I don't know, find it by district"],
   back_districts: ["← ജില്ലകളിലേക്ക്", "← Back to districts"], page_of: ["പേജ്", "Page"],
-  st_started: ["തുടങ്ങി", "Started"], st_sent: ["അയച്ചു", "Sent"], st_wait: ["കാത്തിരിപ്പ്", "Waiting"], st_esc: ["അപ്പീൽ", "Escalated"], st_done: ["പരിഹരിച്ചു", "Resolved"],
+  st_started: ["തുടങ്ങി", "Started"], st_sent: ["അയച്ചു", "Sent"], st_wait: ["കാത്തിരിപ്പ്", "Waiting"], st_esc: ["അപ്പീൽ", "Escal\u00adated"], st_done: ["പരിഹരിച്ചു", "Resol\u00adved"],   /* soft hyphens: narrow phones break "Escal-ated", not "Escalate-d" */
   level_n: ["അപ്പീൽ തലം", "Appeal level"], letter_to: ["ലഭിക്കുന്നത്", "To"], letter_h: ["കത്ത്", "Letter"],
   wa_letter: ["കത്ത് (ഡ്രാഫ്റ്റ്)", "Letter (draft)"], wa_tap: ["കാണാൻ തൊടൂ", "Tap to view"], wa_you: ["പെൻഷൻ സഹായി", "Pension Sahayi"],
   demo_note: ["ഒരാളെ തിരഞ്ഞെടുക്കൂ. ലോഗിൻ വേണ്ട. ഓരോ തവണയും നിങ്ങൾക്ക് സ്വന്തമായ ഒരു പകർപ്പ് കിട്ടും, അതിനാൽ എന്ത് ചെയ്താലും മറ്റുള്ളവരെ ബാധിക്കില്ല. എല്ലാ ആളുകളും വിവരങ്ങളും സാങ്കൽപ്പികമാണ്.",
