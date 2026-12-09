@@ -2187,7 +2187,7 @@ def process_time(S: Sess) -> list[dict]:
             db.update(S.c, "cases", c["id"], followup_proposed=1)
             S.ctx["proposals"].append({"kind": "followup", "case_id": c["id"], "days": el})
             events.append({"kind": "followup", "case_id": c["id"]})
-        if el >= policy.value("pension_authority", "service_days") and not c["appeal_proposed"]:      # the notified service time (40 days) has passed
+        if el >= policy.value("pension_authority", "service_days") and not c["appeal_proposed"] and not is_board(c):      # the notified service time (40 days) has passed
             db.update(S.c, "cases", c["id"], appeal_proposed=1)
             S.ctx["proposals"].append({"kind": "appeal", "case_id": c["id"], "days": el})
             events.append({"kind": "appeal", "case_id": c["id"]})
@@ -2346,10 +2346,31 @@ def start_letter(S: Sess, case_id: int, kind: str, route: str = "delay") -> dict
     return create_letter(S, kind, case_id, route)
 
 
+_BOARD_RE = re.compile(r"fisher|welfare\s*fund|ക്ഷേമനിധി|ഫിഷറീസ്|മത്സ്യ", re.I)
+
+
+def is_board(c: dict) -> bool:
+    """A Welfare Fund Board pension (fisheries), or a complaint to a Board or Fisheries office. The Board's own rules apply there, not the
+    local-body appeal chain under the Right to Public Service Act (policy: welfare_fund_boards), so no LSGD appeal is offered or dated."""
+    sl = c.get("slots") or {}
+    if isinstance(sl, str):
+        sl = json.loads(sl or "{}")
+    if (sl.get("pension_type") or {}).get("v") == "fisheries":
+        return True
+    o = sl.get("office") or {}
+    return o.get("v") in ("welfare_board", "fisheries") or bool(_BOARD_RE.search(" ".join(str(o.get(k) or "") for k in ("v", "ml", "en"))))
+
+
+BOARD_NOTE = ("ഈ പെൻഷൻ ഒരു ക്ഷേമനിധി ബോർഡിന്റേതാണ്. ബോർഡിന് സ്വന്തം ചട്ടങ്ങളുണ്ട്; തദ്ദേശ സ്ഥാപനങ്ങളുടെ അപ്പീൽ വഴി ഇതിന് ബാധകമല്ല.",
+              "This pension is paid by a Welfare Fund Board, which has its own rules: the local-body appeal chain does not apply to it.")
+
+
 def appeal_window(S: Sess, c: dict) -> tuple[bool, int | None]:
     """Can the next formal appeal be written yet, and on which day does it open? The first appeal opens when the notified service time
     (40 days) has passed since the letter; each later one when the previous appeal's decision time (30 days) has passed. If the person
-    has said a reply came, it is open at once (a refusal or a bad answer is itself a reason to appeal)."""
+    has said a reply came, it is open at once (a refusal or a bad answer is itself a reason to appeal). Never for a Board pension."""
+    if is_board(c):
+        return False, None
     if c["replied"]:
         return True, None
     lvl = c["level"] or 0
@@ -2548,6 +2569,11 @@ def turn(c, sid: str, inp: dict) -> dict:
                 S.save()
                 return decorate(S, v)
             ok, day = appeal_window(S, c0)
+            if not ok and is_board(c0):
+                v = finish(S, (BOARD_NOTE[0] + " ഓഫീസിനെ ഓർമ്മിപ്പിക്കാം, അല്ലെങ്കിൽ 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
+                               BOARD_NOTE[1] + " You can remind the office, or tap 'Next steps'."))
+                S.save()
+                return decorate(S, v)
             if not ok:
                 d = _short(S.day_date(day)) if day is not None else ""
                 v = finish(S, (f"ഔപചാരിക അപ്പീൽ {d}-ന് തുറക്കും. അതുവരെ ഓഫീസിനെ ഓർമ്മിപ്പിക്കുകയോ പരാതി നൽകുകയോ ചെയ്യാം.",
@@ -2699,12 +2725,19 @@ def next_step(S: Sess, cs: dict, rem: list[dict]) -> dict:
         el = S.off - cs["submitted_day"]
         svc = policy.value("pension_authority", "service_days")
         opens = _short(S.day_date(cs["submitted_day"] + svc))
-        if el >= svc and "appeal" not in kinds:
+        if is_board(cs):                                   # a Board pension: follow-up, then Next steps; no LSGD appeal date
+            if el >= 15 and "followup" not in kinds:
+                return out(f"{tu.ml_number(el)} ദിവസമായിട്ടും മറുപടിയില്ല. ഒരു ഓർമ്മപ്പെടുത്തൽ കത്ത് എഴുതാൻ തയ്യാറാണ്.",
+                           f"No reply after {el} days. A follow-up letter is ready to write.", True)
+            if "followup" in kinds:
+                return out("ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു. ഇനിയും മറുപടിയില്ലെങ്കിൽ 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
+                           "Follow-up sent. If there is still no reply, tap 'Next steps'.")
+        elif el >= svc and "appeal" not in kinds:
             return out(f"{tu.ml_number(el)} ദിവസമായിട്ടും മറുപടിയില്ല. ഔപചാരിക ഒന്നാം അപ്പീൽ തയ്യാറാക്കാം.", f"No reply after {el} days. The formal first appeal is ready to prepare.", True)
-        if el >= 15 and "followup" not in kinds:
+        elif el >= 15 and "followup" not in kinds:
             return out(f"{tu.ml_number(el)} ദിവസമായിട്ടും മറുപടിയില്ല. ഒരു ഓർമ്മപ്പെടുത്തൽ കത്ത് എഴുതാൻ തയ്യാറാണ്. ഔപചാരിക അപ്പീൽ {opens}-ന് തുറക്കും.",
                        f"No reply after {el} days. A follow-up letter is ready to write. The formal appeal opens on {opens}.", True)
-        if "followup" in kinds:
+        elif "followup" in kinds:
             return out(f"ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു. ഔപചാരിക ഒന്നാം അപ്പീൽ {opens}-ന് തുറക്കും.", f"Follow-up sent. The formal first appeal opens on {opens}.")
         d = _short(S.day_date(cs["submitted_day"] + 15))
         return out(f"മറുപടിക്കായി കാത്തിരിക്കുന്നു. {d}-ന് ഞാൻ വീണ്ടും നോക്കും.", f"Waiting for a reply. I will check again on {d}.")
@@ -2801,7 +2834,10 @@ def next_steps_view(S: Sess, cid: int) -> dict:
     note_ml = note_en = ""
     letters_rows = db.rows(S.c, "SELECT kind,status,route FROM letters WHERE case_id=?", cid)
     pending = any(l["status"] in ("drafted", "approved", "changes_requested") for l in letters_rows)
-    if lvl >= MAX_APPEAL_LEVEL:
+    board = is_board(c)
+    if board:
+        note_ml, note_en = " " + BOARD_NOTE[0], " " + BOARD_NOTE[1]
+    elif lvl >= MAX_APPEAL_LEVEL:
         note_ml, note_en = " ഔപചാരിക അപ്പീലിന്റെ എല്ലാ ഘട്ടങ്ങളും കഴിഞ്ഞു.", " Every step of the formal appeal chain has been used."
     elif not pending:
         ok, day = appeal_window(S, c)
@@ -2811,13 +2847,18 @@ def next_steps_view(S: Sess, cid: int) -> dict:
         elif day is not None:
             d = _short(S.day_date(day))
             note_ml, note_en = f" ഔപചാരിക അപ്പീൽ {d}-ന് തുറക്കും.", f" The formal appeal opens on {d}."
-    if not pending and not any(l["kind"] == "appeal" and l["route"] == "rejection" and l["status"] == "sent" for l in letters_rows):
+    if board:
+        btns.append({"value": "cm", "ml": "മുഖ്യമന്ത്രിയുടെ പരാതി സംവിധാനം", "en": "Chief Minister's grievance system"})
+    elif not pending and not any(l["kind"] == "appeal" and l["route"] == "rejection" and l["status"] == "sent" for l in letters_rows):
         btns.append({"value": "rejection", "ml": "അപേക്ഷ നിരസിച്ചോ? കളക്ടർക്ക് അപ്പീൽ നൽകൂ", "en": "Application rejected? Appeal to the District Collector"})
-    btns += [{"value": "grievance", "ml": "പരാതി സമർപ്പിക്കുക", "en": "File a grievance"},
+    btns += ([] if board else [{"value": "grievance", "ml": "പരാതി സമർപ്പിക്കുക", "en": "File a grievance"}]) + [
              {"value": "rti", "ml": "വിവരാവകാശ അപേക്ഷ", "en": "Request official information (RTI)"},
              {"value": "legal", "ml": "നിയമസഹായം നേടുക", "en": "Get legal assistance"}]
-    ml = ("ഇനി ചെയ്യാവുന്ന വഴികൾ ഇവയാണ്. പരാതിയോ വിവരാവകാശ അപേക്ഷയോ നൽകുന്നത് ഔപചാരിക അപ്പീലിന്റെ സമയപരിധി നീട്ടില്ല എന്ന് ഓർക്കണം." + note_ml)
-    en = ("Here is what you can do next. Remember that filing a grievance or an RTI application does not extend the deadline for a formal appeal." + note_en)
+    if board:
+        ml, en = "ഇനി ചെയ്യാവുന്ന വഴികൾ ഇവയാണ്." + note_ml, "Here is what you can do next." + note_en
+    else:
+        ml = ("ഇനി ചെയ്യാവുന്ന വഴികൾ ഇവയാണ്. പരാതിയോ വിവരാവകാശ അപേക്ഷയോ നൽകുന്നത് ഔപചാരിക അപ്പീലിന്റെ സമയപരിധി നീട്ടില്ല എന്ന് ഓർക്കണം." + note_ml)
+        en = ("Here is what you can do next. Remember that filing a grievance or an RTI application does not extend the deadline for a formal appeal." + note_en)
     return _v(S, ml, en, "next_steps", {"kind": "buttons", "buttons": btns})
 
 
@@ -2830,8 +2871,18 @@ def on_next_steps(S: Sess, inp: dict) -> dict:
         if c and (c["level"] or 0) < MAX_APPEAL_LEVEL and appeal_window(S, c)[0]:
             return create_letter(S, "appeal", cid, "delay")
         return next_steps_view(S, cid)
+    c = db.row(S.c, "SELECT * FROM cases WHERE id=? AND session_id=?", cid, S.id)
+    if pick in ("rejection", "grievance") and c and is_board(c):     # local-body routes: not for a Board pension
+        return next_steps_view(S, cid)
     if pick == "rejection":
         return create_letter(S, "appeal", cid, "rejection")
+    if pick == "cm":
+        g = policy.value("grievance_cm")
+        return finish(S, (f"മുഖ്യമന്ത്രിയുടെ പൊതുജന പരാതി പരിഹാര സംവിധാനത്തിൽ പരാതി നൽകാം: cmo.kerala.gov.in വഴി ഓൺലൈനായി, അല്ലെങ്കിൽ ഹെൽപ്പ്ലൈൻ "
+                          f"{tu.spoken_ref(g['helpline'])} വിളിച്ച്. ഏകദേശം {tu.ml_number(g['decided_within_days'])} ദിവസത്തിനുള്ളിൽ തീരുമാനമാകും; "
+                          "ഡോക്കറ്റ് നമ്പറും രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പറും ഉപയോഗിച്ച് നില അറിയാം.",
+                          f"You can complain to the Chief Minister's Public Grievance Redressal System: online at cmo.kerala.gov.in, or by calling the helpline "
+                          f"{g['helpline']}. It decides in about {g['decided_within_days']} days, and you can track it with the docket number and the registered mobile number."))
     if pick == "grievance":
         g = policy.value("grievance_cm")
         steps = [(ml, en[:1].upper() + en[1:]) for ml, en in zip(_GRIEVANCE_STEPS_ML, policy.value("grievance_ksmart", "steps"))]
