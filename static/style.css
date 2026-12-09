@@ -47,7 +47,7 @@
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{font-size:var(--fs);background:var(--solid)}
+html{font-size:min(var(--fs),max(32px,9vw));background:var(--solid)}   /* a narrow phone stops growing at what fits (never below 32px) */
 body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--page);background-attachment:fixed;color:var(--ink);line-height:1.5;
   font-family:"Noto Sans Malayalam","Atkinson Hyperlegible","Manjari","Nirmala UI",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -58,7 +58,7 @@ input::placeholder{color:var(--muted);opacity:1}
 .i{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ico{display:inline-flex;vertical-align:middle;flex:none}
 h1,h2,h3,summary,label,.note,.tag{overflow-wrap:anywhere;max-width:100%}
-h2{font-size:1.1rem;margin:1.1rem 0 .6rem;line-height:1.3}
+h2{font-size:min(1.1rem,9vw);margin:1.1rem 0 .6rem;line-height:1.3}   /* the largest text sizes grow the text, not titles past the screen */
 .row{display:flex;align-items:center;gap:.6rem}.wrap{flex-wrap:wrap}.between{justify-content:space-between}
 .note{color:var(--muted);font-size:.8rem}
 .grow{flex:1}
@@ -75,6 +75,7 @@ h2{font-size:1.1rem;margin:1.1rem 0 .6rem;line-height:1.3}
 .sizegrp{display:flex;align-items:center;height:48px;padding:4px;background:var(--hdr-ctl);border-radius:14px;flex:none}
 .sizegrp button{width:54px;height:40px;border-radius:10px;font-size:20px;font-weight:700;color:var(--hdr-fg)}
 .sizegrp button:last-child{background:var(--hdr-fg);color:var(--hdr-bg);font-size:26px}
+.sizegrp button:disabled{opacity:.4;cursor:default}
 .listen-btn{height:48px;padding:0 18px 0 14px;border-radius:14px;background:var(--hl-bg);box-shadow:inset 0 0 0 1.5px var(--hl-ring);color:var(--hl-fg);font-size:20px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .listen-btn:hover{filter:brightness(.96)}
 .listen-btn.wide{width:100%;height:56px;font-size:1.05rem}
@@ -85,7 +86,7 @@ h2{font-size:1.1rem;margin:1.1rem 0 .6rem;line-height:1.3}
 
 /* ---------- bottom tabs (sidebar on a wide screen) ---------- */
 .tabs{flex:none;display:flex;background:var(--card);box-shadow:0 -1.5px 0 var(--line);padding-bottom:env(safe-area-inset-bottom)}
-.tabs button{flex:1;min-width:0;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 6px;font-size:.82rem;line-height:1.15;font-weight:700;color:var(--muted);
+.tabs button{flex:1;min-width:0;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 6px;font-size:min(.82rem,28px);line-height:1.15;font-weight:700;color:var(--muted);
   border-top:4px solid transparent;position:relative;text-align:center}
 .tabs button[aria-selected=true]{color:var(--acc);border-top-color:var(--acc)}
 .tabs button:hover{background:var(--surf)}
@@ -175,12 +176,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .check input{width:28px;height:28px;accent-color:var(--acc)}
 
 /* ---------- cases ---------- */
-.h-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem}.h-row h2{margin:.4rem 0}
+.h-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem}.h-row h2{margin:.4rem 0}
 #tab-cases .case{margin:.8rem 0;display:grid;grid-template-columns:minmax(0,1fr);gap:.7rem}   /* the column never grows past the card */
 .case-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:.6rem;font-size:1.1rem;line-height:1.35}   /* largest text on a narrow phone: the status badge drops under the title */
 .case-head>*{min-width:0}
 .case-head .status{flex:0 1 auto;max-width:100%;height:auto;min-height:36px;white-space:normal;overflow-wrap:anywhere;padding-block:4px}   /* a long Malayalam status wraps inside its badge instead of leaving the card */
-.case-head b{font-size:1.1rem}
+.case-head b{font-size:min(1.1rem,9vw)}
 .status{flex:none;display:inline-flex;align-items:center;gap:.35rem;height:36px;padding:0 12px;border-radius:18px;font-weight:700;font-size:.8rem;white-space:nowrap}
 .st-Submitted,.st-Resolved{background:var(--info-bg);color:var(--info-fg)}
 .st-Drafted,.st-Waiting,.st-Escalated{background:var(--warn-bg);color:var(--warn-fg)}
@@ -260,7 +261,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 :root[data-motion="off"] *,:root[data-motion="off"] *::before,:root[data-motion="off"] *::after{animation:none!important}
 @media (prefers-reduced-motion: reduce){:root:not([data-motion="on"]) .hero-art .halo,:root:not([data-motion="on"]) .sky i{animation:none!important}}
 .title-card{margin:-32px 20px 0;position:relative;height:64px;border-radius:22px;background:var(--title-bg);box-shadow:var(--title-shadow);display:flex;align-items:center;justify-content:center}
-.h1like{font-size:1.4rem;font-weight:700;color:var(--title-fg);white-space:nowrap;line-height:44px}
+.h1like{font-size:min(1.4rem,7vw);font-weight:700;color:var(--title-fg);white-space:nowrap;line-height:44px}
 .home-copy{flex:1;display:flex;flex-direction:column;gap:0;min-height:0}
 .home-h1row{display:none}
 .seg2.langtabs{display:flex;margin-top:12px;border-bottom:1.5px solid var(--line);gap:0;justify-content:stretch}
@@ -556,7 +557,7 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 .clock-bar{flex-wrap:wrap;justify-content:space-between;text-align:left;padding:.35rem .8rem;row-gap:.3rem}
 #clockText{flex:1 1 11rem;min-width:0}      /* never squeezed to one word a line: if the button does not fit beside it, the button goes under it */
 .clock-btn{flex:none;max-width:100%;white-space:normal;line-height:1.25}
-@media (max-width:899px){.clock-bar{font-size:.72rem}}
+@media (max-width:899px){.clock-bar,.clock-bar .clock-btn{font-size:min(.72rem,20px)}}
 /* 900-1199px (small laptops, a narrow window): three columns leave the centre too thin, so the side columns shrink and the cards pick 2 or 3 per row */
 @media (min-width:900px) and (max-width:1199px){
   :root{--nav-w:224px;--side-w:280px}
@@ -629,3 +630,4 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 .ref-row{display:flex;flex-wrap:wrap;gap:.5rem}
 .ref-input{flex:1 1 10rem;min-width:0;min-height:48px;padding:0 .8rem;border-radius:14px;border:1.5px solid var(--line);background:var(--surf2);color:var(--ink);font:inherit;text-transform:uppercase}
 @media (max-width:400px){.filing-sec{padding-inline:12px}.f-row>.chipbtn{max-width:100%}}
+

@@ -321,10 +321,23 @@ function applyStatic() {
   if (!$("#login").hidden) renderLoginText();
   setMicState(micState);
 }
-const sizes = [18, 20, 24, 28, 32]; let sizeI = Math.min(4, Math.max(0, +(store.get("size") ?? 1)));
-function applySize() { document.documentElement.style.setProperty("--fs", sizes[sizeI] + "px"); store.set("size", sizeI); }
-document.querySelectorAll(".js-size-up").forEach(b => b.onclick = () => { sizeI = Math.min(4, sizeI + 1); applySize(); narrate(N.bigger); });
-document.querySelectorAll(".js-size-down").forEach(b => b.onclick = () => { sizeI = Math.max(0, sizeI - 1); applySize(); narrate(N.smaller); });
+/* Ten text sizes. The choice is saved in pixels ("fs"); an older saved choice was a position in the old five-size list, and is kept. */
+const sizes = [14, 16, 18, 20, 22, 24, 28, 32, 36, 40], OLD_SIZES = [18, 20, 24, 28, 32];
+const savedPx = +(store.get("fs") ?? OLD_SIZES[+(store.get("size") ?? 1)] ?? 20);
+let sizeI = Math.max(0, sizes.indexOf(savedPx)); if (sizes[sizeI] !== savedPx) sizeI = sizes.indexOf(20);
+const shown = (px) => Math.min(px, Math.max(32, innerWidth * 0.09));             // the same cap as html's font-size in style.css
+function applySize() {
+  sizeI = Math.min(sizes.length - 1, Math.max(0, sizeI));
+  document.documentElement.style.setProperty("--fs", sizes[sizeI] + "px"); store.set("fs", sizes[sizeI]); store.del("size");
+  document.querySelectorAll(".js-size-down").forEach(b => { b.disabled = sizeI === 0; });               // greyed out at the ends
+  document.querySelectorAll(".js-size-up").forEach(b => { b.disabled = sizeI === sizes.length - 1 || shown(sizes[sizeI + 1]) < shown(sizes[sizeI]) + 2; });      // under 2px more is no real step
+}
+addEventListener("resize", () => applySize());
+document.querySelectorAll(".js-size-up").forEach(b => b.onclick = () => { if (b.disabled) return; sizeI++; applySize(); narrate(N.bigger); });
+document.querySelectorAll(".js-size-down").forEach(b => b.onclick = () => {      // always a visible step: skip sizes this screen shows the same
+  do sizeI--; while (sizeI > 0 && shown(sizes[sizeI]) > shown(sizes[sizeI + 1]) - 2);
+  applySize(); narrate(N.smaller);
+});
 function toggleVoice() {
   narrationOn = !narrationOn; store.set("narr", narrationOn ? "on" : "off"); applyStatic();
   if (narrationOn) speak(t("voice_on"), { force: true }); else { stopPlayback(); toast(t("voice_off")); }
