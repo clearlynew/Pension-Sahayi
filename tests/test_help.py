@@ -13,7 +13,7 @@ os.environ.setdefault("PS_DB", os.path.join(tempfile.mkdtemp(), "help.db"))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from backend import main, places  # noqa: E402
+from backend import main  # noqa: E402
 from tests import holdout_corpus as H  # noqa: E402
 from tests import phrasing_corpus as C  # noqa: E402
 
@@ -103,10 +103,12 @@ def test_help_and_talk_to_someone_sheets_exist():
     assert "Kerala Chief Minister's grievance helpline" in JS and 'href: CMO_URL' in JS and "https://cmo.kerala.gov.in/" in JS
 
 
-def test_the_akshaya_link_opens_the_list_for_the_persons_district():
-    assert '"https://akshaya.kerala.gov.in/centers" + (view?.district?.n ? "?district=" + view.district.n : "")' in JS
-    n = {en: i + 1 for i, (en, _) in enumerate(places.DISTRICTS)}
-    assert (n["Kottayam"], n["Ernakulam"], n["Kozhikode"]) == (5, 7, 11)   # the numbers the Akshaya portal uses, as seen in its pages
+def test_the_akshaya_button_searches_the_map_for_the_persons_district():
+    # The portal's /centers list did not load from India (9 Dec 2026), so the button is a Maps search for the person's district.
+    assert "/centers" not in JS
+    assert '"https://www.google.com/maps/search/?api=1&query=" +' in JS
+    assert 'encodeURIComponent(view?.district?.en ? `Akshaya centre ${view.district.en} Kerala` : "Akshaya centre near me")' in JS
+    assert 'href: akshayaMap()' in JS and 'href: AKSHAYA_URL' in JS and '"https://akshaya.kerala.gov.in/"' in JS
 
 
 def test_the_view_carries_the_failed_answer_count_and_the_local_body():

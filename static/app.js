@@ -1119,10 +1119,12 @@ function caseSummary() {
   if (!open.length) lines.push("", ml ? "ഇതുവരെ ആവശ്യങ്ങളൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല." : "No cases recorded yet.");
   return lines.join("\n").trim();
 }
-/* Checked 7 Dec 2026: 1076 is on cmo.kerala.gov.in. The Akshaya portal lists centres by district at /centers?district=N, N in Kerala's
-   usual order (Kottayam 5, Ernakulam 7, Kozhikode 11 seen in search results; the site does not answer outside India, so the rest is that order). */
+/* Checked 7 Dec 2026: 1076 is on cmo.kerala.gov.in. Checked 9 Dec 2026 from India: the Akshaya portal's main page loads but its
+   centres list does not, so the button searches Google Maps (nearest centres, phone numbers, hours, directions) and the portal is a second link. */
 const CMO_URL = "https://cmo.kerala.gov.in/index-en.html";
-const akshayaList = () => "https://akshaya.kerala.gov.in/centers" + (view?.district?.n ? "?district=" + view.district.n : "");
+const AKSHAYA_URL = "https://akshaya.kerala.gov.in/";
+const akshayaMap = () => "https://www.google.com/maps/search/?api=1&query=" +
+  encodeURIComponent(view?.district?.en ? `Akshaya centre ${view.district.en} Kerala` : "Akshaya centre near me");
 function openPerson() {
   closeHelp(); closeDisplay();
   const ml = lang === "ml", lb = view?.local_body ? L(view.local_body) : "", dist = view?.district;
@@ -1133,10 +1135,12 @@ function openPerson() {
       ml ? "ക്ഷേമ പെൻഷൻ വിഭാഗത്തിൽ ചോദിക്കൂ. പെൻഷൻ എന്തുകൊണ്ട് നിന്നു എന്ന് അവർക്ക് നോക്കാം, പരാതിയും അപ്പീലും സ്വീകരിക്കാം."
          : "Ask for the welfare pension section. They can look up why a pension stopped, and take a complaint or an appeal."),
     place("idcard", ml ? "അക്ഷയ കേന്ദ്രം" : "Akshaya centre",
-      ml ? "മസ്റ്ററിംഗിനും ഓൺലൈൻ അപേക്ഷകൾക്കും അക്ഷയ കേന്ദ്രം സഹായിക്കും. ജില്ലയിലെ കേന്ദ്രങ്ങളുടെ ഫോൺ നമ്പറുകൾ ഈ പട്ടികയിലുണ്ട്. തുറന്നില്ലെങ്കിൽ, അടുത്തുള്ള കേന്ദ്രം പഞ്ചായത്ത് ഓഫീസിൽ ചോദിക്കാം."
-         : "An Akshaya centre helps with mustering and online forms. This list has the centres in your district with their phone numbers. If it does not open, your panchayat office can tell you the nearest one.",
-      el("a", { class: "btn", href: akshayaList(), target: "_blank", rel: "noopener" }, ic("link", 20),
-        dist ? (ml ? `${dist.ml} ജില്ലയിലെ അക്ഷയ കേന്ദ്രങ്ങൾ` : `Akshaya centres in ${dist.en}`) : (ml ? "അക്ഷയ കേന്ദ്രങ്ങൾ" : "Akshaya centres"))),
+      ml ? "മസ്റ്ററിംഗിനും ഓൺലൈൻ അപേക്ഷകൾക്കും അക്ഷയ കേന്ദ്രം സഹായിക്കും. അടുത്തുള്ള കേന്ദ്രങ്ങളും അവയുടെ ഫോൺ നമ്പറും സമയവും വഴിയും മാപ്പിൽ കാണാം. അടുത്തുള്ള കേന്ദ്രം പഞ്ചായത്ത് ഓഫീസിലും ചോദിക്കാം."
+         : "An Akshaya centre helps with mustering and online forms. The map shows the nearest centres with their phone numbers, hours and directions. Your panchayat office can also tell you the nearest one.",
+      el("div", { class: "row wrap" },
+        el("a", { class: "btn", href: akshayaMap(), target: "_blank", rel: "noopener" }, ic("link", 20),
+          dist ? (ml ? `${dist.ml} ജില്ലയിലെ അക്ഷയ കേന്ദ്രങ്ങൾ മാപ്പിൽ` : `Akshaya centres in ${dist.en} on the map`) : (ml ? "അടുത്തുള്ള അക്ഷയ കേന്ദ്രങ്ങൾ മാപ്പിൽ" : "Nearest Akshaya centres on the map")),
+        el("a", { class: "btn", href: AKSHAYA_URL, target: "_blank", rel: "noopener" }, ic("link", 20), "akshaya.kerala.gov.in"))),
     place("phone", ml ? "1076 · കേരള മുഖ്യമന്ത്രിയുടെ പരാതി ഹെൽപ്പ്‌ലൈൻ (സൗജന്യം)" : "1076 · Kerala Chief Minister's grievance helpline (toll-free)",
       ml ? "പരാതി ആരും കേൾക്കുന്നില്ലെങ്കിൽ ഇവിടെ വിളിക്കാം. cmo.kerala.gov.in വഴി ഓൺലൈനായി പരാതി നൽകാം, അതിന്റെ സ്ഥിതിയും അറിയാം."
          : "For a complaint nobody is acting on. You can also file it online at cmo.kerala.gov.in and check its status there.",
