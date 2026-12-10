@@ -4,7 +4,8 @@ ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# patient on slow connections: a big package on a weak network is retried instead of failing the whole build
+RUN pip install --retries 10 --timeout 120 -r requirements.txt
 
 # offline voices are downloaded (and checksum-checked) at build time instead of being stored in git
 COPY scripts/fetch_voices.py scripts/fetch_voices.py
