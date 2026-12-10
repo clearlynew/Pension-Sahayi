@@ -1784,7 +1784,19 @@ def commit_letter_field(S: Sess, fid: str, val: dict) -> dict:
 
 def approve_letter(S: Sess) -> dict:
     lid = S.ctx["letter_id"]
-    db.update(S.c, "letters", lid, status="approved")
+    by = "caregiver" if S.prof("role") == "caregiver" else "pensioner"
+    db.update(S.c, "letters", lid, status="approved", approved_by=by, approved_day=S.off)
+    L0 = db.row(S.c, "SELECT case_id FROM letters WHERE id=?", lid)
+    case0 = db.row(S.c, "SELECT status FROM cases WHERE id=?", L0["case_id"]) if L0 else None
+    if case0:                                   # the record of who said yes: a caregiver's tick is a declaration, so it is kept and shown
+        nm = S.prof("name") or ""
+        if by == "caregiver":
+            ml = f"കത്ത് അംഗീകരിച്ചത്: ഒരു സഹായി, {nm} സമ്മതിക്കുന്നു എന്ന് ടിക്ക് ചെയ്ത്." if nm else "കത്ത് അംഗീകരിച്ചത്: ഒരു സഹായി, പെൻഷൻകാരൻ സമ്മതിക്കുന്നു എന്ന് ടിക്ക് ചെയ്ത്."
+            en = f"Letter approved by a caregiver, who ticked that {nm} agrees." if nm else "Letter approved by a caregiver, who ticked that the pensioner agrees."
+        else:
+            ml = f"കത്ത് അംഗീകരിച്ചത്: {nm} തന്നെ." if nm else "കത്ത് അംഗീകരിച്ചത്: പെൻഷൻകാരൻ തന്നെ."
+            en = f"Letter approved by {nm} (the pensioner)." if nm else "Letter approved by the pensioner."
+        _event(S, L0["case_id"], case0["status"], ml, en)
     ctype = S.ctx["case"]["type"] if S.ctx.get("case") else ""
     if S.mode == "guided" and ctype in ("pension_stopped", "complaint"):
         S.ctx.update(cur="reference", cand=None, fails=0)
@@ -1871,8 +1883,10 @@ def finalize(S: Sess, ref: str) -> dict:
         _event(S, cid, "Waiting", f"ഓർമ്മപ്പെടുത്തൽ കത്ത് അയച്ചു ({shown_ml})", f"Follow-up sent ({shown_en})")
         nxt = S.day_date(sub_day + 30)
         nml, nen = _w(S, nxt)
-        tail = (f"{nml}-ന് മറുപടി ഇല്ലെങ്കിൽ ഞാൻ അപ്പീൽ കത്ത് നിർദ്ദേശിക്കും.",
-                f"If there is still no reply on {nen}, I will suggest an appeal letter.")
+        tail = ((f"{nml}-ന് മറുപടി ഇല്ലെങ്കിൽ 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
+                 f"If there is still no reply by {nen}, tap 'Next steps'.") if is_board(case) else
+                (f"{nml}-ന് മറുപടി ഇല്ലെങ്കിൽ ഞാൻ അപ്പീൽ കത്ത് നിർദ്ദേശിക്കും.",
+                 f"If there is still no reply on {nen}, I will suggest an appeal letter."))
     else:
         route = L.get("route") or "delay"
         lvl = max(L["level"] or 1, 1)
@@ -2972,10 +2986,13 @@ def snapshot(c, sid: str) -> dict:
         cs["events"] = db.rows(c, "SELECT * FROM case_events WHERE case_id=? ORDER BY id", cs["id"])
         for e in cs["events"]:
             e["date"] = {"iso": S.day_date(e["day"] or 0).isoformat(), "ml": tu.ml_date(S.day_date(e["day"] or 0)), "en": tu.en_date(S.day_date(e["day"] or 0))}
-        cs["letters"] = db.rows(c, "SELECT id,kind,status,reference,flag_note,level,route,body,body_en,created_day,sent_day FROM letters WHERE case_id=? AND status!='cancelled' ORDER BY id", cs["id"])
+        cs["letters"] = db.rows(c, "SELECT id,kind,status,reference,flag_note,level,route,body,body_en,created_day,sent_day,approved_by,approved_day FROM letters WHERE case_id=? AND status!='cancelled' ORDER BY id", cs["id"])
         for l in cs["letters"]:             # every letter of the case, sent or draft, so the person can read it again any time
             d = S.day_date((l["sent_day"] if l["sent_day"] is not None else l["created_day"]) or 0)
             l["date"] = {"iso": d.isoformat(), "ml": tu.ml_date(d), "en": tu.en_date(d)}
+            if l["approved_day"] is not None:
+                a = S.day_date(l["approved_day"])
+                l["approved"] = {"by": l["approved_by"], "iso": a.isoformat(), "ml": tu.ml_date(a), "en": tu.en_date(a)}
     rem = db.rows(c, "SELECT * FROM reminders WHERE session_id=? ORDER BY due_day", sid)
     for r in rem:
         r["date"] = {"iso": S.day_date(r["due_day"]).isoformat(), "ml": tu.ml_date(S.day_date(r["due_day"])), "en": tu.en_date(S.day_date(r["due_day"]))}

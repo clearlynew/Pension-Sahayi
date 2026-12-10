@@ -28,7 +28,7 @@ def test_a_simulated_send_gets_the_apps_own_case_id_and_no_government_looking_nu
     c.say("yes")
     ref = c.snap["cases"][0]["reference"]
     assert ref.startswith("APP-LOCAL-") and not re.search(r"KSMART-\d{4}", ref)
-    assert "simulated" in c.snap["cases"][0]["events"][0]["note_en"].lower() or "simulated" in c.snap["cases"][0]["events"][1]["note_en"].lower()
+    assert any("simulated" in e["note_en"].lower() for e in c.snap["cases"][0]["events"])
     c.say(None, action="start_letter", case_id=c.snap["cases"][0]["id"], kind="followup")
     letter = c.view["ui"]["letter"]
     assert "APP-LOCAL" not in letter["body"] and "APP-LOCAL" not in letter["body_en"] and "reference number" not in letter["body_en"]

@@ -100,6 +100,7 @@ const I = {
   fam_on_btn: ["കുടുംബത്തെ അറിയിക്കാൻ തുടങ്ങൂ", "Turn on family updates"],
   clock_reset: ["പുതുതായി തുടങ്ങാം", "Start over"],
   letters_h: ["കത്തുകൾ", "Letters"], view_btn: ["കാണൂ", "View"], ls_sent: ["അയച്ചു", "Sent"], ls_draft: ["ഡ്രാഫ്റ്റ്", "Draft"],
+  appr_self: ["പെൻഷൻകാരൻ തന്നെ അംഗീകരിച്ചു", "Approved by the pensioner"], appr_care: ["ഒരു സഹായി അംഗീകരിച്ചു (പെൻഷൻകാരൻ സമ്മതിക്കുന്നു എന്ന് ടിക്ക് ചെയ്ത്)", "Approved by a caregiver, who ticked that the pensioner agrees"],
   lk_initial: ["ആദ്യ കത്ത്", "First letter"], lk_followup: ["ഓർമ്മപ്പെടുത്തൽ കത്ത്", "Follow-up letter"], lk_appeal: ["അപ്പീൽ", "Appeal"],
   no_letters: ["ഇതുവരെ കത്തുകളില്ല.", "No letters yet."], signed_as: ["ലോഗിൻ ചെയ്തത്", "Signed in as"], demo_acct: ["ഡെമോ അക്കൗണ്ട്", "Demo account"],
   options_are: ["ഓപ്ഷനുകൾ:", "Your options are:"], or_more: ["ഇതൊന്നുമല്ലെങ്കിൽ കൂടുതൽ കാണാം.", "Or tap more to see others."],
@@ -705,6 +706,7 @@ function openLetterSheet(l, caseTitle) {
   $("#letterSheetTitle").textContent = letterKind(l);
   $("#letterSheetBody").replaceChildren(
     ...(caseTitle ? [el("div", { class: "note" }, caseTitle + (l.reference ? " · " + refLabel(l.reference) + ": " + l.reference : ""))] : []),
+    ...(l.approved ? [el("div", { class: "note appr" }, t(l.approved.by === "caregiver" ? "appr_care" : "appr_self") + " · " + shortDate(l.approved))] : []),
     ...letterBlocks(l, "sheetLetter", true),
     el("div", { class: "tools-row" },
       el("button", { class: "chipbtn", type: "button", onclick: () => speak(lang === "en" && l.body_en ? l.body_en : l.body, { force: true }) }, ic("speaker", 20), t("read_again")),

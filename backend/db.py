@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS letters(
   id INTEGER PRIMARY KEY AUTOINCREMENT, case_id INTEGER NOT NULL REFERENCES cases(id), session_id TEXT NOT NULL REFERENCES sessions(id),
   kind TEXT NOT NULL CHECK (kind IN ('initial','followup','appeal')),
   body TEXT, body_en TEXT, to_office TEXT, status TEXT DEFAULT 'drafted', reference TEXT, flag_note TEXT, extra_note TEXT,
-  created_day INTEGER DEFAULT 0, sent_day INTEGER);
+  created_day INTEGER DEFAULT 0, sent_day INTEGER, approved_by TEXT, approved_day INTEGER);
 CREATE TABLE IF NOT EXISTS reminders(
   id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL REFERENCES sessions(id), case_id INTEGER, due_day INTEGER,
   text_ml TEXT, text_en TEXT, fired INTEGER DEFAULT 0);
@@ -95,6 +95,9 @@ def conn():
                 c.execute("ALTER TABLE letters ADD COLUMN level INTEGER DEFAULT 0")
             if "route" not in [r[1] for r in c.execute("PRAGMA table_info(letters)")]:      # 'delay' (service not delivered) or 'rejection' (application rejected)
                 c.execute("ALTER TABLE letters ADD COLUMN route TEXT DEFAULT 'delay'")
+            for col, typ in (("approved_by", "TEXT"), ("approved_day", "INTEGER")):    # who said yes to a letter, and when
+                if col not in [r[1] for r in c.execute("PRAGMA table_info(letters)")]:
+                    c.execute(f"ALTER TABLE letters ADD COLUMN {col} {typ}")
             c.execute("DROP TABLE IF EXISTS login_codes")
             c.execute("DELETE FROM auth_tokens WHERE expires < CAST(strftime('%s','now') AS INTEGER)")      # forget expired logins
             c.commit()
