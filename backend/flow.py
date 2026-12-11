@@ -152,11 +152,11 @@ FIELDS: dict[str, Field] = {f.id: f for f in [
     Field("month_stopped", "case", "month", ("നിന്ന മാസം", "Month it stopped"),
           ("ഏത് മാസം മുതലാണ് പെൻഷൻ കിട്ടാതായത്?", "From which month did the pension stop?")),
     Field("dob_aadhaar", "case", "dob", ("ആധാറിലെ ജനനത്തീയതി", "Birth date on Aadhaar"),
-          ("ആധാറിലെ ജനനത്തീയതി പറയാമോ? വേണ്ടെങ്കിൽ 'അറിയില്ല' എന്ന് പറയൂ.",
-           "Can you tell the birth date on Aadhaar? Say 'don't know' to skip."), optional=True),
+          ("ആധാറിൽ ജനനത്തീയതി എന്താണ്? അറിയില്ലെങ്കിൽ 'അറിയില്ല' എന്ന് പറയൂ.",
+           "What is the birth date on Aadhaar? If you don't know, say 'don't know'."), optional=True),
     Field("dob_passbook", "case", "dob", ("പെൻഷൻ രേഖയിലെ ജനനത്തീയതി", "Birth date on pension record"),
-          ("പെൻഷൻ രേഖയിലെ ജനനത്തീയതി പറയാമോ? വേണ്ടെങ്കിൽ 'അറിയില്ല' എന്ന് പറയൂ.",
-           "Can you tell the birth date on the pension record? Say 'don't know' to skip."), optional=True),
+          ("പെൻഷൻ രേഖയിൽ ജനനത്തീയതി എന്താണ്? അറിയില്ലെങ്കിൽ 'അറിയില്ല' എന്ന് പറയൂ.",
+           "What is the birth date on the pension record? If you don't know, say 'don't know'."), optional=True),
     Field("akshaya_reach", "case", "choice", ("അക്ഷയ കേന്ദ്രത്തിൽ എത്താം", "Can reach Akshaya centre"),
           ("അടുത്തുള്ള അക്ഷയ കേന്ദ്രത്തിൽ നിങ്ങൾക്ക് എത്താൻ കഴിയുമോ?", "Can you reach the nearest Akshaya centre?"),
           [_c("yes", "അതെ, എത്താം", "Yes, I can", "@yes"), _c("no", "ഇല്ല, എത്താൻ കഴിയില്ല", "No, I cannot", "@no")]),
@@ -679,7 +679,7 @@ def smart_recover(S: Sess, heard: str) -> dict | None:
             h = HINTS.get(S.ctx.get("cur"))
             return _represent(S, *h) if h else None
         if it == "yes" and st == "letter_review":    # sending is never decided by the model's reading: it asks for a clear yes instead
-            return _represent(S, "കത്ത് അയയ്ക്കാൻ 'അതെ' എന്ന് വ്യക്തമായി പറയൂ.", "To send the letter, please say 'yes' clearly.")
+            return _represent(S, "കത്ത് അയയ്ക്കാൻ 'ശരി' എന്ന് വ്യക്തമായി പറയൂ.", "To send the letter, please say 'yes' clearly.")
         if it in ("yes", "no", "change", "keep"):
             if it == "keep":
                 if st == "letter_change":
@@ -1382,8 +1382,10 @@ def _office_short(S: Sess) -> tuple[str, str]:
 def _fix_steps(S: Sess) -> tuple[str, str]:
     """How a name that differs between Aadhaar and the records is really put right: Aadhaar first, then the bank; for fisheries, in person at the Fisheries office."""
     if (S.ctx["case"]["slots"].get("pension_type") or {}).get("v") == "fisheries":
-        return ("തിരുത്തിയ ആധാർ കാർഡും പെൻഷൻ പാസ്ബുക്കുമായി അടുത്തുള്ള ഫിഷറീസ് ഡിപ്പാർട്ട്മെന്റ് ഓഫീസിൽ നേരിട്ട് പോകൂ.",
-                "Take the corrected Aadhaar card and the pension passbook to the nearest Fisheries Department office in person.")
+        return ("തിരുത്തിയ ആധാർ കാർഡും പെൻഷൻ പാസ്ബുക്കുമായി അടുത്തുള്ള ഫിഷറീസ് ഡിപ്പാർട്ട്മെന്റ് ഓഫീസിൽ നേരിട്ട് പോകൂ. "
+                "പെൻഷൻ നൽകുന്നത് ഫിഷറീസ് ബോർഡാണ്; അത് വീണ്ടും തുടങ്ങാൻ ആവശ്യപ്പെടുന്നതാണ് ഈ കത്ത്.",
+                "Take the corrected Aadhaar card and the pension passbook to the nearest Fisheries Department office in person. "
+                "The letter goes to the Fisheries Board, which pays the pension, asking it to restart.")
     return ("ആദ്യം ആധാർ എൻറോൾമെന്റ്/അപ്ഡേറ്റ് കേന്ദ്രത്തിൽ ആധാർ തിരുത്തണം, അതിനുശേഷം ബാങ്ക് രേഖയും.",
             "First correct the Aadhaar at an enrolment or update centre, then the bank record.")
 
@@ -1906,7 +1908,7 @@ def finalize(S: Sess, ref: str) -> dict:
         else:
             tail = ("റിവിഷൻ ഹർജി നൽകി. ഇനിയുള്ള വഴികൾ അറിയാൻ 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
                     "The revision petition is sent. Tap 'What else can I do?' for the next options.")
-    fam = ("മകനെ/മകളെ അറിയിച്ചിട്ടുണ്ട്." if S.family else "", "Your family has been told." if S.family else "")
+    fam = ("കുടുംബത്തെ അറിയിച്ചിട്ടുണ്ട്." if S.family else "", "Your family has been told." if S.family else "")
     if official:
         _feed(S, "submitted", f"{S.prof('name')}-ന്റെ കത്ത് അയച്ചു. റഫറൻസ്: {ref}", f"{S.prof('name')}'s letter was sent. Reference: {ref}", lid)
         ml = f"കത്ത് അയച്ചു. റഫറൻസ് നമ്പർ: {spoken[0]}. {tail[0]} {fam[0]}".strip()
@@ -2187,7 +2189,7 @@ def apply_case_event(S: Sess, cid: int, kind: str, how: str | None = None) -> di
     S.c.execute("UPDATE reminders SET fired=1 WHERE case_id=?", (cid,))
     S.ctx["proposals"] = [p for p in S.ctx["proposals"] if p.get("case_id") != cid]
     _feed(S, "resolved", f"സന്തോഷവാർത്ത: '{c['title_ml']}' പരിഹരിച്ചു.", f"Good news: '{c['title_en']}' is resolved.")
-    fam = (" മകനെ/മകളെ അറിയിച്ചിട്ടുണ്ട്.", " Your family has been told.") if S.family else ("", "")
+    fam = (" കുടുംബത്തെ അറിയിച്ചിട്ടുണ്ട്.", " Your family has been told.") if S.family else ("", "")
     return finish(S, (f"വളരെ സന്തോഷം. ആവശ്യം പരിഹരിച്ചതായി രേഖപ്പെടുത്തി.{fam[0]} ഇനി ഒന്നും ചെയ്യേണ്ടതില്ല.",
                       f"Wonderful. The case is marked resolved.{fam[1]} Nothing more to do."))
 
