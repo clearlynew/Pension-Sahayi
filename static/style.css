@@ -631,3 +631,16 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 .ref-input{flex:1 1 10rem;min-width:0;min-height:48px;padding:0 .8rem;border-radius:14px;border:1.5px solid var(--line);background:var(--surf2);color:var(--ink);font:inherit;text-transform:uppercase}
 @media (max-width:400px){.filing-sec{padding-inline:12px}.f-row>.chipbtn{max-width:100%}}
 
+
+/* the concept filing screen (demo only): a loud banner on every step, so it is never mistaken for a real government system */
+.cp-banner{padding:.6rem .8rem;border-radius:12px;font-weight:700;font-size:min(.95rem,5vw);text-align:center;overflow-wrap:anywhere;
+  color:#3b2a00;background:repeating-linear-gradient(-45deg,#ffd54a 0 14px,#ffe48a 14px 28px);border:2px dashed #7a5a00}
+.cp-tag{display:inline-block;margin-left:.4rem;padding:0 .45rem;border-radius:999px;font-size:.72rem;background:var(--surf);color:var(--muted);vertical-align:middle}
+.cp-sub{margin:.9rem 0 .3rem;font-size:.95rem}
+.cp-ask{font-weight:700;font-size:1.05rem;margin:.4rem 0}
+.cp-acts{display:flex;flex-wrap:wrap;gap:.6rem}.cp-acts .btn{flex:1 1 12rem;min-width:0}
+.cp-sms,.cp-ref{display:grid;gap:.2rem;padding:.7rem .9rem;margin:.4rem 0 .8rem;border-radius:12px;background:var(--surf);overflow-wrap:anywhere}
+.cp-sms b{font-size:1.6rem;letter-spacing:.15em}.cp-ref b{font-size:1.15rem}
+.cp-otp{font-size:1.4rem;letter-spacing:.3em;max-width:10rem}
+.cp-bad{color:var(--err,#b3261e);font-weight:700;margin:.3rem 0}
+.cp-open{margin-top:.4rem;white-space:normal;text-align:left}

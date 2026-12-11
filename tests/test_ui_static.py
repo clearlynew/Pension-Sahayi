@@ -123,3 +123,16 @@ def test_small_phone_header_rules_and_big_radio_buttons_exist():
     css = (STATIC / "style.css").read_text(encoding="utf8")
     assert "@media (max-width:380px)" in css and "@media (max-width:340px)" in css and ".top-r2" not in css      # one header row now
     assert ".modes input{width:32px;height:32px" in css
+
+
+def test_the_concept_filing_screen_is_demo_only_labelled_on_every_step_and_never_sends_anything():
+    js = (STATIC / "app.js").read_text(encoding="utf8")
+    fn = js[js.index("function openConcept("):js.index("function closeConcept(")]
+    assert "!demoMode()) return" in fn                                            # unreachable outside the demo
+    assert "demoMode() ? el(\"button\", { class: \"btn cp-open\"" in js           # and its button only shows in the demo
+    assert fn.count("body.replaceChildren(banner") == 3                         # the "concept, not a real system" banner on all three steps
+    for call in ("fetch(", "turn(", "api(", "store.set(", "navigator.sendBeacon"):  # nothing leaves the page or is kept
+        assert call not in fn, call
+    blk, _ = _labels()
+    assert "not a real government system" in blk and "Concept reference, not a real government number" in blk
+    assert 'id="conceptSheet"' in (STATIC / "index.html").read_text(encoding="utf8")

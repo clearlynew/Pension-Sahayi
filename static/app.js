@@ -120,6 +120,29 @@ const I = {
   who_help: ["മറ്റൊരാളെ സഹായിക്കുന്നു", "I am helping someone"], who_help_d: ["അമ്മ, അച്ഛൻ, ബന്ധു അല്ലെങ്കിൽ അയൽക്കാർ", "A parent, relative or neighbour"],
   who_note: ["ഇത് പിന്നീട് മാറ്റാം.", "You can change this later."],
   tour_next: ["അടുത്തത്", "Next"], tour_done: ["തുടങ്ങാം", "Got it"], tour_skip: ["ഒഴിവാക്കൂ", "Skip"], tour_again: ["എങ്ങനെ ഉപയോഗിക്കാം: വീണ്ടും കാണിക്കൂ", "Show me around again"],
+  cp_btn: ["ആശയം: വകുപ്പിന്റെ അനുമതിയോടെ ഫയൽ ചെയ്യുന്നത്", "Concept: filing with the department's approval"],
+  cp_h: ["സർക്കാർ പോർട്ടൽ (ആശയം)", "Government portal (concept)"],
+  cp_banner: ["ആശയം മാത്രം · ഇത് യഥാർത്ഥ സർക്കാർ സംവിധാനമല്ല · ഒന്നും എങ്ങോട്ടും അയയ്ക്കുന്നില്ല", "Concept only · not a real government system · nothing is sent anywhere"],
+  cp_intro: ["വകുപ്പ് അനുമതി നൽകിയാൽ, നിങ്ങൾ പറഞ്ഞ വിവരങ്ങൾ വെച്ച് ആപ്പ് ഔദ്യോഗിക ഫോം പൂരിപ്പിക്കും. നിങ്ങൾ പരിശോധിച്ച് സമ്മതിച്ചാൽ മാത്രം സമർപ്പിക്കും.",
+             "With the department's approval, the app would fill in the official form from what you told it. It is submitted only after you check it and say yes."],
+  cp_form_h: ["പൂരിപ്പിച്ച ഫോം", "The form, filled in"], cp_filled: ["നിങ്ങളുടെ ഉത്തരങ്ങളിൽ നിന്ന്", "From your answers"],
+  cp_f_name: ["അപേക്ഷകന്റെ പേര്", "Applicant's name"], cp_f_lb: ["തദ്ദേശ സ്ഥാപനം", "Local body"], cp_f_as: ["അപേക്ഷിക്കുന്നത്", "Applying as"],
+  cp_self: ["സ്വന്തമായി", "Self"], cp_other: ["മറ്റൊരാൾക്ക് വേണ്ടി (സഹായി)", "For another person (caregiver)"],
+  cp_f_pension: ["പെൻഷൻ", "Pension"], cp_f_office: ["ഓഫീസ്", "Office"], cp_f_issue: ["വിഷയം", "Subject"], cp_f_desc: ["വിവരണം", "Description"],
+  cp_f_docs: ["ഒപ്പം ചേർക്കേണ്ട രേഖകൾ", "Documents to attach"],
+  cp_ask: ["ഞാൻ ഫോം പൂരിപ്പിച്ചു. ഇത് സമർപ്പിക്കട്ടെ?", "I've filled in the form. Shall I submit it?"],
+  cp_yes: ["അതെ, സമർപ്പിക്കൂ", "Yes, submit it"], cp_no: ["ഇപ്പോൾ വേണ്ട", "Not now"],
+  cp_otp_h: ["ഒറ്റത്തവണ കോഡ്", "One-time code"],
+  cp_otp_say: ["പെൻഷൻകാരന്റെ ഫോണിൽ ഒരു കോഡ് വരും. അത് പറയൂ, അല്ലെങ്കിൽ ഇവിടെ എഴുതൂ.", "A code is sent to the pensioner's phone. Read it out, or type it here."],
+  cp_otp_demo: ["ഡെമോ കോഡ് (യഥാർത്ഥ SMS അയയ്ക്കുന്നില്ല)", "Demo code (no real SMS is sent)"],
+  cp_otp_note: ["യഥാർത്ഥ പതിപ്പിൽ ഈ കോഡ് നേരിട്ട് സർക്കാർ സംവിധാനത്തിലേക്ക് പോകും; ആപ്പ് അത് സൂക്ഷിക്കില്ല.", "In the real version the code goes straight to the government's system; the app never keeps it."],
+  cp_otp_go: ["സ്ഥിരീകരിക്കൂ", "Confirm"], cp_otp_bad: ["ഈ കോഡ് ശരിയല്ല. വീണ്ടും നോക്കൂ.", "That code doesn't match. Please try again."],
+  cp_done_h: ["സമർപ്പിച്ചു (ആശയം)", "Submitted (concept)"],
+  cp_done_say: ["സമർപ്പിച്ചു. ഇതൊരു ആശയം മാത്രമാണ്; ഒന്നും അയച്ചിട്ടില്ല.", "Submitted. This is only a concept; nothing was sent."],
+  cp_ref: ["ആശയ റഫറൻസ്, യഥാർത്ഥ സർക്കാർ നമ്പറല്ല", "Concept reference, not a real government number"],
+  cp_done_note: ["യഥാർത്ഥ പതിപ്പിൽ ഈ നമ്പർ വകുപ്പിൽ നിന്ന് തിരികെ വരും, കേസിൽ സൂക്ഷിക്കും, പിന്നീടുള്ള കത്തുകളിൽ ചേർക്കും, കുടുംബത്തെ അറിയിക്കും. ഇപ്പോൾ ഇത് എവിടെയും സൂക്ഷിക്കുന്നില്ല.",
+                 "In the real version this number would come back from the department, be saved to the case, quoted in later letters, and the family would be told. Right now it is not saved anywhere."],
+  cp_close: ["അടയ്ക്കൂ", "Close"],
   filing_btn: ["സ്വയം ഫയൽ ചെയ്യാൻ", "File it yourself"], filing_h: ["സ്വയം ഫയൽ ചെയ്യാൻ", "File it yourself"],
   where_h: ["എവിടെ നൽകണം", "Where to file"], fields_h: ["ഈ ക്രമത്തിൽ പകർത്തൂ", "Copy these, in this order"],
   docs_h: ["കയ്യിൽ കരുതേണ്ടവ", "Keep these ready"], docs_note: ["ഓഫീസ് മറ്റു രേഖകളും ചോദിച്ചേക്കാം.", "The office may ask for others too."],
@@ -1172,7 +1195,7 @@ function renderNeedHelp() {
     el("div", { class: "row wrap" }, chip, el("button", { class: "chipbtn", type: "button", onclick: openPerson }, ic("phone", 20), t("person_h"))));
   $("#ui").append(card);
 }
-const anySheetOpen = () => ["#helpSheet", "#personSheet", "#filingSheet", "#settings", "#letterSheet", "#dialog", "#login", "#splash", "#demoSheet", "#whoSheet", "#tour"].some(s => !$(s).hidden);
+const anySheetOpen = () => ["#helpSheet", "#personSheet", "#filingSheet", "#conceptSheet", "#settings", "#letterSheet", "#dialog", "#login", "#splash", "#demoSheet", "#whoSheet", "#tour"].some(s => !$(s).hidden);
 function armIdle() {
   clearTimeout(idleT);
   idleT = setTimeout(() => {
@@ -1276,10 +1299,64 @@ function openFiling(cid) {
       p.letter_status === "sent" && !p.reference ? el("p", { class: "note" }, t("sim_sent")) : "",
       p.can_record ? [el("p", {}, t("ref_ask")), el("div", { class: "ref-row" }, refBox, el("button", { class: "btn primary", type: "button", onclick: saveRef }, t("ref_save")))]
         : el("p", { class: "note" }, t("ref_first"))),
-    el("p", { class: "note" }, t("files_nothing")));
+    el("p", { class: "note" }, t("files_nothing")),
+    demoMode() ? el("button", { class: "btn cp-open", type: "button", onclick: () => { closeFiling(); openConcept(cid); } }, ic("doc", 22), t("cp_btn")) : "");
   $("#filingSheet").hidden = false;
 }
 const closeFiling = () => { $("#filingSheet").hidden = true; };
+
+/* DEMO ONLY: what filing could look like once the department allows it. The form is filled in from the case, she says yes, reads out a
+   one-time code, and a reference comes back. It all happens on this page: nothing is sent, saved or filed, and every step says so. */
+let conceptState = null;
+function openConcept(cid, step = "form") {
+  const c = (snap.cases || []).find(x => x.id === cid);
+  if (!c || !demoMode()) return;
+  if (step === "form") conceptState = { cid, code: String(1000 + Math.floor(Math.random() * 9000)), ref: "CONCEPT-" + String(Math.floor(Math.random() * 900000) + 100000) };
+  const st = conceptState, sv = (f) => (view.saved || []).find(x => x.field === f), slot = (k) => c.slots?.[k];
+  const banner = el("div", { class: "cp-banner", role: "note" }, t("cp_banner"));
+  const sec = (title, ...kids) => el("section", { class: "card filing-sec" }, el("h3", {}, title), ...kids);
+  const body = $("#conceptBody");
+  if (step === "form") {
+    const ls = (c.letters || []).filter(l => l.status !== "cancelled"), L0 = ls[ls.length - 1];
+    const role = sv("role")?.value?.en === "Caregiver / family" || /caregiver/i.test(sv("role")?.value?.en || "");
+    const rows = [[t("cp_f_name"), L(sv("name")?.value)], [t("cp_f_lb"), L(sv("local_body")?.value)], [t("cp_f_as"), t(role ? "cp_other" : "cp_self")],
+      [t("cp_f_pension"), L(slot("pension_type"))], [t("cp_f_office"), L(slot("office"))], [t("cp_f_issue"), lang === "ml" ? c.title_ml : c.title_en],
+      [t("cp_f_desc"), L0 ? (lang === "en" && L0.body_en ? L0.body_en : L0.body) : "", true]].filter(r => r[1]);
+    const docs = (c.filing?.documents || []).map(d => el("li", {}, L(d)));
+    body.replaceChildren(banner, el("p", {}, t("cp_intro")),
+      sec(t("cp_form_h"), el("ol", { class: "f-list" }, rows.map(([k, v, long]) => el("li", { class: "f-row" }, el("div", { class: "f-main" },
+        el("b", {}, k), el("span", { class: "cp-tag" }, t("cp_filled")), el("div", { class: "f-val" + (long ? " long" : "") }, v))))),
+        docs.length ? [el("h3", { class: "cp-sub" }, t("cp_f_docs")), el("ul", { class: "doc-list" }, docs)] : ""),
+      el("p", { class: "cp-ask" }, t("cp_ask")),
+      el("div", { class: "cp-acts" },
+        el("button", { class: "btn primary xl", type: "button", onclick: () => openConcept(cid, "otp") }, ic("check", 22), t("cp_yes")),
+        el("button", { class: "btn", type: "button", onclick: closeConcept }, t("cp_no"))));
+    speak(t("cp_ask"));
+  } else if (step === "otp") {
+    const box = el("input", { type: "text", inputmode: "numeric", maxlength: "4", class: "ref-input cp-otp", autocomplete: "one-time-code", "aria-label": t("cp_otp_h") });
+    const msg = el("p", { class: "cp-bad", role: "alert", hidden: true }, t("cp_otp_bad"));
+    const go = () => { if (box.value.replace(/\D/g, "") === st.code) openConcept(cid, "done"); else { msg.hidden = false; speak(t("cp_otp_bad")); box.select(); } };
+    box.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    body.replaceChildren(banner,
+      sec(t("cp_otp_h"), el("p", {}, t("cp_otp_say")),
+        el("div", { class: "cp-sms" }, el("small", {}, t("cp_otp_demo")), el("b", {}, st.code.split("").join(" "))),
+        el("div", { class: "ref-row" }, box, el("button", { class: "btn primary", type: "button", onclick: go }, t("cp_otp_go"))), msg,
+        el("p", { class: "note" }, t("cp_otp_note"))));
+    speak(t("cp_otp_say")); setTimeout(() => box.focus(), 50);
+  } else {
+    body.replaceChildren(banner,
+      sec(t("cp_done_h"), el("p", {}, t("cp_done_say")),
+        el("div", { class: "cp-ref" }, el("small", {}, t("cp_ref")), el("b", {}, st.ref)),
+        el("p", { class: "note" }, t("cp_done_note"))),
+      el("button", { class: "btn primary xl", type: "button", onclick: closeConcept }, t("cp_close")));
+    speak(t("cp_done_say"));
+  }
+  $("#conceptSheet").hidden = false; body.scrollTop = 0; $("#conceptSheet .sheetcard").scrollTop = 0;
+}
+function closeConcept() { $("#conceptSheet").hidden = true; conceptState = null; stopPlayback(); }
+$("#conceptClose").onclick = closeConcept;
+$("#conceptSheet").addEventListener("click", e => { if (e.target === $("#conceptSheet")) closeConcept(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("#conceptSheet").hidden && $("#dialog").hidden) closeConcept(); });
 $("#filingClose").onclick = closeFiling;
 $("#filingSheet").addEventListener("click", e => { if (e.target === $("#filingSheet")) closeFiling(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("#filingSheet").hidden) closeFiling(); });
