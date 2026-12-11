@@ -133,7 +133,7 @@ const I = {
   cp_ask: ["ഞാൻ ഫോം പൂരിപ്പിച്ചു. ഇത് സമർപ്പിക്കട്ടെ?", "I've filled in the form. Shall I submit it?"],
   cp_yes: ["അതെ, സമർപ്പിക്കൂ", "Yes, submit it"], cp_no: ["ഇപ്പോൾ വേണ്ട", "Not now"],
   cp_otp_h: ["ഒറ്റത്തവണ കോഡ്", "One-time code"],
-  cp_otp_say: ["പെൻഷൻകാരന്റെ ഫോണിൽ ഒരു കോഡ് വരും. അത് പറയൂ, അല്ലെങ്കിൽ ഇവിടെ എഴുതൂ.", "A code is sent to the pensioner's phone. Read it out, or type it here."],
+  cp_otp_say: ["പെൻഷൻകാരന്റെ ഫോണിൽ ഒരു കോഡ് വരും. അത് ഇവിടെ എഴുതൂ. ഒരു OTP-യും ഒരിക്കലും ഉറക്കെ പറയരുത്, ആരോടും പറയരുത്.", "A code is sent to the pensioner's phone. Type it here. Never say an OTP aloud or tell it to anyone."],
   cp_otp_demo: ["ഡെമോ കോഡ് (യഥാർത്ഥ SMS അയയ്ക്കുന്നില്ല)", "Demo code (no real SMS is sent)"],
   cp_otp_note: ["യഥാർത്ഥ പതിപ്പിൽ ഈ കോഡ് നേരിട്ട് സർക്കാർ സംവിധാനത്തിലേക്ക് പോകും; ആപ്പ് അത് സൂക്ഷിക്കില്ല.", "In the real version the code goes straight to the government's system; the app never keeps it."],
   cp_otp_go: ["സ്ഥിരീകരിക്കൂ", "Confirm"], cp_otp_bad: ["ഈ കോഡ് ശരിയല്ല. വീണ്ടും നോക്കൂ.", "That code doesn't match. Please try again."],

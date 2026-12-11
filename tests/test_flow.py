@@ -359,12 +359,18 @@ def test_manglish_send_and_no_changes_and_back():
     assert c.stage == "idle" and c.view["reference"]
 
 
-def test_llm_fallback_for_unknown_yes(monkeypatch):
+def test_a_yes_only_the_model_heard_never_sends_the_letter_it_asks_for_a_clear_yes(monkeypatch):
     from backend import llm
     c = Chat(); onboard(c); _to_letter_review(c)
     monkeypatch.setattr(llm, "understand", lambda text, brief, mem, recent: _u("yes") if text == "പോയിക്കോളൂ" else None)
-    c.say("പോയിക്കോളൂ")
+    c.say("പോയിക്കോളൂ")                                       # the word rules do not know it; the model reads it as yes
+    assert c.stage == "letter_review" and not c.view.get("reference")
+    assert "please say 'yes' clearly" in c.view["reply"]["en"] and "വ്യക്തമായി" in c.view["reply"]["ml"]
+    assert c.view.get("short")                                   # it does not read the whole letter again
+    assert all(L["status"] != "sent" for cs in c.snap["cases"] for L in cs["letters"])
+    c.say("അതെ")                                                # a clear yes sends it
     assert c.stage == "idle" and c.view["reference"]
+
 
 
 def test_back_goes_to_previous_question():

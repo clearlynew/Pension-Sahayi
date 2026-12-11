@@ -678,6 +678,8 @@ def smart_recover(S: Sess, heard: str) -> dict | None:
         if it == "question":
             h = HINTS.get(S.ctx.get("cur"))
             return _represent(S, *h) if h else None
+        if it == "yes" and st == "letter_review":    # sending is never decided by the model's reading: it asks for a clear yes instead
+            return _represent(S, "കത്ത് അയയ്ക്കാൻ 'അതെ' എന്ന് വ്യക്തമായി പറയൂ.", "To send the letter, please say 'yes' clearly.")
         if it in ("yes", "no", "change", "keep"):
             if it == "keep":
                 if st == "letter_change":
