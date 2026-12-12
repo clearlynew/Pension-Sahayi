@@ -6,12 +6,15 @@
 <meta name="theme-color" content="#B4472A">
 <title>സ്വകാര്യതാ അറിയിപ്പ് · Privacy notice · Pension Sahayi</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23B4472A'/%3E%3Cpath d='M16 18h32v22H26l-10 8z' fill='none' stroke='%23fff' stroke-width='4.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script src="/static/theme.js"></script>
 <style>
   @font-face{font-family:"Noto Sans Malayalam";src:url("/static/fonts/noto-ml.woff2") format("woff2");font-weight:100 900;font-display:swap}
   @font-face{font-family:"Atkinson Hyperlegible";src:url("/static/fonts/atkinson-400.woff2") format("woff2");font-weight:400;font-display:swap}
   @font-face{font-family:"Atkinson Hyperlegible";src:url("/static/fonts/atkinson-700.woff2") format("woff2");font-weight:700;font-display:swap}
   :root{--page:#FBF3EA;--card:#fff;--ink:#3A1A10;--body:#5A3A2E;--acc:#B4472A;--line:#EAD3C2;color-scheme:light dark}
-  @media (prefers-color-scheme:dark){:root{--page:#0A1122;--card:#131C33;--ink:#F4EBE1;--body:#E6DCD1;--acc:#DF917A;--line:#2A3552}}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0A1122;--card:#131C33;--ink:#F4EBE1;--body:#E6DCD1;--acc:#DF917A;--line:#2A3552}}
+  :root[data-theme="dark"]{--page:#0A1122;--card:#131C33;--ink:#F4EBE1;--body:#E6DCD1;--acc:#DF917A;--line:#2A3552;color-scheme:dark}
+  :root[data-theme="light"]{color-scheme:light}
   *{box-sizing:border-box}
   body{margin:0;background:var(--page);color:var(--body);font:20px/1.7 "Atkinson Hyperlegible","Noto Sans Malayalam",system-ui,sans-serif}
   main{max-width:46rem;margin:0 auto;padding:1.2rem 1rem 3rem}
