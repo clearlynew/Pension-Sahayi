@@ -137,3 +137,16 @@ def test_dates_are_spoken_as_words():
     from backend import textutil as tu
     assert tu.dates_in_words("by 28/12/2026.", "en") == "by 28 December 2026."
     assert tu.dates_in_words("26/02/2027-നകം", "ml") == "2027 ഫെബ്രുവരി 26-നകം"
+
+
+def test_side_questions_on_ask_and_confirm_screens():
+    tok, sid = demo("fresh")
+    say(tok, sid, "my widow pension stopped")
+    v = say(tok, sid, "how much is the pension?")                       # on "what is the name on your Aadhaar?"
+    assert "2000 rupees" in v["reply"]["en"] and v["stage"] == "ask"
+    say(tok, sid, "Kamalakshi Amma")
+    v = say(tok, sid, "what should I do next?")                         # on "Kamalakshi Amma, is that right?"
+    assert v["stage"] == "confirm" and "Kamalakshi Amma, is that right?" in v["reply"]["en"]
+    assert "answer this question" in v["reply"]["en"]
+    v = say(tok, sid, "who are you?")                                   # a second side question does not pile up on the first
+    assert "answer this question" not in v["reply"]["en"] and v["reply"]["en"].endswith("Kamalakshi Amma, is that right?")

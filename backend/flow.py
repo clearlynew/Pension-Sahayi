@@ -666,7 +666,10 @@ def _represent(S: Sess, prefix_ml: str, prefix_en: str) -> dict:
     lv = copy.deepcopy(S.ctx["last_view"])
     if (lv.get("ui") or {}).get("kind") == "letter":              # the question is "send / change / no", not the whole letter again
         return _short_letter(_v(S, f"{prefix_ml} {APPROVE_Q}".strip(), f"{prefix_en} {APPROVE_Q_EN}".strip(), None, lv["ui"]))
-    return _v(S, f"{prefix_ml} {lv['reply']['ml']}".strip(), f"{prefix_en} {lv['reply']['en']}".strip(), None, lv["ui"])
+    base = lv.get("base") or lv["reply"]                          # the question itself, without an earlier side answer in front of it
+    v = _v(S, f"{prefix_ml} {base['ml']}".strip(), f"{prefix_en} {base['en']}".strip(), None, lv["ui"])
+    S.ctx["last_view"]["base"] = base
+    return v
 
 
 def smart_recover(S: Sess, heard: str) -> dict | None:
@@ -800,6 +803,9 @@ def _quick_answer(S: Sess, text: str) -> tuple[str, str] | None:
         L = db.row(S.c, "SELECT to_office AS office FROM letters WHERE id=?", S.ctx.get("letter_id")) if S.ctx.get("letter_id") else None
         if L and L["office"]:
             return (f"ഈ കത്ത് പോകുന്നത്: {L['office']}.", f"This letter goes to: {L['office']}.")
+    if _RE_NEXT.search(t) and S.ctx.get("case") and S.ctx["stage"] in ("ask", "confirm"):    # in the middle of a case: this question is the next step
+        return ("ആദ്യം കത്തിന് വേണ്ട കുറച്ച് വിവരങ്ങൾ: ഈ ചോദ്യത്തിന് മറുപടി പറഞ്ഞാൽ ഞാൻ കത്ത് എഴുതാം.",
+                "First, a few details for your letter: answer this question and I will write it.")
     if _RE_NEXT.search(t):
         return next_reply(S)
     if _RE_STATUS.search(t):
@@ -953,6 +959,8 @@ def on_ask(S: Sess, inp: dict) -> dict:
         return _handle_pick(S, fid, "__dontknow")
     if fid == "local_body" and text and (d := places.district_in(text)):          # "I live in Thrissur district": show that district's offices
         return _handle_pick(S, fid, "d:" + d)
+    if text and _QUESTION.search(text) and (q := _quick_answer(S, text)):   # "how much is the pension?" mid-question: answered, then asked again
+        return _represent(S, *q)
     if text and _QUESTION.search(text) and fid in HINTS:          # a question is not an answer
         if _opt_all(S, fid):                                       # "what offices are there?" -> the list itself
             return _options_view(S, fid, HINTS[fid])
@@ -1023,6 +1031,8 @@ def on_confirm(S: Sess, inp: dict) -> dict:
             if val and "error" not in val:
                 return confirm_candidate(S, fid, val, ("ശരി, മാറ്റി.", "Okay, changed."))
         return ask_field(S, fid, ("ശരി.", "Okay."))
+    if text and _QUESTION.search(text) and (q := _quick_answer(S, text)):   # "how much is the pension?" mid-question: answered, then asked again
+        return _represent(S, *q)
     if text and _QUESTION.search(text) and fid in HINTS:
         return smart_recover(S, text) or _represent(S, *HINTS[fid])
     if text:  # neither yes nor no: treat as a correction
