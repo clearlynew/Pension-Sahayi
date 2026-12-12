@@ -12,6 +12,8 @@ import json
 import logging
 import os
 import re
+import contextvars
+import time
 
 import httpx
 
@@ -181,6 +183,9 @@ def _call_groq(text: str, system: str | None = None, boost: int = 1) -> str:
     return r.json()["choices"][0]["message"]["content"]
 
 
+_bedrock_clients: dict = {}
+
+
 def _call_bedrock(text: str, system: str | None = None, boost: int = 1) -> str:
     """AWS Bedrock Converse API (uses your AWS credits). Set BEDROCK_MODEL_ID to a model or inference-profile
     id enabled in your account/region; credentials come from the usual AWS env vars / profile."""
@@ -191,8 +196,12 @@ def _call_bedrock(text: str, system: str | None = None, boost: int = 1) -> str:
     for k in ("AWS_BEARER_TOKEN_BEDROCK", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
         if k in os.environ and not os.environ[k].strip():
             del os.environ[k]
-    client = boto3.client("bedrock-runtime", region_name=(os.environ.get("AWS_REGION") or "us-east-1"),
-                          config=Config(read_timeout=_timeout(), connect_timeout=5, retries={"max_attempts": 1}))
+    key = (os.environ.get("AWS_REGION") or "us-east-1", _timeout())
+    client = _bedrock_clients.get(key)
+    if client is None:                  # kept and reused: a new client means a new secure connection, which alone can take seconds
+        client = _bedrock_clients[key] = boto3.client(
+            "bedrock-runtime", region_name=key[0],
+            config=Config(read_timeout=key[1], connect_timeout=5, retries={"total_max_attempts": 1}, tcp_keepalive=True))   # one try: a retry doubles the wait
     out = client.converse(
         modelId=os.environ["BEDROCK_MODEL_ID"], system=[{"text": system or SYSTEM_PROMPT}],
         messages=[{"role": "user", "content": [{"text": text[:1000]}]}],
@@ -224,11 +233,38 @@ def ping() -> dict:
 PROVIDERS = {"anthropic": _call_anthropic, "groq": _call_groq, "bedrock": _call_bedrock}
 
 
+_down_until = 0.0     # after a timeout or a lost connection the model is skipped for a minute, so one reply never waits on it twice
+
+
+_slow_in_a_row = 0
+
+
+def _unreachable(e: Exception) -> bool:
+    """The service could not be reached at all (connection refused or never answered the connection): skip it at once."""
+    n = type(e).__name__
+    return isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout)) or "Connect" in n
+
+
+def _slow(e: Exception) -> bool:
+    n = type(e).__name__
+    return isinstance(e, (TimeoutError, httpx.TimeoutException)) or "Timeout" in n
+
+
 def _ask_json(prov: str, text: str, system: str | None = None) -> dict | None:
     """Ask the model for a JSON answer. If the reply has no usable JSON (often a thinking model cut off by the token limit), ask once more with
-    double the room. Network or credential errors are not retried; they propagate to the caller, which logs them."""
+    double the room. Network or credential errors are not retried; they propagate to the caller, which logs them and uses the word rules."""
+    global _down_until, _slow_in_a_row
+    if time.time() < _down_until:
+        raise RuntimeError("the model is paused after a timeout; the word rules answer for now")
     call = PROVIDERS[prov]
-    d = _extract_json(call(text) if system is None else call(text, system))
+    try:
+        d = _extract_json(call(text) if system is None else call(text, system))
+    except Exception as e:
+        _slow_in_a_row = _slow_in_a_row + 1 if _slow(e) and not _unreachable(e) else 0
+        if _unreachable(e) or _slow_in_a_row >= 2:    # one slow answer (a long letter edit) is not an outage; two in a row, or no connection, is
+            _down_until, _slow_in_a_row = time.time() + 60, 0
+        raise
+    _slow_in_a_row = 0
     if d is None:
         log.info("LLM reply had no usable JSON; retrying once with a larger limit (%s tokens)", _max_tokens(2))
         try:
@@ -238,8 +274,15 @@ def _ask_json(prov: str, text: str, system: str | None = None) -> dict | None:
     return d
 
 
+# Demo switch "AI model: off" (Settings, per person): while it is set for the request being answered, no model is asked and the word
+# rules answer, so a judge can see the same case finish without the model. Other people's conversations are not affected.
+off_for_this_request: contextvars.ContextVar[bool] = contextvars.ContextVar("llm_off", default=False)
+
+
 def provider() -> str | None:
     """LLM_PROVIDER wins; otherwise the first provider that has credentials; None -> keyword classifier."""
+    if off_for_this_request.get():
+        return None
     p = os.environ.get("LLM_PROVIDER", "").lower()
     if p in PROVIDERS:
         return p

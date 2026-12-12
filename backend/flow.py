@@ -137,13 +137,13 @@ FIELDS: dict[str, Field] = {f.id: f for f in [
     Field("pension_type", "case", "choice", ("പെൻഷൻ", "Pension"),
           ("ഏത് പെൻഷനാണ് നിന്നുപോയത്? ഉദാഹരണം: വാർദ്ധക്യ, വിധവ, ഭിന്നശേഷി, ഫിഷറീസ്.",
            "Which pension has stopped? For example old age, widow, disability, fisheries."),
-          [_c("fisheries", "ഫിഷറീസ് (മത്സ്യത്തൊഴിലാളി) പെൻഷൻ", "Fisheries pension", [r"ഫിഷറീസ്", r"മത്സ്യ", r"fisher", r"matsya"]),
-           _c("widow", "വിധവ പെൻഷൻ", "Widow pension", [r"വിധവ", r"widow"]),
-           _c("disability", "ഭിന്നശേഷി പെൻഷൻ", "Disability pension", [r"ഭിന്നശേഷി", r"വികലാംഗ", r"disab", r"handicap"]),
-           _c("agri_labour", "കർഷകത്തൊഴിലാളി പെൻഷൻ", "Agricultural labour pension", [r"കർഷക", r"agri", r"farm"]),
-           _c("unmarried", "അവിവാഹിത പെൻഷൻ", "Unmarried women pension", [r"അവിവാഹിത", r"unmarried"]),
-           _c("old_age", "വാർദ്ധക്യ പെൻഷൻ", "Old age pension", [r"വാർദ്ധക്യ", r"വാർധക്യ", r"വയോജന", r"old age", r"\bage\b"]),
-           _c("welfare", "ക്ഷേമ പെൻഷൻ", "Welfare pension", [r"ക്ഷേമ", r"welfare", r"social security", r"സാമൂഹ്യ"]),
+          [_c("fisheries", "ഫിഷറീസ് (മത്സ്യത്തൊഴിലാളി) പെൻഷൻ", "Fisheries pension", [r"ഫിഷറീസ്", r"മത്സ്യ", r"fisher", r"matsya", r"\bfish\b", r"\bmeen"]),
+           _c("widow", "വിധവ പെൻഷൻ", "Widow pension", [r"വിധവ", r"widow", r"vidh?a[vw]a", r"widdow"]),
+           _c("disability", "ഭിന്നശേഷി പെൻഷൻ", "Disability pension", [r"ഭിന്നശേഷി", r"വികലാംഗ", r"disab", r"handicap", r"bhinn?ash", r"vikalang"]),
+           _c("agri_labour", "കർഷകത്തൊഴിലാളി പെൻഷൻ", "Agricultural labour pension", [r"കർഷക", r"agri", r"farm", r"karsh?aka", r"krishi"]),
+           _c("unmarried", "അവിവാഹിത പെൻഷൻ", "Unmarried women pension", [r"അവിവാഹിത", r"unmarried", r"avivah"]),
+           _c("old_age", "വാർദ്ധക്യ പെൻഷൻ", "Old age pension", [r"വാർദ്ധക്യ", r"വാർധക്യ", r"വയോജന", r"old age", r"\bage\b", r"va?ardh?a?kh?ya", r"vayojana", r"senior citizen", r"elderly"]),
+           _c("welfare", "ക്ഷേമ പെൻഷൻ", "Welfare pension", [r"ക്ഷേമ", r"welfare", r"social security", r"സാമൂഹ്യ", r"kshema"]),
            _c("other", "മറ്റ് പെൻഷൻ", "Other pension", [r"മറ്റ്", r"other"])]),
     Field("aadhaar_name", "case", "name", ("ആധാറിലെ പേര്", "Name on Aadhaar"),
           ("ആധാർ കാർഡിലെ പേര് എന്താണ്?", "What is the name on your Aadhaar?")),
@@ -293,6 +293,12 @@ def parse_choice(f: Field, text: str) -> dict | None:
     return None
 
 
+_NAME_UNKNOWN = re.compile(r"(?:i )?(?:don'?t|do not|dont) know|not sure|no idea|skip|അറിയില്ല|എനിക്കറിയില്ല|ഒഴിവാക്കൂ|ariyilla")
+_NOT_A_NAME = re.compile(r"(?:yes|yeah|yep|no|nope|ok|okay|correct|right|ശരി|അതെ|ഉവ്വ്|ഇല്ല|അല്ല|വേണ്ട|ഓകെ|ഓക്കെ|യെസ്|നോ)(?: (?:yes|no|ok|okay|ശരി|അതെ))?|"
+                         r"(?:i )?(?:don'?t|do not|dont) know|not sure|no idea|skip|wait(?: what)?|what|huh|sorry|pardon|"
+                         r"അറിയില്ല|എനിക്കറിയില്ല|ഒഴിവാക്കൂ|എന്താ|എന്ത്")
+
+
 def parse_field(S, f: Field, text: str, spelled: bool = False):
     """-> value dict | {'error': (ml,en)} | None (unclear)."""
     text = text.strip()
@@ -312,6 +318,13 @@ def parse_field(S, f: Field, text: str, spelled: bool = False):
         a = (S.ctx.get("case") or {}).get("slots", {}).get("aadhaar_name")
         if f.id == "passbook_name" and a and _SAME.search(text):      # "same as Aadhaar"
             return dict(a)
+        t = text.strip(" .,!?").lower()
+        if _NAME_UNKNOWN.fullmatch(t):                                # "I don't know": say where to find it, instead of "say it once more"
+            return {"error": ("ആധാർ കാർഡിലും പാസ്ബുക്കിലും ഫോട്ടോയുടെ അടുത്ത് പേര് അച്ചടിച്ചിട്ടുണ്ട്. കാർഡ് നോക്കി ആ പേര് പറയൂ, അല്ലെങ്കിൽ കയ്യിലുള്ളപ്പോൾ പിന്നീട് തുടരാം.",
+                              "The name is printed on the Aadhaar card and in the passbook, next to the photo. Please look at it and say the name, "
+                              "or come back when you have it with you.")}
+        if _NOT_A_NAME.fullmatch(t):                                  # "yes" / "ശരി" / "no" to "what is the name?" is not a name ("Sheri" may be)
+            return None
         n = parse_spelled(text) if spelled else None
         n = n or (parse_spelled(text) if len(text.split()) >= 3 and all(len(w.strip('.,')) <= 2 for w in text.split()) else None)
         n = n or clean_name(text)
@@ -732,6 +745,8 @@ def _keep_misread(S: Sess, heard: str) -> None:
 
 def _unclear(S: Sess, heard: str = "", extra: tuple | None = None, reason: str | None = None) -> dict:
     """Repeat what was heard + the standard apology; after two failures expose tap/text fallbacks."""
+    if heard and reason is None and S.ctx["stage"] not in ("idle", "cards") and (q := _quick_answer(S, heard)):
+        return _represent(S, *q)                                  # "what happens next?" on a yes/no screen: answer, then ask again
     if heard and reason is None:
         v = smart_recover(S, heard)
         if v is not None:
@@ -762,12 +777,49 @@ def _unclear(S: Sess, heard: str = "", extra: tuple | None = None, reason: str |
         if S.ctx["stage"] == "ask":
             f = FIELDS[S.ctx["cur"]]
             ui["choices"] = _choices_ui(f) if f.kind == "choice" else None
+            if f.kind == "choice" and len(f.choices) > 3 and reason is None:     # spoken too: someone who cannot read the buttons
+                ml += " ഇവയിൽ ഒന്ന് പറയൂ: " + ", ".join(c["ml"] for c in f.choices[:6]) + "."
+                en += " Please say one of these: " + ", ".join(c["en"] for c in f.choices[:6]) + "."
         if S.ctx["stage"] in ("idle", "classify_confirm", "cards"):
             ui = {"kind": "cards", "cards": _cards(), "fallback": True}
             S.ctx["stage"] = "cards"
     if reason == "error":
         ui["force_text"] = True
     return _short_letter(_v(S, ml, en, None, ui))
+
+
+def _quick_answer(S: Sess, text: str) -> tuple[str, str] | None:
+    """A side question asked on a question screen. Answered the same with or without a model; the screen's question stays."""
+    t = text.strip()
+    if len(t.split()) > 10:
+        return None
+    if S.ctx["stage"] == "proposal" and (_RE_NEXT.search(t) or _RE_WHAT_IS_THIS.search(t)):
+        return ("'അതെ' എന്ന് പറഞ്ഞാൽ ഞാൻ ഇപ്പോൾ കത്ത് എഴുതാം; അയയ്ക്കുന്നതിന് മുമ്പ് നിങ്ങൾ അത് കേട്ട് ഉറപ്പാക്കും. 'വേണ്ട' എന്ന് പറഞ്ഞാൽ പിന്നീടത്തേക്ക് വെക്കാം.",
+                "If you say yes, I will write the letter now, and you hear it before anything is sent. Say no to leave it for later.")
+    if S.ctx["stage"] in ("letter_review", "letter_change") and _RE_WHO_TO.search(t):
+        L = db.row(S.c, "SELECT to_office AS office FROM letters WHERE id=?", S.ctx.get("letter_id")) if S.ctx.get("letter_id") else None
+        if L and L["office"]:
+            return (f"ഈ കത്ത് പോകുന്നത്: {L['office']}.", f"This letter goes to: {L['office']}.")
+    if _RE_NEXT.search(t):
+        return next_reply(S)
+    if _RE_STATUS.search(t):
+        return status_reply(S)
+    if _RE_WHO.search(t):
+        return WHO
+    if _RE_AMOUNT.search(t):
+        return amount_reply()
+    return None
+
+
+_RE_WHAT_IS_THIS = re.compile(r"what is (this|that)|what does (this|that) mean|why\b|meaning|എന്താ(ണ്)? ഇത്|ഇത് എന്താണ്|എന്തിനാണ്", re.I)
+_RE_WHO_TO = re.compile(r"who (is it|is this|does it|will it) (going |go |sent )?to|where (does|will) (it|this|the letter) go|which office|"
+                        r"ആർക്കാണ്|ഏത് ഓഫീസ്|എങ്ങോട്ടാണ്", re.I)
+
+
+def amount_reply() -> tuple[str, str]:
+    amt, prev = policy.value("pension_amount", "amount_inr"), policy.value("pension_amount", "previous_inr")
+    return (f"ക്ഷേമ പെൻഷൻ മാസം {amt} രൂപയാണ്, 2025 നവംബർ മുതൽ (മുമ്പ് {prev} രൂപ). ക്ഷേമനിധി ബോർഡ് പെൻഷനുകളിൽ തുക വ്യത്യസ്തമാകാം.",
+            f"The welfare pension is {amt} rupees a month, from November 2025 (it was {prev} rupees). Welfare Fund Board pensions may differ.")
 
 
 def _cards() -> list[dict]:
@@ -933,6 +985,24 @@ def _unclear_msg(S, msg) -> dict:
     return _short_letter(_v(S, msg[0], msg[1], None, ui))
 
 
+_MONTH_CUE = re.compile(r"\b(from|since|in|stopped|month)\b|മുതൽ|മാസം|നിന്നു|^\S+$", re.I)
+
+
+def _meant_other(S: Sess, fid: str, text: str) -> str | None:
+    """On a name/text confirm, "no, it is widow pension" or "from August" answers another question of this case:
+    that question is changed instead, and the name is not overwritten with "It Widow"."""
+    if FIELDS[fid].kind not in ("name", "text") or not S.ctx.get("case"):
+        return None
+    known = set(S.ctx["case"].get("slots", {})) | set(S.ctx.get("plan") or []) | set(S.ctx.get("hist") or [])
+    for other in ("pension_type", "month_stopped"):
+        if other == fid or other not in known or (other == "month_stopped" and not _MONTH_CUE.search(text.strip())):
+            continue
+        val = parse_field(S, FIELDS[other], text)
+        if val and "error" not in val:
+            return other
+    return None
+
+
 def on_confirm(S: Sess, inp: dict) -> dict:
     fid, f = S.ctx["cur"], FIELDS[S.ctx["cur"]]
     yn = inp.get("yn")
@@ -946,6 +1016,8 @@ def on_confirm(S: Sess, inp: dict) -> dict:
         return commit(S)
     if yn == "no" or yn == "change":
         rest = tu.strip_leading_polarity(text) if text else ""
+        if rest and (hit := _meant_other(S, fid, rest)):
+            return begin_edit(S, hit, rest)
         if rest:
             val = parse_field(S, f, rest)
             if val and "error" not in val:
@@ -956,6 +1028,8 @@ def on_confirm(S: Sess, inp: dict) -> dict:
     if text:  # neither yes nor no: treat as a correction
         if tu.script_check(text) == "other":
             return _unclear(S, text, reason="language")
+        if hit := _meant_other(S, fid, text):
+            return begin_edit(S, hit, text)
         val = parse_field(S, f, text)
         if val and "error" not in val:
             return confirm_candidate(S, fid, val, ("ശരി, മാറ്റി.", "Okay, changed."))
@@ -1004,10 +1078,8 @@ def end_detour(S: Sess) -> dict:
     return _v(S, "ശരി, മാറ്റി. " + lv["reply"]["ml"], "Changed. " + lv["reply"]["en"], stage, lv["ui"])
 
 
-STOPPED_INTRO = ("പെൻഷൻ മുടങ്ങുന്നത് പലപ്പോഴും സംസ്ഥാനത്താകെയുള്ള ഫണ്ട് താമസം കൊണ്ടാകാം, അതിനാൽ ആദ്യം പോർട്ടലിൽ നോക്കുന്നത് നല്ലതാണ് ('പെൻഷൻ വന്നോ?' എന്ന് പറഞ്ഞാൽ ഞാൻ കാണിച്ചുതരാം). "
-                 "ഫിഷറീസ് പോലുള്ള ക്ഷേമനിധി ബോർഡ് പെൻഷനുകൾക്ക് സ്വന്തം നിയമങ്ങളാണ്, അതിനാൽ ഏത് പെൻഷനാണെന്ന് ചോദിക്കുന്നു.",
-                 "Pensions often stop because of statewide funding delays, so it helps to check the portal first (say 'Has my pension come?' and I will show you how). "
-                 "Welfare Fund Board pensions such as fisheries have their own rules, so I will ask which pension it is.")
+STOPPED_INTRO = ("ചിലപ്പോൾ ഇത് സംസ്ഥാനത്താകെയുള്ള താമസമാകാം; 'പെൻഷൻ വന്നോ?' എന്ന് ചോദിച്ചാൽ നോക്കുന്ന വിധം കാണിക്കാം.",       # short: it is spoken
+                 "Sometimes this is a statewide delay; ask 'Has my pension come?' and I will show you how to check.")
 
 
 def advance(S: Sess) -> dict:
@@ -1096,6 +1168,18 @@ def memory_summary(S: Sess) -> list[dict]:
     return out
 
 
+def next_reply(S: Sess) -> tuple[str, str]:
+    """The next step of each open case, the ones that need the person first, in the same words as the Cases page."""
+    cases = [c for c in snapshot(S.c, S.id)["cases"] if c["status"] != "Resolved"]
+    if not cases:
+        return ("ഇപ്പോൾ തുറന്ന ആവശ്യങ്ങളൊന്നുമില്ല. പെൻഷനിൽ എന്ത് പ്രശ്നമാണെന്ന് പറഞ്ഞാൽ ഞാൻ തുടങ്ങാം.",
+                "Nothing is open right now. Tell me what the problem with your pension is, and I will start.")
+    cases.sort(key=lambda c: not c["next"]["needs_you"])
+    ml = [f"{c['title_ml']}: {c['next']['ml']}" for c in cases[:3]]
+    en = [f"{c['title_en']}: {c['next']['en']}" for c in cases[:3]]
+    return " ".join(ml), " ".join(en)
+
+
 def status_reply(S: Sess, case_id: int | None = None) -> tuple[str, str]:
     cs = db.rows(S.c, "SELECT * FROM cases WHERE session_id=? ORDER BY id DESC", S.id)
     if case_id:
@@ -1161,6 +1245,17 @@ def abandon(S: Sess) -> dict:
 # Plain-rule versions of "how is my case going?" and "help", so they work with no AI key too.
 _RE_STATUS = re.compile(r"\bstatus\b|how('s| is| are) (my|the) [\w ]{0,30}(going|doing|progress)|any (update|news|reply|progress)|what happened (to|with) my|"
                         r"where is my (letter|case|complaint|application)|എന്തായി|എന്തായി|അവസ്ഥ എന്ത|പുരോഗതി|\benthayi\b|\bennayi\b", re.I)
+_RE_WHO = re.compile(r"who (made|built|created|designed) (you|this)|who are you|what are you|are you (chat ?gpt|a bot|a robot|a human|human|an? ai|real)|"
+                     r"നിങ്ങൾ ആരാണ്|ആരാണ് നിങ്ങൾ|നീ ആരാ|നിങ്ങൾ ആരാ|ആരാ നിങ്ങൾ", re.I)
+_RE_AMOUNT = re.compile(r"how much (is|will|do|does)\b.{0,20}pension|pension amount|amount of (the |my )?pension|how much money|"
+                        r"പെൻഷൻ തുക|എത്ര രൂപ|എത്രയാണ് പെൻഷൻ|പെൻഷൻ എത്ര|\bethra roopa", re.I)
+WHO = ("ഞാൻ പെൻഷൻ സഹായി, ക്ഷേമ പെൻഷൻ പ്രശ്നങ്ങളിൽ സഹായിക്കുന്ന ഒരു മാതൃകാ സഹായി. നിങ്ങൾ പറയുന്നത് മനസ്സിലാക്കാൻ ഒരു AI മോഡൽ സഹായിക്കുന്നു; "
+       "നിയമങ്ങളും കത്തുകളും ഉറവിടമുള്ള ഒരു നിശ്ചിത നിയമ ഫയലിൽ നിന്നാണ്. പെൻഷനിൽ എന്താണ് പ്രശ്നം?",
+       "I am Pension Sahayi, a prototype assistant for welfare pension problems. An AI model helps me understand what you say; "
+       "the rules and letters come from a fixed, sourced rules file. What is the problem with your pension?")
+_RE_NEXT = re.compile(r"what (should|do|can|shall|must) i do( now| next)|what('s| is)? next|^\s*what now|next steps?\b|what happens next|what do i do now|"
+                      r"ഇനി എന്ത്|ഇനി എന്താ|ഇനിയെന്ത്|\bini (enthu|entha|enth)\b", re.I)
+_RE_SHOW_LETTER = re.compile(r"\b(show|open|read|see)\b.{0,12}\b(letter|draft)\b|കത്ത് (കാണിക്കൂ|കാണണം|വായിക്കൂ|തുറക്കൂ)|ഡ്രാഫ്റ്റ് (കാണിക്കൂ|നോക്കൂ)", re.I)
 _RE_HELP = re.compile(r"^\s*(help( me)?|what can you do|what do you do|how does this work|how do i use this|സഹായം|ഹെൽപ്പ്|ഹെൽപ്|എന്തെല്ലാം ചെയ്യാൻ കഴിയും|എന്ത് ചെയ്യാൻ പറ്റും)\s*[?.!]*\s*$", re.I)
 REDIRECT = ("ക്ഷമിക്കണം, അത് എനിക്ക് മനസ്സിലായില്ല. ഞാൻ പെൻഷൻ കാര്യങ്ങളിൽ മാത്രമേ സഹായിക്കൂ. എന്താണ് സംഭവിച്ചതെന്ന് പറയൂ, അല്ലെങ്കിൽ താഴെയുള്ള ഒരു ബട്ടണിൽ തൊടൂ.",
             "Sorry, I did not understand that. I can only help with pension matters. Tell me what happened, or tap one of the buttons below.")
@@ -1178,6 +1273,19 @@ def on_idle(S: Sess, inp: dict) -> dict:
         return finish(S, THANKS)
     if _RE_HELP.search(text):
         return finish(S, HELP)
+    if _RE_WHO.search(text) and len(text.split()) <= 8:          # asked often, and answered at once, with or without a model
+        return finish(S, WHO)
+    if _RE_AMOUNT.search(text) and len(text.split()) <= 10:
+        return finish(S, amount_reply())
+    if _RE_SHOW_LETTER.search(text) and not _RE_SEND_LETTER.search(text):
+        L = db.row(S.c, "SELECT * FROM letters WHERE session_id=? AND status NOT IN ('sent','cancelled') ORDER BY id DESC LIMIT 1", S.id)
+        if L:
+            return open_letter(S, L["id"])                 # "show me the letter": the draft that is waiting
+        if db.row(S.c, "SELECT id FROM letters WHERE session_id=? AND status='sent' LIMIT 1", S.id):
+            return finish(S, ("എല്ലാ കത്തുകളും അയച്ചുകഴിഞ്ഞു. 'ആവശ്യങ്ങൾ' പേജിൽ ഓരോ കത്തും വീണ്ടും വായിക്കാം.",
+                              "All your letters are sent. You can read each one again on the Cases page."))
+    if _RE_NEXT.search(text) and len(text.split()) <= 9:
+        return finish(S, next_reply(S))                    # "what should I do next?": what each open case needs, most urgent first
     if _RE_STATUS.search(text) and not _RE_SEND_LETTER.search(text):
         return finish(S, status_reply(S))                  # "how is my complaint going?" is a question about a case, not a new complaint
     if _RE_SEND_LETTER.search(text):
@@ -1253,6 +1361,13 @@ def start_case(S: Sess, ctype: str, slots: dict, heard: str = "") -> dict:
     pre: dict = {}
     for k, v in (slots or {}).items():
         if k in FIELDS and isinstance(v, str) and v.strip():
+            if FIELDS[k].kind == "choice":
+                # a pick from a list (which pension...) is taken without "is that right?", so the model's guess counts only if the
+                # person's own words name it: "my pension stopped" must not become "Welfare pension" and send the letter to the wrong office
+                own = parse_field(S, FIELDS[k], heard) if heard else None
+                if not own or "error" in own:
+                    continue
+                v = heard
             pre[k] = v
     if heard and ctype == "pension_stopped":
         pre.setdefault("pension_type", heard)
@@ -1546,7 +1661,20 @@ def letter_view(S: Sess, prefix: tuple | None = None) -> dict:
     return _v(S, ml, en, "letter_review", ui, **({"notice": {"ml": prefix[0], "en": prefix[1]}} if prefix else {}))
 
 
+_RE_ADD = re.compile(r"\s*(?:please |pls |also |and )*(?:add|mention|include|put in|write(?: down)?|say)(?: in the letter| to the letter)?"
+                     r"(?: that| this:?)?(?: also)?\s+", re.I)
+_RE_AA = re.compile(r"\s*(?:h?aa+|ആ+|ഹാ+)\s*[.!]?\s*")
+_RE_WAIT = re.compile(r"wait|hold on|one (sec|second|minute)|just a (sec|second|minute)|നിൽക്കൂ|ഒരു മിനിറ്റ്|ഒന്ന് നിൽക്കൂ|nilkku")
+_RE_LATER = re.compile(r"later|(maybe )?later|not yet|send (it )?later|afterwards|പിന്നെ|പിന്നീട്|പിന്നെ മതി|പിന്നീട് മതി|കുറച്ച് കഴിഞ്ഞ്|pinne|pinneed|pinne mathi")
+
+
 def on_letter_review(S: Sess, inp: dict) -> dict:
+    txt0 = (inp.get("text") or "").strip()
+    if (m := _RE_ADD.match(txt0)) and len(txt0[m.end():].split()) >= 2:     # "add that I am 78 and cannot walk": an edit, not a "no"
+        change_prompt(S)                                                 # (the "not" in "cannot" must not throw the letter away)
+        return on_letter_change(S, {"text": txt0[m.end():].strip(" ,.:")})
+    if txt0 and _RE_AA.fullmatch(txt0.lower()):                          # a bare "aa" may be a hesitation: never sends a letter alone
+        return _represent(S, "", "")
     yn = inp.get("yn")
     if yn == "yes":
         if S.prof("role") == "caregiver" and not S.ctx["tick"]:
@@ -1565,6 +1693,11 @@ def on_letter_review(S: Sess, inp: dict) -> dict:
         return finish(S, ("ശരി, കത്ത് അയയ്ക്കുന്നില്ല. ഡ്രാഫ്റ്റ് സൂക്ഷിച്ചിട്ടുണ്ട്. അയയ്ക്കാൻ തോന്നുമ്പോൾ 'ആവശ്യങ്ങൾ' എന്ന പേജിൽ നിന്ന് തുറക്കാം.",
                           "Okay, I will not send it. The draft is kept; open it from the Cases page whenever you like."))
     txt = inp.get("text") or ""
+    if _RE_WAIT.fullmatch(txt.strip(" .,!?").lower()):          # "wait": the letter stays on screen until they are ready
+        return _represent(S, "ശരി, സമയമെടുത്തോളൂ.", "Okay, take your time.")
+    if _RE_LATER.fullmatch(txt.strip(" .,!?").lower()):         # "later": kept as a draft, the same as the model would do
+        return finish(S, ("ശരി, കത്ത് ഡ്രാഫ്റ്റ് ആയി സൂക്ഷിച്ചു. പിന്നീട് 'എന്റെ കത്ത് അയയ്ക്കൂ' എന്ന് പറഞ്ഞാൽ മതി.",
+                          "Okay, the letter is kept as a draft. Later, say 'send my letter'."))
     if txt and edits.parse(txt, _letter_values(S)[0]):          # "my name is Hima", "change X to Y", said while the letter is on screen
         return on_letter_change(S, inp)
     return _unclear(S, inp.get("text", ""))
@@ -1906,8 +2039,8 @@ def finalize(S: Sess, ref: str) -> dict:
             tail = (f"ഈ അപ്പീലിന്റെ തീരുമാനത്തിനായി കാത്തിരിക്കുന്നു. 30 ദിവസത്തിനകം ഫലമില്ലെങ്കിൽ {nx_ml} നൽകാം. മറുപടി വന്നാൽ 'മറുപടി വന്നു' എന്ന് പറയൂ.",
                     f"Now waiting for the decision. If there is no result within 30 days, the {nx_en} is next. If a reply comes, say 'they replied'.")
         else:
-            tail = ("റിവിഷൻ ഹർജി നൽകി. ഇനിയുള്ള വഴികൾ അറിയാൻ 'ഇനി എന്ത് ചെയ്യാം?' തൊടൂ.",
-                    "The revision petition is sent. Tap 'What else can I do?' for the next options.")
+            tail = ("റിവിഷൻ ഹർജി നൽകി. ഇനിയുള്ള വഴികൾ അറിയാൻ 'ഇനി എന്ത് ചെയ്യണം?' എന്ന് ചോദിക്കൂ.",
+                    "The revision petition is sent. Ask 'what should I do next?' for the next options.")
     fam = ("കുടുംബത്തെ അറിയിച്ചിട്ടുണ്ട്." if S.family else "", "Your family has been told." if S.family else "")
     if official:
         _feed(S, "submitted", f"{S.prof('name')}-ന്റെ കത്ത് അയച്ചു. റഫറൻസ്: {ref}", f"{S.prof('name')}'s letter was sent. Reference: {ref}", lid)
@@ -2726,9 +2859,9 @@ def next_step(S: Sess, cs: dict, rem: list[dict]) -> dict:
     if st == "Resolved":
         return out("പരിഹരിച്ചു. ഇനി ഒന്നും ചെയ്യാനില്ല.", "Resolved. Nothing more to do.")
     if waiting_letter:
-        return out("ഒരു കത്ത് നിങ്ങളുടെ 'ശരി'ക്കായി കാത്തിരിക്കുന്നു. 'ഡ്രാഫ്റ്റ് നോക്കൂ' തൊടൂ.", "A letter is waiting for your yes. Tap 'Review draft'.", True)
+        return out("ഒരു കത്ത് നിങ്ങളുടെ 'ശരി'ക്കായി കാത്തിരിക്കുന്നു. 'കത്ത് കാണിക്കൂ' എന്ന് പറയൂ.", "A letter is waiting for your yes. Say 'show me the letter'.", True)
     if cs["replied"]:
-        return out("മറുപടി വന്നതായി രേഖപ്പെടുത്തി. പ്രശ്നം തീർന്നാൽ 'പരിഹരിച്ചു' തൊടൂ.", "A reply came. Tap 'Resolved' when the problem is fixed.")
+        return out("മറുപടി വന്നതായി രേഖപ്പെടുത്തി. പ്രശ്നം തീർന്നാൽ 'പ്രശ്നം തീർന്നു' എന്ന് പറയൂ.", "A reply came. When the problem is fixed, say 'it is fixed'.")
     if st == "Escalated":
         n = cs.get("level") or 0
         if n == 0:                      # only an appeal against a rejection has been sent
@@ -2804,8 +2937,8 @@ def guide_view(S: Sess) -> dict:
     i, n = g["i"], len(g["steps"])
     ml, en = g["steps"][i]
     pre_ml, pre_en = (g["intro"][0] + " ", g["intro"][1] + " ") if i == 0 else ("", "")
-    ml = f"{pre_ml}ഘട്ടം {tu.ml_number(i + 1)} / {tu.ml_number(n)}. {ml} കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' തൊടൂ."
-    en = f"{pre_en}Step {i + 1} of {n}. {en.rstrip('.')}. Tap 'Done' when you have finished."
+    ml = f"{pre_ml}ഘട്ടം {tu.ml_number(i + 1)} / {tu.ml_number(n)}. {ml} കഴിഞ്ഞാൽ 'കഴിഞ്ഞു' എന്ന് പറയൂ."
+    en = f"{pre_en}Step {i + 1} of {n}. {en.rstrip('.')}. Say 'done' when you have finished."
     return _v(S, ml, en, "guide_steps", {"kind": "yesno", "yes": {"ml": "കഴിഞ്ഞു", "en": "Done"}, "no": {"ml": "പറ്റുന്നില്ല", "en": "I can't"},
                                          "progress": {"i": i + 1, "n": n}})
 
@@ -3014,6 +3147,7 @@ def snapshot(c, sid: str) -> dict:
         if f["letter_id"]:
             L = db.row(c, "SELECT id,body,body_en,status,flag_note FROM letters WHERE id=?", f["letter_id"])
             f["letter"] = L
-    return {"cases": cases, "reminders": rem, "attention": attention, "feed": feed, "family": S.family, "mode": S.mode, "improve": bool(S.ctx.get("improve")), "day": S.off,
+    return {"cases": cases, "reminders": rem, "attention": attention, "feed": feed, "family": S.family, "mode": S.mode, "improve": bool(S.ctx.get("improve")), "ai_off": bool(S.ctx.get("ai_off")),
+            "ai": llm.provider() is not None or bool(S.ctx.get("ai_off")), "day": S.off,
             "telegram": {"on": telegram.enabled(), "linked": telegram.linked(c, sid)},
             "today": {"iso": S.today().isoformat(), "ml": tu.ml_date(S.today()), "en": tu.en_date(S.today())}}

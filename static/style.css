@@ -646,3 +646,5 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 .cp-otp{font-size:1.4rem;letter-spacing:.3em;max-width:10rem}
 .cp-bad{color:var(--err,#b3261e);font-weight:700;margin:.3rem 0}
 .cp-open{margin-top:.4rem;white-space:normal;text-align:left}
+.ai-off-tag{margin:.4rem auto 0;display:flex;width:max-content;max-width:100%}
+.ai-off-tag[hidden]{display:none}

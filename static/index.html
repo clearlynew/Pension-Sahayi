@@ -101,6 +101,11 @@
       <summary><b data-i="tools_h"></b></summary>
       <p class="note" data-i="reset_note"></p>
       <button id="resetBtn" class="btn" type="button" data-i="reset"></button>
+      <div id="aiSet" hidden>
+        <h2 data-i="ai_h"></h2>
+        <p class="note" data-i="ai_note"></p>
+        <button id="aiBtn" class="btn" type="button" aria-pressed="false"></button>
+      </div>
       <h2 data-i="time_h"></h2>
       <p class="note" data-i="time_note"></p>
       <p><b data-i="today"></b>: <span id="simDate"></span></p>
@@ -269,6 +274,7 @@
       <div id="saved" class="saved" aria-label="Saved details"></div>
     </div>
     <div class="scroll talk-main">
+      <p id="aiOffTag" class="tag ai-off-tag" hidden data-i="ai_off_tag"></p>
       <div id="pendingBar" class="pending" hidden></div>
       <div id="chat" class="chatlog" aria-live="polite" aria-label="Conversation"></div>
       <div class="row replay-row">

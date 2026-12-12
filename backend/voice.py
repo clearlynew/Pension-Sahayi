@@ -19,6 +19,7 @@ import wave
 from pathlib import Path
 
 from . import metrics, speech, translit_ml
+from . import textutil as tu
 
 log = logging.getLogger("pension_sahayi.voice")
 ROOT = Path(__file__).resolve().parent.parent
@@ -142,7 +143,7 @@ CACHE_MAX, CACHE_CHARS = 64, 400
 def synthesize(text: str, gender: str = "female", lang: str = "ml", slow: bool = False) -> dict:
     """-> {"engine": "sarvam" | "piper" | None, "clips": [base64 wav...], "speakable": text for the browser voice}."""
     gender = gender if gender in PIPER_NAMES else "female"
-    text = (text or "")[:4000]
+    text = tu.dates_in_words((text or "")[:4000], lang)        # "28/12/2026" is spoken "28 December 2026"
     key = (text, gender, lang, slow, bool(os.environ.get("SARVAM_API_KEY")))      # a different voice service: a different clip
     if key in _CACHE:
         return _CACHE[key]

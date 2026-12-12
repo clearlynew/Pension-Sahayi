@@ -6,9 +6,9 @@ def test_a_stopped_pension_starts_with_the_funding_delay_and_the_portal_check():
     c = Chat(); onboard(c)
     c.say("my pension stopped")
     en = c.view["reply"]["en"]
-    assert "funding delays" in en and "portal" in en and "Welfare Fund Board" in en
+    assert "statewide delay" in en and "Has my pension come?" in en and len(en.split()) <= 40     # short: it is spoken
     c.say(None, action="pick", value="old_age") if c.view["ui"].get("options") else None
-    assert "funding delays" not in c.view["reply"]["en"]                     # said once, not at every question
+    assert "statewide delay" not in c.view["reply"]["en"]                     # said once, not at every question
 
 
 def test_a_name_mismatch_comes_with_the_real_way_to_fix_it():

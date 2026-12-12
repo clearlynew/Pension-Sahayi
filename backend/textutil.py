@@ -197,7 +197,7 @@ def _fuzzy(tok: str, words: tuple) -> bool:
 _NEGATED = re.compile(r"\b(?:don'?t|dont|doesn'?t|isn'?t|isnt|aren'?t|wasn'?t|not|never|cannot|can'?t|won'?t)\b", re.I)
 _POSITIVE_NEGATION = re.compile(r"why not|of course not|not bad|no problem|no worries|not a problem|sure thing", re.I)
 # plain ways of agreeing or refusing that no word list would otherwise catch
-_YES_PHRASES = re.compile(r"why not|uh ?huh|mm ?hm+|looks (good|fine|right)|all good|exactly|you got it|got it|right on|fine by me|works for me|sounds right|no problem|no worries", re.I)
+_YES_PHRASES = re.compile(r"^\s*(?:h?aa+|ആ+|ഹാ+|haan|haa+n?)\s*[.!]?\s*$|why not|uh ?huh|mm ?hm+|looks (good|fine|right)|all good|exactly|you got it|got it|right on|fine by me|works for me|sounds right|no problem|no worries", re.I)
 _NO_PHRASES = re.compile(r"please don'?t|^\s*don'?t\b|changed my mind|forget it|not now|no thanks|not at all|isn'?t right|is not right|doesn'?t look right|call it off|drop it", re.I)
 
 
@@ -336,10 +336,13 @@ def _plain_ml(w: str) -> str:
     return w.replace("\u200d", "").replace("\u200c", "")
 
 
+_EN_MONTH_ENDS = ("il", "ilu", "ile", "l", "inu", "u")     # Manglish endings: "augustil", "junil". Not "Mary" (March) or "Augustine"
+
+
 def month_of(word: str) -> int | None:
     w = _plain_ml(word.lower().strip(" ,."))
     for m, keys in _MONTH_KEYS.items():
-        if any(w.startswith(k) if len(k) > 3 or not k.isascii() else w == k or w.startswith(k) and len(w) <= 4 for k in keys):
+        if any(w.startswith(k) if not k.isascii() else w == k or w.startswith(k) and w[len(k):] in _EN_MONTH_ENDS for k in keys):
             return m
     return None
 
@@ -677,3 +680,16 @@ def parse_month(text: str, today: date | None = None) -> tuple[str, str, str] | 
         y = int(ym[1]) if ym else (today.year if mo <= today.month else today.year - 1)
         return f"{y}-{mo:02d}", f"{MONTHS_ML[mo - 1]} {y}", f"{MONTHS_EN[mo - 1]} {y}"
     return None
+
+
+_DMY = re.compile(r"(?<!\d)(\d{1,2})/(\d{1,2})/(20\d\d)(?!\d)")
+
+
+def dates_in_words(text: str, lang: str = "ml") -> str:
+    """'28/12/2026' -> '28 December 2026' / '2026 ഡിസംബർ 28' for the voice: a voice reading slashes and digits is hard to follow."""
+    def words(m):
+        d, mo, y = int(m[1]), int(m[2]), m[3]
+        if not (1 <= mo <= 12 and 1 <= d <= 31):
+            return m[0]
+        return f"{d} {MONTHS_EN[mo - 1]} {y}" if lang == "en" else f"{y} {MONTHS_ML[mo - 1]} {d}"
+    return _DMY.sub(words, text or "")

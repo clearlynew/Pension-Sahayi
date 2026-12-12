@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from contextlib import asynccontextmanager
 
-from . import auth, db, flow, metrics, misreads, places, seed, speech, telegram, voice
+from . import auth, db, flow, llm, metrics, misreads, places, seed, speech, telegram, voice
 
 ROOT = Path(__file__).resolve().parent.parent
 # The home screen's spoken welcome, said once at start-up so the first visitor hears it at once (it must match N.splash in static/app.js).
@@ -384,10 +384,14 @@ def get_session(sid: str, request: Request):
 def turn(request: Request, body: dict = Body(...)):
     with session_lock(body.get("session_id", "")), db.conn() as c:
         sid = str(body.get("session_id", ""))
-        _S(c, sid, request)
+        S = _S(c, sid, request)
         if isinstance(body.get("text"), str):
             body["text"] = body["text"][:1000]
-        v = flow.turn(c, sid, body)
+        off = llm.off_for_this_request.set(bool(S.ctx.get("ai_off")))      # the demo switch: word rules only, for this person
+        try:
+            v = flow.turn(c, sid, body)
+        finally:
+            llm.off_for_this_request.reset(off)
         snap = None if v.get("deleted") else flow.snapshot(c, sid)
         return {"view": v, **(snap or {})}
 
@@ -400,12 +404,14 @@ def settings(request: Request, body: dict = Body(...)):
             S.mode = body["submit_mode"]
         if body.get("lang") in ("ml", "en"):
             S.lang = body["lang"]
+        if isinstance(body.get("ai_off"), bool):           # demo switch: answer this person with the word rules only
+            S.ctx["ai_off"] = body["ai_off"]
         if isinstance(body.get("improve"), bool):          # opt-in "help improve the app"; turning it off erases what it kept
             S.ctx["improve"] = body["improve"]
             if not body["improve"]:
                 misreads.forget(c, S.id)
         S.save()
-        return {"ok": True, "mode": S.mode, "lang": S.lang, "improve": bool(S.ctx.get("improve"))}
+        return {"ok": True, "mode": S.mode, "lang": S.lang, "improve": bool(S.ctx.get("improve")), "ai_off": bool(S.ctx.get("ai_off"))}
 
 
 @app.post("/api/fastforward")
