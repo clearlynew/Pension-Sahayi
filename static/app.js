@@ -92,6 +92,7 @@ const I = {
   letter_meaning: ["🌐 ഇംഗ്ലീഷിൽ എന്താണ് പറയുന്നത്", "🌐 What this letter says (English)"],
   no_audio: ["ശബ്ദം ലഭ്യമല്ല - എഴുത്ത് വായിക്കൂ", "Audio unavailable - please read the text"],
   type_now: ["ശബ്ദം പ്രവർത്തിക്കുന്നില്ല. ടൈപ്പ് ചെയ്യൂ.", "Speech is not working. Please type."],
+  mic_retry: ["കേൾക്കാൻ കഴിഞ്ഞില്ല. മൈക്കിൽ വീണ്ടും തൊട്ട് പറയൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.", "I could not hear that. Tap the microphone and say it again, or type it."],
   try_demo: ["ഡെമോ പരീക്ഷിക്കൂ", "Try the demo"],
   acct_demo_short: ["ഡെമോ", "Demo"],
   fam_off_h: ["കുടുംബത്തെ അറിയിക്കുന്നത് ഓഫാണ്", "Family updates are off"],
@@ -1094,14 +1095,14 @@ async function finishListening(why) {
   clearInterval(timer); if (micState !== "listening") return;
   stopPlayback(); setMicState("thinking"); let text = "";
   try {
-    if (rec) { const r = rec; rec = null; text = await r.stop(); if (r.failed && !text) why = "error"; }
+    if (rec) { const r = rec; rec = null; text = await r.stop(); if (r.failed && !text) { why = "error"; micWhy = "retry"; engines = null; } }   // the server's speech service failed: ask again, and the next tap uses the browser's recognition
     else if (sr) { sr.stopping = true; const s = sr; sr = null; try { s.stop(); } catch {} await new Promise(r => setTimeout(r, 400)); text = s.text || ""; if (s.failed) why = "error"; }
   } catch { why = "error"; }
   phase = "idle"; setMicState("idle");
   $("#heard").textContent = text ? t("heard") + ": " + text : "";
   if (loginOpen()) return loginHeard(text, why);
   if (why === "error" && !text) {
-    const k = /not-allowed|service-not-allowed/.test(micWhy) ? "mic_blocked" : micWhy === "network" ? "mic_network" : micWhy === "audio-capture" ? "mic_missing" : "type_now";
+    const k = /not-allowed|service-not-allowed/.test(micWhy) ? "mic_blocked" : micWhy === "network" ? "mic_network" : micWhy === "audio-capture" ? "mic_missing" : micWhy === "retry" ? "mic_retry" : "type_now";
     micWhy = ""; toast(t(k), 9000); openType(); return turn({ action: "no_speech", reason: "error" });
   }
   if (!text.trim()) return turn({ action: "no_speech", reason: peak < 0.02 ? "quiet" : "empty" });
