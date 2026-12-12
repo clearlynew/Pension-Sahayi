@@ -28,6 +28,7 @@ def test_every_real_rule_has_a_readable_date():
 
 
 def test_the_script_warns_and_only_strict_fails(capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)    # CI sets it, which switches the output to GitHub's warning format
     main = runpy.run_path(str(SCRIPT))["main"]
     assert main(["--today", "2100-01-01"]) == 0
     out = capsys.readouterr().out
