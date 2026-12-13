@@ -200,7 +200,7 @@ def _synthesize(text: str, gender: str, lang: str, slow: bool) -> dict:
 
 def banner() -> list[str]:
     """Plain-language start-up summary printed to the terminal."""
-    from . import llm
+    from . import auth, llm
     p = piper_status()
     have = [f"Malayalam {g}" for g in ("female", "male") if p[g]] + [f"English {g}" for g in ("female", "male") if p["en_" + g]]
     lines = ["Pension Sahayi is starting"]
@@ -209,5 +209,6 @@ def banner() -> list[str]:
     lines.append("  Voice in  : " + ("Sarvam speech-to-text (key set)" if os.environ.get("SARVAM_API_KEY") else
                                     "Sarvam key NOT set -> browser speech recognition (Chrome/Edge) or typing"))
     lines.append("  Language model: " + (llm.provider() or "none set -> simple keyword matching"))
-    lines.append("  Login     : " + "prototype sign-in (no SMS sent; any 6-digit code works; fixed demo accounts in the README)")
+    lines.append("  Login     : " + ("real SMS codes (Twilio); demo accounts still sign in without one" if auth.verify_mode() == "sms" else
+                                    "prototype sign-in (no SMS sent; any 6-digit code works; fixed demo accounts in the README)"))
     return lines
