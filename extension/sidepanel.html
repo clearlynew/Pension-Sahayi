@@ -8,8 +8,21 @@
 <main>
   <p id="who" class="who"></p>
   <div id="notice" class="notice" hidden></div>
-  <div class="actions">
-    <button id="readBtn" class="big primary" type="button"></button>
+  <button id="guideBtn" class="big primary guide-btn" type="button"></button>
+  <section id="guide" class="guide" hidden aria-live="polite">
+    <p id="gStep" class="g-step"></p>
+    <p id="gText" class="g-text"></p>
+    <div id="gValue" class="g-value" hidden><small id="gLabel"></small><b id="gVal"></b></div>
+    <div id="gBtns" class="row"></div>
+    <div class="g-mic">
+      <button id="gMic" class="mic" type="button"><span class="dot" aria-hidden="true"></span><span id="gMicText"></span></button>
+      <form id="gTypeForm" class="g-type"><input id="gType" autocomplete="off"><button type="submit" class="chip" id="gTypeBtn"></button></form>
+    </div>
+    <button id="gStart" class="big" type="button" hidden></button>
+    <button id="gStop" class="link-btn" type="button"></button>
+  </section>
+  <div class="actions" id="otherActions">
+    <button id="readBtn" class="big" type="button"></button>
     <button id="fillBtn" class="big" type="button"></button>
   </div>
   <section id="answer" class="answer" hidden aria-live="polite">
@@ -20,5 +33,6 @@
   <section id="fill" class="fill" hidden></section>
   <p id="rule" class="rule"></p>
 </main>
+<script src="stt.js"></script>
 <script src="sidepanel.js"></script>
 </body></html>

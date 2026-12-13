@@ -109,7 +109,7 @@ def test_the_mock_portal_says_it_is_simulated_may_be_framed_only_by_this_site_an
     assert client.get("/mock/portal/").status_code == 404                                            # any other host name
     monkeypatch.setenv("MOCK_PORTAL", "0")
     assert local.get("/mock/portal/").status_code == 404
-    for f in ("index.html", "correction.html"):
+    for f in ("index.html", "correction.html", "review.html", "otp.html", "done.html"):
         html = (ROOT / "mockportal" / f).read_text(encoding="utf8")
         assert "Mock Pension Portal" in html and "simulated" in html.lower() and "kerala.gov" not in html.lower()
 
@@ -118,10 +118,12 @@ def test_the_portal_tab_reads_guides_and_fills_only_after_a_yes():
     js = (ROOT / "static" / "app.js").read_text(encoding="utf8")
     html = (ROOT / "static" / "index.html").read_text(encoding="utf8")
     assert 'id="tab-portal"' in html and 'data-tab="portal"' in html and 'id="portalFrame"' in html
-    assert 'f.src = "/mock/portal/index.html"' in js and "function portalCommand(" in js and "function answerFill(yes)" in js
+    assert 'f.src = "/mock/portal/index.html"' in js and "function portalCommand(" in js and "function pgAnswer(a)" in js
     assert 'document.body.dataset.tab === "portal" && portalCommand(payload.text)' in js
-    i = js.index("function answerFill(yes)")
-    assert "if (yes)" in js[i:i + 200] and ".click()" not in js[i:js.index("function startFromPortal")]
+    i = js.index("function pgAnswer(a)")
+    body = js[i:js.index("async function pgHeard")]
+    assert 'a === "yes" ? (pgFillBox(' in body and ".click()" not in js[js.index("function pgRead()"):js.index("function startFromPortal")]
+    assert "/api/page/guide" in js and "/api/page/heard" in js
     assert ".submit(" not in js and "requestSubmit" not in js
 
 
@@ -152,3 +154,79 @@ def test_masking_keeps_the_words_that_explain_the_status():
         S = Sess(c, sid)
         out = pageread.mask(S, MARY_PAGE)
     assert "Suspended" in out and "does not match" in out and "Mary" not in out and "4521" not in out
+
+
+def _form_page():
+    return {"step": "form", "text": "Request a name correction", "fields": [
+        {"key": "#f_name", "label": "Pensioner's full name", "type": "text"},
+        {"key": "#f_aadhaar", "label": "Name as on Aadhaar", "type": "text"},
+        {"key": "#f_scheme", "label": "Type of pension", "type": "select", "options": ["Choose", "Old age pension", "Fisheries pension"]},
+        {"key": "#f_pid", "label": "Pension ID", "type": "text", "filled": True},
+        {"key": "#f_mobile", "label": "Mobile number", "type": "tel"},
+        {"key": "#f_reason", "label": "Reason for correction", "type": "textarea"},
+        {"key": "#f_doc", "label": "Copy of Aadhaar card", "type": "file"},
+        {"key": "#f_decl", "label": "I declare that the details given are true.", "type": "checkbox"}],
+        "buttons": [{"key": "#continueBtn", "text": "Continue"}]}
+
+
+def test_the_guide_walks_the_form_one_box_at_a_time_and_leaves_her_part_to_her():
+    tok, sid = demo()
+    g = post("/api/page/guide", tok, sid, page=_form_page()).json()
+    kinds = [(t["kind"], t.get("key")) for t in g["tasks"]]
+    assert g["step"] == "form" and g["intro"]["en"]
+    assert kinds == [("offer", "#f_name"), ("offer", "#f_aadhaar"), ("offer", "#f_scheme"), ("speak", "#f_mobile"), ("offer", "#f_reason"),
+                     ("self", "#f_doc"), ("self", "#f_decl"), ("press", "#continueBtn")]          # the filled pension ID is not asked again
+    aadhaar = g["tasks"][1]
+    assert aadhaar["value"]["en"] == "Mary Joseph" and "Shall I fill it in?" in aadhaar["say"]["en"] and aadhaar["ask"]["en"]
+    assert "Mary Joseph" in g["tasks"][4]["value"]["en"]                                         # a reason written from her saved names
+    assert "yourself" in g["tasks"][6]["say"]["en"] and "yourself" in g["tasks"][7]["say"]["en"]
+
+
+def test_the_guide_reads_each_portal_step_and_never_reads_out_the_code():
+    tok, sid = demo()
+    res = post("/api/page/guide", tok, sid, page={"step": "result", "text": MARY_PAGE,
+                                                  "links": [{"key": "#correctionLink", "text": "Request name correction", "href": "/mock/portal/correction.html?id=MOCK-0451"}]}).json()
+    assert [t["kind"] for t in res["tasks"]] == ["info", "link"] and res["tasks"][0]["case_type"] == "pension_stopped"
+    review = post("/api/page/guide", tok, sid, page={"step": "review", "rows": [["Name as on Aadhaar", "Mary Joseph"]],
+                                                     "buttons": [{"key": "#confirmBtn", "text": "Confirm and send code"}]}).json()
+    assert "Mary Joseph" in review["tasks"][0]["say"]["en"] and review["tasks"][1]["key"] == "#confirmBtn"
+    otp = post("/api/page/guide", tok, sid, page={"step": "otp", "text": "The practice code is 246810.",
+                                                  "fields": [{"key": "#otp", "label": "One-time code (OTP)"}]}).json()
+    assert "246810" not in json.dumps(otp) and otp["tasks"][0]["kind"] == "self"
+    done = post("/api/page/guide", tok, sid, page={"step": "done", "text": "Request received Reference MOCK-REQ-4821 Status Under review"}).json()
+    assert "M, O, C, K" in done["tasks"][0]["say"]["en"].replace(" ,", ",") or "MOCK" not in done["tasks"][0]["say"]["en"]
+    assert done["tasks"][1]["kind"] == "start"
+    review_status = post("/api/page/guide", tok, sid, page={"step": "result", "text": MARY_PAGE + " Correction under review"}).json()
+    assert "under review" in review_status["tasks"][0]["say"]["en"] and len(review_status["tasks"]) == 1
+
+
+def test_a_spoken_answer_is_read_for_the_step_being_asked():
+    h = pageread.heard
+    assert h({"kind": "offer"}, "yes")["answer"] == "yes" and h({"kind": "offer"}, "ശരി")["answer"] == "yes"
+    assert h({"kind": "offer"}, "no")["answer"] == "no" and h({"kind": "link"}, "venda")["answer"] == "no"
+    assert h({"kind": "speak", "format": "phone"}, "nine eight four seven one two three four five six")["value"] == "9847123456"
+    assert h({"kind": "speak", "format": "phone"}, "98471")["answer"] is None                        # too short: asked again
+    assert h({"kind": "speak", "format": "pension_id"}, "mock 0451")["value"] == "MOCK-0451"
+    assert h({"kind": "speak", "format": "name"}, "മേരി ജോസഫ്")["value"] == "Mary Joseph"
+    assert h({"kind": "speak", "format": "choice", "options": ["Old age pension", "Fisheries pension"]}, "fisheries")["value"] == "Fisheries pension"
+    assert h({"kind": "speak", "format": "phone"}, "my OTP is 123456").get("secret")                  # a code is never taken
+    r = h({"kind": "speak", "format": "name"}, "Mary J")
+    assert r["value"] == "Mary J" and "Is that right?" in r["say"]["en"]
+
+
+def test_the_portal_journey_goes_status_form_check_code_received():
+    js = (ROOT / "mockportal" / "portal.js").read_text(encoding="utf8")
+    for page, step in (("index.html", "status"), ("correction.html", "form"), ("review.html", "review"), ("otp.html", "otp"), ("done.html", "done")):
+        html = client.get("/mock/portal/" + page).text
+        assert f'data-step="{step}"' in html, page
+    assert 'location.href = "/mock/portal/review.html"' in js and 'location.href = "/mock/portal/otp.html"' in js and "/mock/portal/done.html?ref=" in js
+    assert 'document.body.dataset.step = "result"' in js and "Correction under review" in js and "fetch(" not in js
+
+
+def test_the_extension_guides_by_voice_and_opens_only_plain_links():
+    side = (EXT / "sidepanel.js").read_text(encoding="utf8")
+    content = (EXT / "content.js").read_text(encoding="utf8")
+    assert "/api/page/guide" in side and "/api/page/heard" in side and "SarvamSTT.start({ base: origin()" in side
+    assert 'a.tagName !== "A"' in content and "u.origin !== location.origin" in content
+    assert (EXT / "stt.js").read_text() == (ROOT / "static" / "stt.js").read_text()                # the extension's copy is the app's
+    assert (EXT / "mic.html").is_file() and (EXT / "mic.js").is_file()

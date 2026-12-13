@@ -598,6 +598,20 @@ def page_fill(request: Request, body: dict = Body(...)):
         return {"fields": pageread.fill(S, body.get("fields") or [])}
 
 
+@app.post("/api/page/guide")
+def page_guide(request: Request, body: dict = Body(...)):
+    with db.conn() as c:
+        S = _S(c, str(body.get("session_id", "")), request)
+        return pageread.guide(S, body.get("page") or {})
+
+
+@app.post("/api/page/heard")
+def page_heard(request: Request, body: dict = Body(...)):
+    with db.conn() as c:
+        _S(c, str(body.get("session_id", "")), request)
+    return pageread.heard(body.get("task") or {}, str(body.get("text") or ""))
+
+
 # ---- a made-up pension portal for practising: opened inside the app (Portal tab) and by the browser helper (extension/). Every page says
 # it is simulated; the records are invented and it is not a copy of any government site. MOCK_PORTAL=0 turns it off, MOCK_PORTAL=local
 # serves it only when the app is opened as localhost. It may be shown in a frame by this site only.

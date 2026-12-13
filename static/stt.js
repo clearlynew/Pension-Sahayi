@@ -20,7 +20,7 @@ const SarvamSTT = (() => {
     for (let i = 0; i < out.length; i++) { const p = i * r, a = Math.floor(p), b = Math.min(a + 1, f.length - 1); out[i] = f[a] * (1 - (p - a)) + f[b] * (p - a); }
     return out;
   }
-  async function start({ onLevel, onPartial = null, sessionId = "", token = "", lang = "ml", login = false }) {
+  async function start({ onLevel, onPartial = null, sessionId = "", token = "", lang = "ml", login = false, base = "" }) {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     const AC = window.AudioContext || window.webkitAudioContext;
     let ctx; try { ctx = new AC({ sampleRate: RATE }); } catch { ctx = new AC(); }
@@ -34,7 +34,7 @@ const SarvamSTT = (() => {
       onLevel && onLevel(Math.sqrt(s / f.length));
       if (samples < RATE * MAX_SECONDS) { chunks.push(f); samples += f.length; }
     };
-    const url = (extra) => "/api/stt?lang=" + lang + "&sid=" + encodeURIComponent(sessionId) + (login && !token ? "&login=1" : "") + extra;
+    const url = (extra) => base + "/api/stt?lang=" + lang + "&sid=" + encodeURIComponent(sessionId) + (login && !token ? "&login=1" : "") + extra;
     const hdrs = { "Content-Type": "audio/wav", ...(token ? { Authorization: "Bearer " + token } : {}) };
     let peeking = false, peekedAt = 0, peeks = 0;
     const peekTimer = onPartial ? setInterval(async () => {

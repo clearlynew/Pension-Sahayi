@@ -12,6 +12,12 @@ const I = {
   pg_form: ["ഇത് പേര് തിരുത്താനുള്ള ഫോം. 'എന്റെ വിവരങ്ങൾ ചേർക്കൂ' എന്ന് പറയൂ; ഓരോ ബോക്സും നിങ്ങൾ സമ്മതിച്ചാൽ മാത്രം ഞാൻ പൂരിപ്പിക്കും.",
             "This is the name correction form. Say 'fill in my details' and I will fill each box, but only after you say yes."],
   pg_reading: ["പേജ് വായിക്കുന്നു…", "Reading the page…"], pg_failed: ["പേജ് വായിക്കാൻ പറ്റിയില്ല.", "I could not read the page."],
+  pg_no: ["ഞാൻ പറയാം", "I'll say it"], pg_right: ["ശരിയാണ്", "That's right"], pg_wrong: ["അല്ല, വീണ്ടും", "No, again"],
+  pg_didit: ["ചെയ്തു, അടുത്തത്", "Done, next"], pg_open: ["ശരി, തുറക്കൂ", "Yes, open it"], pg_notnow: ["ഇപ്പോൾ വേണ്ട", "Not now"],
+  pg_filled: ["ചേർത്തു.", "Filled."], pg_skipped: ["ഒഴിവാക്കി.", "Skipped."],
+  pg_again: ["മനസ്സിലായില്ല. ഒന്നുകൂടി പറയൂ, അല്ലെങ്കിൽ ബട്ടൺ തൊടൂ.", "I did not catch that. Say it again, or tap a button."],
+  pg_nosecret: ["കോഡോ പാസ്‌വേഡോ എന്നോട് പറയരുത്. അത് നിങ്ങൾ തന്നെ ടൈപ്പ് ചെയ്യൂ.", "Please don't tell me a code or password. Type it yourself."],
+  pg_pagedone: ["ഈ പേജിൽ ഞാൻ ചെയ്യേണ്ടത് കഴിഞ്ഞു. ബട്ടൺ അമർത്തിയാൽ അടുത്ത പേജിലും ഞാൻ സഹായിക്കാം.", "That is all on this page. Press the button, and I will guide you on the next page too."],
   pg_q: ["ഇത് ചേർക്കട്ടെ?", "Shall I fill this in?"], pg_yes: ["ചേർക്കൂ", "Fill it"], pg_skip: ["വേണ്ട", "Skip"],
   pg_none: ["ഈ പേജിൽ എനിക്ക് പൂരിപ്പിക്കാവുന്ന ബോക്സുകളില്ല.", "There is nothing on this page I can fill from your details."],
   pg_done: ["കഴിഞ്ഞു. പെൻഷൻ ഐഡിയും മൊബൈൽ നമ്പറും നിങ്ങൾ തന്നെ ടൈപ്പ് ചെയ്യൂ. ഫോം ഒന്നുകൂടി നോക്കി, ശരിയാണെങ്കിൽ 'Submit' നിങ്ങൾ അമർത്തൂ.",
@@ -1901,7 +1907,7 @@ drawInstall();
    The made-up portal (/mock/portal) opens in a frame on the Portal tab. It comes from this same site, so the app can read the page,
    mark the box to use next, explain a status out loud and fill a box from the saved details, each only after a yes. It never presses a
    button on the portal and never fills passwords, codes, check boxes or declarations (the server also refuses those). */
-let pgLast = null, pgQueue = [], pgSeen = "";
+let pgLast = null;
 const pgFrame = () => $("#portalFrame");
 const pgDoc = () => { try { return pgFrame().contentDocument; } catch { return null; } };
 function openPortal() {
@@ -1910,14 +1916,17 @@ function openPortal() {
     f.dataset.ready = "1";
     f.addEventListener("load", portalLoaded);
     f.src = "/mock/portal/index.html";
-  } else if (pgDoc()?.readyState === "complete") guidePortal(true);
+  } else if (pgDoc()?.readyState === "complete" && !PG.cur) pgGuide();
 }
 function portalLoaded() {
-  pgQueue = []; $("#pgFill").hidden = true; pgLast = null; $("#pgStart").hidden = true;
+  PG.cur = null; PG.tasks = []; $("#pgFill").hidden = true; pgLast = null; $("#pgStart").hidden = true;
   const d = pgDoc(); if (!d) return;
   const res = d.querySelector("#result");
-  if (res) new MutationObserver(() => { if (res.querySelector("table")) explainPortal(); }).observe(res, { childList: true });     // a status appeared: explain it at once
-  guidePortal(false);
+  const main = d.querySelector("main");                 // the page changed by itself (a status appeared, a list of errors): guide its new state
+  let tm = 0;
+  if (main) new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => { if (!PG.cur || PG.cur.kind === "press" || PG.cur.kind === "info" || d.body.dataset.step !== PG.step) pgGuide(); }, 400); })
+    .observe(main, { childList: true, subtree: true });
+  pgGuide();
 }
 function pgSay(text) { $("#pgText").textContent = text; if (document.body.dataset.tab === "portal") speak(text); }
 function pgMark(el) {
@@ -1926,22 +1935,19 @@ function pgMark(el) {
   if (!el) return;
   el.dataset.psMark = "1"; el.style.boxShadow = "0 0 0 4px #F2B84B"; el.scrollIntoView({ block: "center", behavior: "smooth" });
 }
-function guidePortal(again) {
-  const d = pgDoc(); if (!d) return;
-  const key = d.location.pathname + (d.querySelector("#result table") ? "#status" : "");
-  if (again && key === pgSeen && pgLast) return;
-  pgSeen = key;
-  if (d.querySelector("#result table")) return explainPortal();
-  if (d.querySelector("#correction")) { pgMark(d.querySelector("#f_name")); return pgSay(t("pg_form")); }
-  if (d.querySelector("#lookup")) { pgMark(d.querySelector("#pid")); return pgSay(t("pg_status")); }
-  pgSay(t("pg_say"));
-}
 function pgRead() {
   const d = pgDoc(), main = d?.querySelector("main") || d?.body; if (!main) return null;
   const labelOf = (el) => { const l = el.id && d.querySelector(`label[for="${el.id}"]`); return (l || el.closest("label"))?.innerText.trim() || el.name || ""; };
-  const fields = [...main.querySelectorAll("input, select, textarea")].filter(el => el.id || el.name)
-    .map(el => ({ key: el.id ? "#" + el.id : `[name="${el.name}"]`, label: labelOf(el), type: el.tagName === "INPUT" ? el.type : el.tagName.toLowerCase(), filled: !!el.value }));
-  return { url: d.location.pathname, title: d.title, text: main.innerText.slice(0, 6000), fields };
+  const keyOf = (el) => el.id ? "#" + el.id : el.name ? `[name="${el.name}"]` : "";
+  const seen = (el) => el.offsetParent !== null || el.type === "file";
+  const fields = [...main.querySelectorAll("input, select, textarea")].filter(el => keyOf(el) && seen(el))
+    .map(el => ({ key: keyOf(el), label: labelOf(el), type: el.tagName === "INPUT" ? el.type : el.tagName.toLowerCase(),
+                  filled: el.type === "file" ? el.files.length > 0 : !!el.value, checked: !!el.checked,
+                  options: el.tagName === "SELECT" ? [...el.options].map(o => o.text) : undefined }));
+  const buttons = [...main.querySelectorAll("button")].filter(b => keyOf(b) && seen(b)).map(b => ({ key: keyOf(b), text: b.innerText.trim() }));
+  const links = [...main.querySelectorAll("a[href]")].filter(a => keyOf(a) && seen(a)).map(a => ({ key: keyOf(a), text: a.innerText.trim(), href: a.getAttribute("href") }));
+  const rows = [...main.querySelectorAll("table tr")].map(tr => [tr.querySelector("th")?.innerText.trim(), tr.querySelector("td")?.innerText.trim()]).filter(r => r[0] && r[1]);
+  return { url: d.location.pathname, title: d.title, step: d.body.dataset.step || "", text: main.innerText.slice(0, 6000), fields, buttons, links, rows };
 }
 async function explainPortal() {
   const p = pgRead(); if (!p) return;
@@ -1953,59 +1959,93 @@ async function explainPortal() {
     pgSay(lang === "ml" ? pgLast.ml : pgLast.en);
   } catch { pgSay(t("pg_failed")); }
 }
-async function fillPortal() {
-  const p = pgRead(); if (!p) return;
-  try {
-    const r = await api("/api/page/fill", { session_id: sid, fields: p.fields.filter(f => !f.filled) });
-    pgQueue = r.fields || [];
-  } catch { return pgSay(t("pg_failed")); }
-  if (!pgQueue.length) return pgSay(t("pg_none"));
-  nextFill();
-}
-function nextFill() {
-  const box = $("#pgFill");
-  if (!pgQueue.length) { box.hidden = true; pgMark(null); return pgSay(t("pg_done")); }
-  const f = pgQueue[0], target = pgDoc()?.querySelector(f.key);
-  pgMark(target);
-  box.hidden = false;
-  box.replaceChildren(
-    el2("small", f.label), el2("b", L(f.value)),
-    el("div", { class: "row wrap" },
-      el("button", { class: "btn primary", type: "button", onclick: () => answerFill(true) }, t("pg_yes")),
-      el("button", { class: "btn", type: "button", onclick: () => answerFill(false) }, t("pg_skip"))));
-  pgSay(`${L(f.saved)}: ${L(f.value)}. ${t("pg_q")}`);
-}
+
+/* The guided walk-through (the same steps the browser helper uses, from /api/page/guide): one small step at a time. A saved detail is
+   offered with yes / no; a value she says is read back before it is filled; what only she may do (a file, the declaration, a code, a button)
+   is pointed at and left to her. Her spoken or typed reply comes in through portalCommand. */
+const PG = { tasks: [], cur: null, mode: "", value: null, gen: 0 };
 const el2 = (tag, text) => el(tag, {}, text);
-function answerFill(yes) {
-  const f = pgQueue.shift(); if (!f) return;
-  if (yes) {
-    const box = pgDoc()?.querySelector(f.key);
-    if (box && !/^(password|hidden|checkbox|radio|submit|button|file)$/i.test(el.type || "")) {
-      const v = f.value.en || f.value.ml;
-      if (box.tagName === "SELECT") {
-        const o = [...box.options].find(o => o.text.toLowerCase() === v.toLowerCase()) || [...box.options].find(o => o.value && v.toLowerCase().includes(o.text.toLowerCase()));
-        if (o) box.value = o.value;
-      } else box.value = v;
-      box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true }));
-      box.style.outline = "3px solid #1F6F4A"; box.style.outlineOffset = "2px";
-    }
-  }
-  nextFill();
+async function pgGuide() {
+  const gen = ++PG.gen, p = pgRead(); if (!p) return;
+  let g; try { g = await api("/api/page/guide", { session_id: sid, page: p }); } catch { return pgSay(t("pg_failed")); }
+  if (gen !== PG.gen) return;
+  PG.tasks = g.tasks || []; PG.step = p.step; $("#pgStart").hidden = true;
+  pgNext(g.intro ? L(g.intro) + " " : "");
 }
+function pgBox(value, buttons) {
+  const box = $("#pgFill"); box.hidden = !value && !buttons.length;
+  box.replaceChildren(...(value ? [el2("small", value.label), el2("b", value.text)] : []),
+    el("div", { class: "row wrap" }, ...buttons.map(([label, fn, primary]) => el("button", { class: "btn" + (primary ? " primary" : ""), type: "button", onclick: fn }, label))));
+}
+function pgNext(prefix = "") {
+  const task = PG.tasks.shift(); PG.cur = task || null; PG.mode = ""; PG.value = null;
+  const d = pgDoc();
+  pgMark(task?.key ? d?.querySelector(task.key) : null);
+  if (!task) { pgBox(null, []); return pgSay(prefix + t("pg_pagedone")); }
+  const text = prefix + L(task.say);
+  if (task.kind === "info") {
+    if (task.case_type && SITUATIONS.some(x => x[0] === task.case_type)) { pgLast = { case_type: task.case_type }; $("#pgStart").hidden = false; }
+    return PG.tasks.length ? pgNext(text + " ") : (pgBox(null, []), pgSay(text));
+  }
+  if (task.kind === "press") { pgBox(null, []); return pgSay(text); }
+  const yes = [t("pg_yes"), () => pgAnswer("yes"), true], skip = [t("pg_skip"), () => pgAnswer("skip")];
+  if (task.kind === "offer") pgBox({ label: L(task.name) || task.label, text: L(task.value) }, [yes, [t("pg_no"), () => pgAnswer("no")], skip]);
+  else if (task.kind === "speak") pgBox(null, [skip]);
+  else if (task.kind === "self") pgBox(null, [[t("pg_didit"), () => pgAnswer("yes"), true]]);
+  else pgBox(null, [[t("pg_open"), () => pgAnswer("yes"), true], [t("pg_notnow"), () => pgAnswer("no")]]);
+  pgSay(text);
+}
+function pgFillBox(key, v) {
+  const box = pgDoc()?.querySelector(key);
+  if (!box || /^(password|hidden|checkbox|radio|submit|button|file)$/i.test(box.type || "") || /otp|code|password/i.test(box.name + " " + box.id)) return false;
+  if (box.tagName === "SELECT") {
+    const o = [...box.options].find(o => o.text.toLowerCase() === v.toLowerCase()) || [...box.options].find(o => o.value && v.toLowerCase().includes(o.text.toLowerCase()));
+    if (!o) return false;
+    box.value = o.value;
+  } else box.value = v;
+  box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true }));
+  box.removeAttribute("aria-invalid"); box.style.outline = "3px solid #1F6F4A"; box.style.outlineOffset = "2px";
+  return true;
+}
+function pgAnswer(a) {
+  const task = PG.cur; if (!task) return;
+  const ask = () => { PG.mode = "value"; pgBox(null, [[t("pg_skip"), () => pgAnswer("skip")]]); pgSay(L(task.ask) || L(task.say)); };
+  if (PG.mode === "confirm") return a === "yes" ? (pgFillBox(task.key, PG.value), pgNext(t("pg_filled") + " ")) : ask();
+  if (a === "skip") return pgNext(t("pg_skipped") + " ");
+  if (task.kind === "offer") return a === "yes" ? (pgFillBox(task.key, task.value.en || task.value.ml), pgNext(t("pg_filled") + " ")) : ask();
+  if (task.kind === "link") {
+    if (a === "yes" && task.href) { pgFrame().src = new URL(task.href, pgDoc().location.href).pathname + new URL(task.href, pgDoc().location.href).search; return; }
+    return pgNext();
+  }
+  if (task.kind === "start") { if (a === "yes") startFromPortal(); return pgNext(); }
+  if (task.kind === "self") return pgNext();
+  if (task.kind === "speak") return ask();
+}
+async function pgHeard(text) {
+  const task = PG.cur; if (!task) return false;
+  const asked = PG.mode === "value" || task.kind === "speak" && !PG.mode ? { ...task, kind: "speak" } : PG.mode === "confirm" ? { kind: "confirm" } : task;
+  let r; try { r = await api("/api/page/heard", { session_id: sid, task: asked, text }); } catch { return true; }
+  if (r.secret) { pgSay(t("pg_nosecret")); return true; }
+  if (r.value != null) {
+    PG.mode = "confirm"; PG.value = r.value;
+    pgBox({ label: L(task.name) || task.label, text: r.value }, [[t("pg_right"), () => pgAnswer("yes"), true], [t("pg_wrong"), () => pgAnswer("no")]]);
+    pgSay(L(r.say)); return true;
+  }
+  if (r.answer) { pgAnswer(r.answer); return true; }
+  pgSay(L(r.retry) || t("pg_again")); return true;
+}
+async function fillPortal() { pgGuide(); }
 function startFromPortal() {
   const sit = SITUATIONS.find(x => x[0] === pgLast?.case_type);
   if (sit) startProblem(sit);
 }
-/* Said (or typed) while the Portal tab is open: read, fill, yes / skip while filling, get the letter, open a portal page. Anything else
-   gets the list of what can be said here (the spoken commands, like "bigger text", still work everywhere). */
+/* Said (or typed) while the Portal tab is open: first the answer to the step being asked; otherwise read, guide / fill, get the letter, or
+   open a portal page. Anything else gets the list of what can be said here (spoken commands like "bigger text" still work everywhere). */
 function portalCommand(text) {
   const n = text.toLowerCase().normalize("NFC");
-  if (pgQueue.length && !$("#pgFill").hidden) {
-    if (/^(yes|ok|okay|fill|fill it|sari|shari|athe|aa+|ശരി|അതെ|ആ|ചേർക്കൂ|ചേർക്ക്)[ .!]*$/.test(n.trim())) { answerFill(true); return true; }
-    if (/^(no|skip|next|venda|alla|വേണ്ട|അല്ല|അടുത്തത്)[ .!]*$/.test(n.trim())) { answerFill(false); return true; }
-  }
+  if (PG.cur && PG.cur.kind !== "press" && PG.cur.kind !== "info") { pgHeard(text); return true; }
   if (/read|explain|what does|vaayi|vayi|വായിച്ച|വായിക്ക|എന്താണ്|parayu|പറഞ്ഞു തരൂ/.test(n)) { explainPortal(); return true; }
-  if (/fill|my details|ente vivarangal|vivarangal|പൂരിപ്പ|ചേർക്ക|വിവരങ്ങൾ/.test(n)) { fillPortal(); return true; }
+  if (/fill|guide|help me|my details|ente vivarangal|vivarangal|പൂരിപ്പ|ചേർക്ക|വിവരങ്ങൾ|സഹായിക്ക/.test(n)) { pgGuide(); return true; }
   if (/letter|start|kathu|കത്ത്|തുടങ്ങ/.test(n) && pgLast?.case_type) { startFromPortal(); return true; }
   if (/correction|thiruth|തിരുത്ത/.test(n)) { pgFrame().src = "/mock/portal/correction.html"; return true; }
   if (/status|nila|നില/.test(n)) { pgFrame().src = "/mock/portal/index.html"; return true; }

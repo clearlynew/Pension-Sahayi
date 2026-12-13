@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verify with a code · Mock Pension Portal (simulated)</title><link rel="stylesheet" href="/mock/portal/portal.css"></head>
+<body data-page="otp" data-step="otp">
+<div class="sim">SIMULATED · A made-up portal for trying the Pension Sahayi helper. Not a government website. Every record here is invented.</div>
+<header><b>Mock Pension Portal</b><small>Practice site · runs only on this computer</small></header>
+<nav><a href="/mock/portal/index.html">Check status</a><a href="/mock/portal/correction.html">Name correction</a></nav>
+<main>
+<ol class="steps"><li class="past"><span>1</span>Details</li><li class="past"><span>2</span>Check</li><li class="on"><span>3</span>Verify</li><li class=""><span>4</span>Done</li></ol>
+<div class="card">
+  <h1>Verify with a code</h1>
+  <p>We sent a 6-digit code to the mobile number ending in <b id="mobEnd">··</b>.</p>
+  <p class="practice">Practice portal: no SMS is sent. The practice code is <b>246810</b>.</p>
+  <div id="errors" class="errors" role="alert" hidden></div>
+  <form id="otpForm" novalidate>
+    <label for="otp">One-time code (OTP)</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    <button id="verifyBtn" type="submit">Verify</button>
+  </form>
+</div>
+</main>
+<footer>Mock Pension Portal · simulated for the Pension Sahayi demo · no data leaves this computer · <a href="#" id="resetPractice">Reset practice data</a></footer>
+<script src="/mock/portal/portal.js"></script>
+</body></html>
