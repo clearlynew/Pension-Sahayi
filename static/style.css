@@ -9,15 +9,15 @@
 
 :root{
   --fs:20px;
-  --page:#FBF3EA; --solid:#FBF3EA; --ink:#3A1A10; --body:#5A3A2E; --muted:#7A5A4D; --acc:#B4472A; --on-acc:#fff;
+  --page:#FBF3EA; --solid:#FBF3EA; --ink:#3A1A10; --body:#5A3A2E; --muted:#7A5A4D; --acc:#A84024; --on-acc:#fff;
   --surf:#F6DFD0; --surf2:#fff; --line:#EAD3C2; --ring:transparent; --card:#fff; --me:#F6DFD0;
   --hl-bg:#F2B84B; --hl-fg:#3A1A10; --hl-ring:transparent; --tile-bg:#F2B84B; --tile-fg:#3A1A10;
-  --info-bg:#D8EDE9; --info-fg:#1F6F6B; --warn-bg:#F6DFD0; --warn-fg:#B4472A;
-  --hdr-bg:#B4472A; --hdr-fg:#fff; --hdr-ctl:rgba(255,255,255,.2); --logo-bg:#FBF3EA; --logo-fg:#B4472A;
+  --info-bg:#D8EDE9; --info-fg:#1F6F6B; --warn-bg:#F6DFD0; --warn-fg:#A84024;
+  --hdr-bg:#A84024; --hdr-fg:#fff; --hdr-ctl:rgba(40,10,0,.16); --logo-bg:#FBF3EA; --logo-fg:#A84024;
   --frame:#2A1A14; --arch-bg:linear-gradient(180deg,#D8683F 0%,#F4A86C 100%); --arch-rim:0 0 0 0 transparent; --stars:0; --halo:1;
-  --title-bg:#fff; --title-fg:#B4472A; --title-shadow:0 8px 20px rgba(120,50,20,.18);
+  --title-bg:#fff; --title-fg:#A84024; --title-shadow:0 8px 20px rgba(120,50,20,.18);
   --danger:#B3261E; --danger-soft:#FBE3DF; --ok:#1F6F4A;
-  --paper:#FFFDF5; --paper-ink:#171A1C; --paper-line:#D9C9A8; --wa-bg:#F3E3D4; --wa-in:#fff; --wa-head:#B4472A;
+  --paper:#FFFDF5; --paper-ink:#171A1C; --paper-line:#D9C9A8; --wa-bg:#F3E3D4; --wa-in:#fff; --wa-head:#A84024;
   --shadow:0 3px 0 var(--line); --shadow-lg:0 14px 40px rgba(60,25,10,.22);
   --focus:#1F6F6B; --nav-w:264px; --side-w:340px;
 }
@@ -134,7 +134,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .editbox input:focus,.editbox select:focus,.modal-input:focus{outline:3px solid var(--focus)}
 .tag{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--acc);font-size:.72rem;font-weight:700}
 .heard{min-height:1.4rem;color:var(--muted);font-style:italic;margin:.2rem 0}
-.pending{background:var(--warn-bg);color:var(--ink);border-radius:18px;box-shadow:inset 3px 0 0 var(--acc);padding:.7rem .9rem;display:flex;gap:.6rem;align-items:center;justify-content:space-between;margin:.2rem 0 .6rem;flex-wrap:wrap}
+.pending{position:sticky;top:-12px;z-index:3;background:var(--warn-bg);color:var(--ink);border-radius:18px;box-shadow:inset 0 0 0 1.5px var(--acc),0 6px 14px -8px rgba(60,25,10,.35);padding:.7rem .9rem;display:flex;gap:.6rem;align-items:center;justify-content:space-between;margin:.2rem 0 .6rem;flex-wrap:wrap}
 .pending b{display:flex;align-items:center;gap:.5rem}
 .pending .btn{min-height:46px}
 
@@ -152,7 +152,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .bubble.app{align-self:flex-start;background:var(--card);box-shadow:var(--shadow);border-radius:6px 22px 22px 22px}
 .bubble.user{align-self:flex-end;background:var(--info-bg);color:var(--info-fg);border-radius:22px 6px 22px 22px;font-weight:700;padding:.5rem 1rem}
 .bubble.app.latest{font-weight:600}
-.bubble.app.news{box-shadow:inset 4px 0 0 var(--warn-fg),var(--shadow)}
+.bubble.app.news{background:var(--warn-bg);box-shadow:inset 0 0 0 1.5px var(--warn-fg)}
 @keyframes pop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .replay-row{margin:.3rem 0}
 
@@ -169,7 +169,9 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .letter .ln.reading{background:#ffe58a;color:#111;box-shadow:0 0 0 2px #e0b400}
 .tick{display:flex;gap:.7rem;align-items:center;font-weight:700;padding:.7rem .9rem;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 2px var(--acc)}
 .tick input{width:30px;height:30px;accent-color:var(--acc)}
-.tick.need{animation:pulse 1s 2}
+.tick.need{animation:pulse 1s 2;background:var(--danger-soft);box-shadow:inset 0 0 0 3px var(--danger)}
+.tick>span{display:grid;gap:.3rem}
+.tick-msg{display:flex;align-items:center;gap:.4rem;color:var(--danger);font-size:.85rem;font-weight:700;line-height:1.35}
 @keyframes pulse{50%{background:var(--warn-bg)}}
 .check{display:grid;gap:.5rem}
 .check label{display:flex;gap:.7rem;align-items:center;padding:.7rem;border-radius:16px;background:var(--card);box-shadow:var(--shadow);font-weight:600}
@@ -260,8 +262,8 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 /* the motion button sets data-motion; with no choice made the device's "reduce motion" setting decides */
 :root[data-motion="off"] *,:root[data-motion="off"] *::before,:root[data-motion="off"] *::after{animation:none!important}
 @media (prefers-reduced-motion: reduce){:root:not([data-motion="on"]) .hero-art .halo,:root:not([data-motion="on"]) .sky i{animation:none!important}}
-.title-card{margin:-32px 20px 0;position:relative;height:64px;border-radius:22px;background:var(--title-bg);box-shadow:var(--title-shadow);display:flex;align-items:center;justify-content:center}
-.h1like{font-size:min(1.4rem,7vw);font-weight:700;color:var(--title-fg);white-space:nowrap;line-height:44px}
+.title-card{margin:-32px 20px 0;position:relative;min-height:64px;padding:6px 12px;border-radius:22px;background:var(--title-bg);box-shadow:var(--title-shadow);display:flex;align-items:center;justify-content:center}
+.splash .h1like{margin:0;font-size:min(1.4rem,7vw);font-weight:700;color:var(--title-fg);white-space:nowrap;line-height:1.25;text-align:center}
 .home-copy{flex:1;display:flex;flex-direction:column;gap:0;min-height:0}
 .home-h1row{display:none}
 .seg2.langtabs{display:flex;margin-top:12px;border-bottom:1.5px solid var(--line);gap:0;justify-content:stretch}
@@ -275,7 +277,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .start-btn .go{width:46px;height:46px;border-radius:14px;background:var(--hl-bg);color:var(--hl-fg);box-shadow:inset 0 0 0 1.5px var(--hl-ring);display:flex;align-items:center;justify-content:center;flex:none}
 .demo-btn{flex:none;height:56px;margin-top:10px;border-radius:18px;box-shadow:inset 0 0 0 2px var(--acc);color:var(--acc);font-size:1.1rem;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px}
 .demo-btn:hover{background:var(--me)}
-.home .note{text-align:center;margin:.6rem 0 0}.fineprint{font-size:.72rem;opacity:.85;margin-top:.3rem!important}
+.home .note{text-align:center;margin:.6rem 0 0}.fineprint{font-size:.78rem;color:var(--muted);margin-top:.3rem!important}
 @media (min-width:900px){
   .splash.home{padding:0}
   .home-bar{background:var(--hdr-bg);color:var(--hdr-fg);height:80px;padding:0 40px;gap:14px;box-shadow:0 1.5px 0 var(--ring);justify-content:flex-start}
@@ -376,7 +378,7 @@ details.demo summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .qr button.warn{color:var(--danger);box-shadow:inset 0 0 0 1.5px var(--danger)}
 .wa-input{display:flex;align-items:center;gap:.6rem;padding:.55rem .8rem;background:var(--card);color:var(--acc)}
 .wa-fake{flex:1;height:40px;border-radius:999px;background:var(--me);color:var(--muted);padding:0 .9rem;line-height:40px;font-size:.9rem}
-.wa-foot{display:flex;gap:.9rem;align-items:flex-start;background:var(--card);box-shadow:inset 4px 0 0 var(--acc),var(--shadow);border-radius:20px;padding:.9rem 1rem;margin:0;font-size:.9rem;line-height:1.6;color:var(--ink)}
+.wa-foot{display:flex;gap:.9rem;align-items:flex-start;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--acc),var(--shadow);border-radius:20px;padding:.9rem 1rem;margin:0;font-size:.9rem;line-height:1.6;color:var(--ink)}
 .wa-foot .i{color:var(--acc);margin-top:.15rem}.wa-foot>span{min-width:0;overflow-wrap:anywhere}
 .desk-note{display:none}
 
@@ -389,7 +391,7 @@ details.demo summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
   .hb{width:52px;height:52px}.sizegrp{height:52px}
   .tabs{grid-area:nav;flex-direction:column;gap:8px;padding:16px;box-shadow:inset -1.5px 0 0 var(--line);align-items:stretch;align-self:stretch}
   .tabs button{flex:none;flex-direction:row;justify-content:flex-start;min-height:64px;height:64px;border-radius:16px;gap:14px;padding:0 18px;font-size:1rem;text-align:left;border-top:0}
-  .tabs button[aria-selected=true]{background:var(--me);box-shadow:inset 4px 0 0 var(--acc)}
+  .tabs button[aria-selected=true]{background:var(--me);box-shadow:inset 0 0 0 2px var(--acc)}
   .badge{position:static;margin-left:auto}
   main,.tab{display:contents}
   .talk-main{grid-area:main;padding:20px 40px 12px}
@@ -492,7 +494,7 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 @media (max-width:899px){.acct-chip{display:none}}
 
 .clock-bar{flex:none;display:flex;align-items:center;justify-content:center;gap:.8rem;flex-wrap:wrap;padding:.45rem 1rem;background:var(--hl-bg);color:var(--hl-fg);box-shadow:inset 0 -1.5px 0 var(--hl-ring);font-size:.8rem;font-weight:700;line-height:1.35;text-align:center}
-.clock-btn{min-height:34px;padding:0 .9rem;border-radius:999px;box-shadow:inset 0 0 0 1.5px currentColor;font-weight:700;font-size:.8rem}
+.clock-btn{min-height:44px;padding:0 .9rem;border-radius:999px;box-shadow:inset 0 0 0 1.5px currentColor;font-weight:700;font-size:.8rem}
 .clock-btn:hover{background:rgba(0,0,0,.08)}
 @media (min-width:900px){
   body{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"clk clk clk" "hdr hdr hdr" "nav main side" "nav mic side"}
@@ -553,13 +555,13 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 
 /* privacy notice links: under the consent question, at the foot of the home screen, in Settings */
 .privacy-link{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;margin-top:.6rem;font-weight:700;color:var(--acc)}
-.privacy-foot{display:block;color:var(--acc);font-weight:700;text-align:center}
+.privacy-foot{display:block;color:var(--acc);font-weight:700;text-align:center;min-height:44px;line-height:44px;margin-top:0!important}
 @media (min-width:900px){.privacy-foot{text-align:left}}
 /* the demo / demo-clock bar: text and "Start over" side by side, so it stays one short row on a phone */
 .clock-bar{flex-wrap:wrap;justify-content:space-between;text-align:left;padding:.35rem .8rem;row-gap:.3rem}
 #clockText{flex:1 1 11rem;min-width:0}      /* never squeezed to one word a line: if the button does not fit beside it, the button goes under it */
 .clock-btn{flex:none;max-width:100%;white-space:normal;line-height:1.25}
-@media (max-width:899px){.clock-bar,.clock-bar .clock-btn{font-size:min(.72rem,20px)}}
+@media (max-width:899px){.clock-bar,.clock-bar .clock-btn{font-size:min(.72rem,15px)}.clock-bar{flex-wrap:nowrap;padding-block:.2rem}.clock-bar>span{flex:1 1 0;min-width:0;line-height:1.25}.clock-bar .clock-btn{flex:0 1 auto;max-width:55%;min-height:44px}}      /* one line, even at the largest text: the label stays, the bar stays small */
 /* 900-1199px (small laptops, a narrow window): three columns leave the centre too thin, so the side columns shrink and the cards pick 2 or 3 per row */
 @media (min-width:900px) and (max-width:1199px){
   :root{--nav-w:224px;--side-w:280px}
@@ -648,3 +650,63 @@ details.demo .row.wrap .btn{flex:1 1 9rem}
 .cp-open{margin-top:.4rem;white-space:normal;text-align:left}
 .ai-off-tag{margin:.4rem auto 0;display:flex;width:max-content;max-width:100%}
 .ai-off-tag[hidden]{display:none}
+
+/* ---- the letter decision: what it is and where it goes, right above Yes / Change / No */
+#chat .bubble,#ui>*{scroll-margin-top:84px}
+.decide{display:grid;gap:.55rem;padding:.9rem 1rem;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line),var(--shadow)}
+.decide-top{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.decide-kind{display:inline-flex;align-items:center;gap:.45rem;font-weight:700;color:var(--ink)}
+.decide-kind .i{color:var(--acc)}
+.decide-to small{display:block;color:var(--muted);font-size:.78rem;line-height:1.3}
+.decide-to b{display:block;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
+.linkbtn{justify-self:start;display:inline-flex;align-items:center;gap:.4rem;min-height:44px;padding:0 .2rem;color:var(--acc);font-weight:700;font-size:.9rem;text-decoration:underline;text-underline-offset:4px}
+.listen-row{padding-top:.2rem}
+.share>summary{list-style:none;cursor:pointer;width:max-content;max-width:100%}
+.share>summary::-webkit-details-marker{display:none}
+.share[open]>summary{background:var(--me)}
+.share>.tools-row{margin-top:.5rem}
+/* ---- the receipt after sending */
+.receipt{display:grid;gap:.6rem;padding:1rem 1.1rem;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 2px var(--ok),var(--shadow);margin-bottom:.4rem}
+.receipt-h{display:flex;align-items:center;gap:.55rem;color:var(--ink);font-size:1.05rem}
+.receipt-ok{display:inline-flex;color:var(--ok)}
+.receipt-id{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.receipt-id small{color:var(--muted);font-size:.8rem}
+.receipt-id b{font-size:1.15rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere}
+.receipt p{margin:0;color:var(--body);line-height:1.5}
+/* a case waiting for the person: first in the list, with a full accent outline */
+.case.needs-you{box-shadow:inset 0 0 0 2px var(--acc),var(--shadow)}
+.persona[data-who=fresh] .pav{background:none;box-shadow:inset 0 0 0 2px var(--line);color:var(--acc)}
+/* the name in both scripts: the one being used, large; the other under it */
+.title-alt{display:block;font-size:.55em;font-weight:700;opacity:.8;letter-spacing:.01em;line-height:1.3}
+.home-title .title-alt{font-size:.42em;color:var(--body);opacity:1}
+/* Display menu: the button says the state, not only an icon */
+.dm-btn{width:auto;min-width:48px;padding:0 .8rem;gap:.4rem}
+.dm-state{font-weight:700;font-size:.85rem}
+/* details row on a phone: a fade at the edge says there is more to the side */
+@media (max-width:899px){
+  .saved{mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+  .saved::after{content:"";flex:none;width:24px}
+}
+/* the case steps on a phone: only the current step is named, so no label is broken mid-word (all are kept for screen readers) */
+@media (max-width:520px){
+  .step:not(.now){color:transparent;font-size:0}
+  .step:not(.now)>*{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .step.now{white-space:nowrap;overflow-wrap:normal;font-size:min(.8rem,18px)}
+}
+/* the largest text sizes: the picture and the "Tap to speak" line give way to the words and the buttons */
+html.big-text .arch{height:150px}
+html.big-text .hero-art{height:150px}
+@media (max-width:899px){html.big-text #micState{display:none}}
+/* the Family tab on a phone: no drawn phone frame or fake typing bar inside the real phone */
+@media (max-width:699px){
+  .phone{border-radius:20px;min-height:0}
+  .phone-notch,.wa-input{display:none}
+}
+/* largest text on a phone: the details chips and the splash title stay in proportion; Start stays on screen */
+@media (max-width:899px){
+  html.big-text .chip{font-size:min(.9rem,20px);min-height:52px}
+  html.big-text .chip small{font-size:min(.75rem,16px)}
+  html.big-text .splash .h1like{white-space:normal;font-size:min(1.4rem,8vw)}
+  html.big-text .start-btn{position:sticky;bottom:8px;z-index:4;box-shadow:0 -14px 18px 4px var(--solid)}
+  html.big-text .lead{font-size:min(1rem,26px)}
+}

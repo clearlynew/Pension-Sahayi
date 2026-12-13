@@ -31,9 +31,10 @@ const I = {
   narr_h: ["സംസാര സഹായം", "Spoken help"], look_h: ["രൂപം", "Look"], lang_h: ["ഭാഷ", "Language"], close: ["അടയ്ക്കൂ", "Close"],
   voice_mute: ["ശബ്ദം ഓഫ് ആക്കുക", "Turn the voice off"], voice_unmute: ["ശബ്ദം ഓൺ ആക്കുക", "Turn the voice on"],
   motion_off: ["ചലനം നിർത്തുക", "Stop moving pictures"], motion_on: ["ചലനം തുടങ്ങുക", "Start moving pictures"],
+  on_lbl: ["ഓൺ", "On"], off_lbl: ["ഓഫ്", "Off"], title_alt: ["Pension Sahayi", "പെൻഷൻ സഹായി"],
   theme_auto: ["ഓട്ടോ", "Auto"], theme_light: ["ലൈറ്റ്", "Light"], theme_dark: ["ഡാർക്ക്", "Dark"],
   attn: ["കാര്യം നിങ്ങളെ കാത്തിരിക്കുന്നു", "needs you"], see: ["കാണൂ", "See"], next_h: ["അടുത്തത്", "Next"],
-  print_btn: ["അച്ചടിക്കൂ / PDF ആക്കൂ", "Print / save as PDF"], wa_btn: ["വാട്സ്ആപ്പിൽ അയയ്ക്കൂ", "Send on WhatsApp"],
+  print_btn: ["അച്ചടിക്കൂ / PDF ആക്കൂ", "Print / save as PDF"], wa_btn: ["വാട്സ്ആപ്പിൽ പങ്കിടൂ", "Share on WhatsApp"],
   print_official: ["ഔദ്യോഗിക കത്ത് (മലയാളം)", "Official letter (Malayalam)"], print_meaning: ["ഇംഗ്ലീഷിൽ ഇതിന്റെ അർത്ഥം (മനസ്സിലാക്കാൻ മാത്രം, അയയ്ക്കാനുള്ളതല്ല)", "English meaning (to help you understand; not the letter to send)"],
   print_foot: ["പെൻഷൻ സഹായി ഉപയോഗിച്ച് തയ്യാറാക്കിയത്", "Drafted with Pension Sahayi"],
   read_again: ["വീണ്ടും വായിക്കൂ", "Read again"], read_slow: ["പതുക്കെ വായിക്കൂ", "Read slowly"],
@@ -52,7 +53,7 @@ const I = {
   wa_letter: ["കത്ത് (ഡ്രാഫ്റ്റ്)", "Letter (draft)"], wa_tap: ["കാണാൻ തൊടൂ", "Tap to view"], wa_you: ["പെൻഷൻ സഹായി", "Pension Sahayi"],
   demo_note: ["ഒരാളെ തിരഞ്ഞെടുക്കൂ. ലോഗിൻ വേണ്ട. ഓരോ തവണയും നിങ്ങൾക്ക് സ്വന്തമായ ഒരു പകർപ്പ് കിട്ടും, അതിനാൽ എന്ത് ചെയ്താലും മറ്റുള്ളവരെ ബാധിക്കില്ല. എല്ലാ ആളുകളും വിവരങ്ങളും സാങ്കൽപ്പികമാണ്.",
              "Pick a person. No sign-in needed. You get your own private copy each time, so nothing you do affects anyone else. All people and details are made up."],
-  p_fresh: ["ഉദാഹരണം · മേരി", "Example · Mary"], p_fresh_d: ["മേരിയുടെ വിവരങ്ങൾ നിറച്ചിട്ടുണ്ട്, ആവശ്യങ്ങളൊന്നുമില്ല. പ്രശ്നം പറഞ്ഞ് തുടങ്ങാം.", "Mary's details are already filled in and there are no cases yet. Tell it a problem and go from the start."],
+  p_fresh: ["പുതുതായി തുടങ്ങാം", "Start fresh"], p_fresh_d: ["മേരിയുടെ വിവരങ്ങൾ നിറച്ചിട്ടുണ്ട്, ആവശ്യങ്ങളൊന്നുമില്ല. പ്രശ്നം പറഞ്ഞ് തുടങ്ങാം.", "Mary's details are already filled in and there are no cases yet. Tell it a problem and go from the start."],
   p_mary: ["മേരി · പെൻഷൻകാരി", "Mary · pensioner"], p_mary_d: ["ഫിഷറീസ് പെൻഷൻ മുടങ്ങി, കത്ത് അയച്ച് 19 ദിവസം. ഫോളോ-അപ്പ് കത്ത് തയ്യാർ.", "Fisheries pension stopped, letter sent 19 days ago. A follow-up is due."],
   p_rahul: ["രാഹുൽ · സഹായി", "Rahul · caregiver"], p_rahul_d: ["അമ്മ കുഞ്ഞമ്മയ്ക്ക് വേണ്ടി. മസ്റ്ററിംഗ് അപേക്ഷയും ഒരു ഡ്രാഫ്റ്റ് പരാതിയും.", "Helping his mother Kunjamma. A mustering request and a draft complaint."],
   p_lakshmi: ["ലക്ഷ്മി · പരാതി", "Lakshmi · complaint"], p_lakshmi_d: ["പരാതി അപ്പീൽ വരെ എത്തി; പഴയ ഒരു ആവശ്യം പരിഹരിച്ചു.", "A complaint taken all the way to an appeal, plus one resolved case."],
@@ -89,7 +90,11 @@ const I = {
   reset_h: ["ഡെമോ ഡാറ്റ", "Demo data"], reset_note: ["ഈ അക്കൗണ്ടിലെ ആവശ്യങ്ങളും സംഭാഷണവും ആദ്യത്തെ അവസ്ഥയിലേക്ക് മാറ്റും. ലോഗിൻ നിലനിൽക്കും.", "Puts this account's cases and chat back to how they started. You stay signed in."],
   time_h: ["സമയം മുന്നോട്ട് ഓടിക്കാം", "Move time forward"],
   letter_official: ["ഔദ്യോഗിക കത്ത് (മലയാളം) - ഇതാണ് അയയ്ക്കുന്നത്", "Official letter (Malayalam) - this is what gets sent"],
-  letter_meaning: ["🌐 ഇംഗ്ലീഷിൽ എന്താണ് പറയുന്നത്", "🌐 What this letter says (English)"],
+  letter_meaning: ["ഇംഗ്ലീഷിൽ എന്താണ് പറയുന്നത് · അർത്ഥം മാത്രം, ഇത് അയയ്ക്കില്ല", "What this letter says in English · meaning only, not sent"],
+  decide_to: ["ഇതിലേക്ക്", "To"], see_letter: ["മുഴുവൻ കത്തും കാണൂ", "See the whole letter"], share_copy: ["ഒരു പകർപ്പ് പങ്കിടാം", "Share a copy"],
+  listen_h: ["കേൾക്കാം", "Listen"], kind_initial: ["ആദ്യ കത്ത്", "First letter"], kind_followup: ["ഓർമ്മപ്പെടുത്തൽ കത്ത്", "Follow-up letter"],
+  kind_appeal: ["അപ്പീൽ", "Appeal"], tick_first: ["ആദ്യം ഈ ബോക്സിൽ ടിക്ക് ചെയ്യൂ, എന്നിട്ട് 'അയയ്ക്കൂ' പറയൂ.", "Tick this box first, then say yes."],
+  sent_h: ["കത്ത് അയച്ചു · സിമുലേറ്റഡ്", "Letter sent · simulated"],
   no_audio: ["ശബ്ദം ലഭ്യമല്ല - എഴുത്ത് വായിക്കൂ", "Audio unavailable - please read the text"],
   type_now: ["ശബ്ദം പ്രവർത്തിക്കുന്നില്ല. ടൈപ്പ് ചെയ്യൂ.", "Speech is not working. Please type."],
   mic_retry: ["കേൾക്കാൻ കഴിഞ്ഞില്ല. മൈക്കിൽ വീണ്ടും തൊട്ട് പറയൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.", "I could not hear that. Tap the microphone and say it again, or type it."],
@@ -204,6 +209,7 @@ const ICONS = {
   whatsapp: '<path d="M4 20l1.4-4.2A8 8 0 1 1 8.2 18.6z"/><path d="M9 9c0 3 3 6 6 6l1.2-1.4-2-1-1 .6c-1-.4-1.8-1.2-2.2-2.2l.6-1-1-2z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
 };
@@ -334,7 +340,7 @@ function applyStatic() {
   document.querySelectorAll(".seg2 button[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang));
   document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeChoice === themeChoice));
   document.querySelectorAll("[data-voice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.voice === voiceGender));
-  applyMotion();
+  applyMotion(); applyTheme();        // their state words follow the language
   $("#splashText").textContent = view?.resumed ? t("resume_splash") : t("splash");
   $("#startLbl").textContent = t("start");
   document.querySelectorAll(".js-display").forEach(b => { b.setAttribute("aria-label", t("display")); b.title = t("display"); });
@@ -360,7 +366,8 @@ let sizeI = Math.max(0, sizes.indexOf(savedPx)); if (sizes[sizeI] !== savedPx) s
 const shown = (px) => Math.min(px, Math.max(32, innerWidth * 0.09));             // the same cap as html's font-size in style.css
 function applySize() {
   sizeI = Math.min(sizes.length - 1, Math.max(0, sizeI));
-  document.documentElement.style.setProperty("--fs", sizes[sizeI] + "px"); store.set("fs", sizes[sizeI]); store.del("size");
+  document.documentElement.style.setProperty("--fs", sizes[sizeI] + "px");
+  document.documentElement.classList.toggle("big-text", sizes[sizeI] >= 28); store.set("fs", sizes[sizeI]); store.del("size");
   document.querySelectorAll(".js-size-down").forEach(b => { b.disabled = sizeI === 0; });               // greyed out at the ends
   document.querySelectorAll(".js-size-up").forEach(b => { b.disabled = sizeI === sizes.length - 1 || shown(sizes[sizeI + 1]) < shown(sizes[sizeI]) + 2; });      // under 2px more is no real step
 }
@@ -403,6 +410,10 @@ let motionChoice = store.get("motion") || (matchMedia("(prefers-reduced-motion: 
 function applyTheme() {
   if (themeChoice === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = themeChoice;
   document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeChoice === themeChoice));
+  const dark = themeChoice === "dark" || (themeChoice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelectorAll(".js-theme").forEach(b => {            // the sun button says what is showing now, not only an icon
+    const sv = b.querySelector("svg"); b.replaceChildren(sv || "", el("span", { class: "dm-state" }, t(dark ? "theme_dark" : "theme_light")));
+  });
 }
 document.querySelectorAll("[data-theme-choice]").forEach(b => b.onclick = () => { themeChoice = b.dataset.themeChoice; store.set("theme", themeChoice); applyTheme(); });
 document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => {
@@ -424,7 +435,7 @@ function applyMotion() {
   document.documentElement.dataset.motion = motionChoice;
   document.querySelectorAll(".js-motion").forEach(b => {
     const on = motionChoice === "on";
-    b.replaceChildren(ic(on ? "pause" : "play", 24)); b.setAttribute("aria-pressed", String(!on));
+    b.replaceChildren(ic(on ? "pause" : "play", 24), el("span", { class: "dm-state" }, t(on ? "on_lbl" : "off_lbl"))); b.setAttribute("aria-pressed", String(!on));
     b.setAttribute("aria-label", t(on ? "motion_off" : "motion_on")); b.title = t(on ? "motion_off" : "motion_on");
   });
 }
@@ -504,7 +515,13 @@ function renderChat() {
     box.append(el("div", { class: "bubble app" + (m.news ? " news" : "") + (i === lastApp && i === chatLog.length - 1 ? " latest" : "") }, el("span", {}, lang === "ml" ? m.ml : m.en), say));
   });
   $("#audioNote").textContent = lang === "en" ? "🔊 Spoken in Malayalam" : "";
-  requestAnimationFrame(() => $("#ui").scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  requestAnimationFrame(scrollToNow);
+}
+/* After each reply, show what matters now at the top: a refused tick, the "sent" receipt, the letter decision, or else the latest reply
+   (with its buttons under it), instead of scrolling the question and the letter out of sight. */
+function scrollToNow() {
+  const target = $("#ui .tick.need") || $("#ui .receipt") || $("#ui .decide") || [...document.querySelectorAll("#chat .bubble.app:not(.news)")].pop() || $("#ui");
+  target?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 function takeResponse(r) {
@@ -648,6 +665,7 @@ function renderUI() {
     bar.style.width = Math.round(100 * n / of) + "%";
     box.append(el("div", { class: "q-progress", role: "status" }, el("span", {}, lang === "ml" ? `ചോദ്യം ${n} / ${of}` : `Question ${n} of ${of}`), el("span", { class: "q-bar", "aria-hidden": "true" }, bar)));
   }
+  if (view.reference && view.stage === "idle") box.append(receipt(view));                 // "sent": the receipt comes first, the next problem after it
   if (view.stage === "idle" && u.kind === "idle" && !u.checklist) box.append(situationCards());
   if (u.kind === "yesno") box.append(yn(u.yes ? L(u.yes) : t("yes"), u.no ? L(u.no) : t("no")));
   if (view.stage === "consent") box.append(el("a", { class: "privacy-link", href: "/privacy" + (lang === "en" ? "#en" : "") }, ic("link", 20), t("consent_more")));
@@ -674,23 +692,31 @@ function renderUI() {
     el("button", { class: "card", onclick: say(L(c), { action: "pick", value: c.value }) }, L(c)))));
   if (u.kind === "buttons") (u.buttons || []).forEach(b => box.append(el("button", { class: "btn primary xl", onclick: say(L(b), { action: "pick", value: b.value }) }, L(b))));
   if (u.kind === "letter") {
-    // The letter is already on the screen above this. Below it, in this order: Yes, Change, No, Back; then the tools (read, print, WhatsApp).
+    // The letter is on the screen above. Here: what it is and where it goes, then the decision (Yes, Change, No), then listening, then copies.
+    const Lt = u.letter, kind = Lt.kind === "followup" ? t("kind_followup") : Lt.kind === "appeal" || Lt.level ? (Lt.level ? stepName(Lt.level) : t("kind_appeal")) : t("kind_initial");
+    box.append(el("div", { class: "decide" },
+      el("div", { class: "decide-top" }, el("span", { class: "decide-kind" }, ic("mail", 20), kind), el("span", { class: "tag" }, t("sim"))),
+      Lt.to ? el("div", { class: "decide-to" }, el("small", {}, t("decide_to")), el("b", {}, Lt.to)) : "",
+      el("button", { class: "linkbtn", type: "button", onclick: () => $("#letterBox").scrollIntoView({ block: "start", behavior: "smooth" }) }, ic("doc", 18), t("see_letter"))));
     if (u.needs_tick) box.append(el("label", { class: "tick" + (u.tick_needed ? " need" : "") },
       el("input", { type: "checkbox", checked: !!u.ticked, onchange: e => turn({ action: "tick", value: e.target.checked }, { speakReply: false, label: e.target.checked ? "✔ " + t("tick") : "" }) }),
-      t("tick")));
+      el("span", {}, t("tick"), u.tick_needed ? el("small", { class: "tick-msg", role: "alert" }, ic("warn", 18), t("tick_first")) : "")));
     box.append(el("div", { class: "yesno" },
       el("button", { class: "btn primary", onclick: say(t("send_yes"), { action: "answer", value: "yes" }) }, t("send_yes")),
       el("button", { class: "btn", onclick: say(t("change"), { action: "answer", value: "change" }) }, t("change"))),
-      el("button", { class: "btn danger", onclick: say(t("cancel"), { action: "answer", value: "no" }) }, t("cancel")), backBtn(),
-      el("div", { class: "tools-row" },
-        ...(u.letter.read ? [el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true }) }, ic("speaker", 20), t("read_again")),
-                             el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true, slow: true }) }, ic("clock", 20), t("read_slow"))] : []),
-        el("button", { class: "chipbtn", type: "button", onclick: () => printLetter(u.letter) }, ic("printer", 20), t("print_btn")),
-        el("button", { class: "chipbtn", type: "button", onclick: () => whatsappLetter(u.letter) }, ic("whatsapp", 20), t("wa_btn"))));
+      el("button", { class: "btn danger", onclick: say(t("cancel"), { action: "answer", value: "no" }) }, t("cancel")),
+      Lt.read ? el("div", { class: "tools-row listen-row", role: "group", "aria-label": t("listen_h") },
+        el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true }) }, ic("speaker", 20), t("read_again")),
+        el("button", { class: "chipbtn", type: "button", onclick: () => readLetter(view, { force: true, slow: true }) }, ic("clock", 20), t("read_slow"))) : "",
+      el("details", { class: "share" }, el("summary", { class: "chipbtn" }, ic("link", 20), t("share_copy")),
+        el("div", { class: "tools-row" },
+          el("button", { class: "chipbtn", type: "button", onclick: () => printLetter(Lt) }, ic("printer", 20), t("print_btn")),
+          el("button", { class: "chipbtn", type: "button", onclick: () => whatsappLetter(Lt) }, ic("whatsapp", 20), t("wa_btn")))),
+      backBtn());
   }
   if (u.kind !== "letter" && ["ask", "confirm", "letter_offer", "same_person", "letter_review", "letter_change", "classify_confirm", "cards",
        "case_pick", "case_confirm", "check_steps", "next_steps", "guide_steps"].includes(view.stage)) box.append(backBtn());
-  if (view.reference) box.append(refCard(view.reference));
+  if (view.reference && view.stage !== "idle") box.append(refCard(view.reference));
   renderNeedHelp();
 }
 /* A pick-list: five at a time. "None of these" shows the next five; the last page ends with "Other". For the local body it first
@@ -708,6 +734,12 @@ function optionList(u) {
 /* The app's own case ID (APP-LOCAL-...) is not a government reference and is labelled so; a real acknowledgement entered by the person is a "Reference". */
 const isInternalRef = (r) => /^APP-LOCAL-/.test(r || "");
 const refLabel = (r) => t(isInternalRef(r) ? "case_id" : "ref");
+/* The receipt after a letter is sent: the case ID, simulated, and what happens next (the reply's own words), so there is something on
+   the screen to show the family, not only a sentence that was spoken and scrolled away. */
+const receipt = (v) => el("div", { class: "receipt", role: "status" },
+  el("div", { class: "receipt-h" }, el("span", { class: "receipt-ok", "aria-hidden": "true" }, ic("check", 22)), el("b", {}, t("sent_h"))),
+  el("div", { class: "receipt-id" }, el("small", {}, refLabel(v.reference)), el("b", {}, v.reference)),
+  el("p", {}, L(v.reply)));
 const refCard = (r) => el("div", { class: "card" }, isInternalRef(r) ? el("span", { class: "tag" }, t("sim")) : "", isInternalRef(r) ? " " : "", refLabel(r) + ": ", el("b", {}, r));
 function openEdit(c, onsave) {
   const box = $("#editBox"); box.hidden = false;
@@ -768,7 +800,8 @@ function renderCases() {
   const open = cs.filter(c => c.status !== "Resolved").length;
   $("#caseBadge").hidden = !open; $("#caseBadge").textContent = open;
   if (!cs.length) list.append(el("div", { class: "empty card" }, ic("doc", 44), t("no_cases")));
-  cs.forEach(c => {
+  const needs = (c) => c.status !== "Resolved" && (c.next?.needs_you || (c.actions || []).some(a => a.key === "review")) ? 1 : 0;
+  cs.forEach(c => {                       // a case waiting for the person gets an outline (the order stays as it was)
     // The buttons come from the server, so their wording fits the situation (pension received / document submitted / mustering done ...).
     const acts = (c.actions || []).map(a => {
       const label = lang === "ml" ? a.ml : a.en;
@@ -777,9 +810,11 @@ function renderCases() {
         showTab("talk"); turn(a.do, { label });
       };
       const icon = ({ review: "doc", write: "doc", discard: "warn", appeal: "scale", followup: "send", replied: "chat", done: "check", next_steps: "compass" })[a.key] || (a.key.startsWith("done_") ? "check" : "");
-      return el("button", { class: "btn" + (a.primary || a.key === "review" ? " primary" : ""), onclick: go }, icon ? ic(icon, 22) : "", label);
+      // "Document submitted" next to a "Submitted" badge reads like a status: say it as the action it is
+      const shown = a.key.startsWith("done_") ? (lang === "ml" ? "ഇത് രേഖപ്പെടുത്തൂ: " : "Mark as done: ") + label : label;
+      return el("button", { class: "btn" + (a.primary || a.key === "review" ? " primary" : ""), onclick: go }, icon ? ic(icon, 22) : "", shown);
     });
-    list.append(el("div", { class: "card case" },
+    list.append(el("div", { class: "card case" + (needs(c) ? " needs-you" : "") },
       el("div", { class: "case-head" }, el("b", {}, lang === "ml" ? c.title_ml : c.title_en),
         el("span", { class: "status st-" + c.status }, ic(ICON[c.status], 18), STATUS[c.status][lang === "ml" ? 0 : 1])),
       progress(c),
@@ -1038,7 +1073,7 @@ const SILENCE_MS = 6000, GRACE_MS = 4000;
 function setMicState(s) {
   micState = s; const b = $("#micBtn"); if (!b) return;
   b.classList.toggle("listening", s === "listening"); b.classList.toggle("speaking", s === "speaking");
-  $("#micIcon").replaceChildren(ic(s === "listening" ? "stop" : s === "speaking" ? "mute" : "mic", 32));
+  $("#micIcon").replaceChildren(ic(s === "listening" ? "stop" : s === "speaking" ? "stop" : "mic", 32));      // a tap while it talks stops it: the same square as "stop listening"
   $("#micState").textContent = { idle: t("tap_to_speak"), listening: t("listening"), speaking: t("speaking"), thinking: t("thinking") }[s] || "";
   b.setAttribute("aria-label", $("#micState").textContent);
   const lm = $("#loginMic");
@@ -1178,9 +1213,11 @@ function openHelp() {
   closeDisplay();
   const glyph = (txt) => el("span", { class: "ico glyph lat", "aria-hidden": "true" }, txt);
   const items = [
+    // what she most likely needs first: hear it again, or a real person; then the screen and the language; then the other pages
+    ["repeat", ic("play", 26)], ["person", ic("phone", 26)],
     [narrationOn ? "sound_off" : "sound_on", ic(narrationOn ? "mute" : "speaker", 26)], ["bigger", glyph("A+")], ["smaller", glyph("A−")],
-    [lang === "ml" ? "english" : "malayalam", glyph(lang === "ml" ? "EN" : "മല")], ["repeat", ic("play", 26)],
-    ["letters", ic("mail", 26)], ["cases", ic("doc", 26)], ["family", ic("chat", 26)], ["person", ic("phone", 26)], ["settings", ic("user", 26)]];
+    [lang === "ml" ? "english" : "malayalam", glyph(lang === "ml" ? "EN" : "മല")],
+    ["letters", ic("mail", 26)], ["cases", ic("doc", 26)], ["family", ic("chat", 26)], ["settings", ic("sliders", 26)]];
   $("#helpActions").replaceChildren(...items.map(([id, icon]) => {
     const it = helpById(id); if (!it) return "";
     return el("button", { class: "help-act" + (id === "person" ? " strong" : ""), type: "button", onclick: () => runHelp(it) },
