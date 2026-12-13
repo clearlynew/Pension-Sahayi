@@ -58,7 +58,7 @@ async function icon(Comp, color, size = 256) {
 
   const I = {
     mic: await icon(fa.FaMicrophone, HEX.lt1), clock: await icon(fa.FaUserClock, HEX.lt1), plane: await icon(fa.FaPlaneDeparture, HEX.lt1),
-    phone: await icon(fa.FaMobileScreen, HEX.lt1), chrome: await icon(fa.FaChrome, HEX.lt1), letter: await icon(fa.FaFileSignature, HEX.lt1), bell: await icon(fa.FaBell, HEX.lt1),
+    phone: await icon(fa.FaMobileScreen, HEX.lt1), server: await icon(fa.FaServer, HEX.lt1), brain: await icon(fa.FaBrain, HEX.lt1), code: await icon(fa.FaLaptopCode, HEX.lt1), sms: await icon(fa.FaCommentSms, HEX.lt1), ok: await icon(fa.FaCircleCheck, HEX.lt1), chrome: await icon(fa.FaChrome, HEX.lt1), letter: await icon(fa.FaFileSignature, HEX.lt1), bell: await icon(fa.FaBell, HEX.lt1),
     search: await icon(fa.FaMagnifyingGlass, HEX.lt1), shield: await icon(fa.FaShieldHalved, HEX.lt1), users: await icon(fa.FaUsers, HEX.lt1),
     rupee: await icon(fa.FaIndianRupeeSign, HEX.lt1), warn: await icon(fa.FaTriangleExclamation, HEX.lt1), check: await icon(fa.FaCheck, HEX.lt1),
     brain: await icon(fa.FaGears, HEX.lt1), speak: await icon(fa.FaVolumeHigh, HEX.lt1), eye: await icon(fa.FaGlasses, HEX.lt1),
@@ -259,11 +259,11 @@ async function icon(Comp, color, size = 256) {
   s.addText("Help on the pension website itself, on laptop and phone", { placeholder: "title" });
   const ways = [
     [I.chrome, "Laptop: Chrome extension", "A side panel beside the pension website", [
-      "Reads the page aloud and says what the status means",
-      "“Start this in Pension Sahayi” opens the right case",
+      "Guides every step by voice: status, form, check, code",
+      "Reads back what she said; fills only after her yes",
       "For an Akshaya helper or the family"]],
     [I.phone, "Phone: portal inside the app", "Phones can’t run extensions, so the app opens the site", [
-      "Same reading and filling, by voice",
+      "The same guided journey, by voice",
       "Installs to the home screen like an app",
       "Nothing to set up for the pensioner"]],
   ];
@@ -304,7 +304,7 @@ async function icon(Comp, color, size = 256) {
       { x: x, y: 2.0, w: 1.64, h: 1.25, align: "center", valign: "top", margin: 0, isTextBox: true });
   });
   const nums = [["88%", "of 72 unseen pension sentences understood; 0 of 18 off-topic taken as pension"], ["12 / 12", "same answer on 3 runs each with Claude, median 2.4 s"],
-    ["478", "automated tests, 90% code coverage, run on every change"], ["200", "people at once in a load test: 0 errors, 95% of replies within 0.75 s"]];
+    ["483", "automated tests, 90% code coverage, run on every change"], ["200", "people at once in a load test: 0 errors, 95% of replies within 0.75 s"]];
   nums.forEach(([big, t], i) => {
     const x = 0.5 + i * 2.31;
     card(s, x, 3.4, 2.11, 1.35, HEX.lt2, "proof card " + (i + 1));
@@ -312,6 +312,29 @@ async function icon(Comp, color, size = 256) {
       { x: x + 0.15, y: 3.48, w: 1.85, h: 1.2, valign: "top", margin: 0, isTextBox: true });
   });
   s.addNotes("20 s. This is not a chatbot. The model only reads what she means: which situation, yes or no. The server does every step from a rules file where each rule has its government source. Sending needs her clear yes. Names and numbers are swapped for placeholders before any text reaches the AI. Measured: 88% on 72 sentences written and frozen before testing; Claude gave the same answer every time.");
+
+  // ================= 9c. Tech stack
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Technical depth" });
+  s.addText("Tech stack: simple parts, each with a fallback", { placeholder: "title" });
+  const stack = [
+    [I.server, "Backend", "Python 3.12 · FastAPI · SQLite", "Rules file: offices, time limits, appeals, each with its source", HEX.dk2],
+    [I.brain, "Understanding", "Claude (Anthropic API)", "Names and numbers masked first; word rules if the AI is off", HEX.accent1],
+    [I.speak, "Voice", "Sarvam AI: Malayalam speech in and out", "Fallbacks: Piper offline voices, browser speech", HEX.accent3],
+    [I.code, "Front end", "Plain JavaScript, no build step", "Home-screen app · Chrome extension (Manifest V3)", HEX.dk2],
+    [I.sms, "Messages", "Twilio Verify: SMS sign-in codes", "Telegram bot: updates for the family", HEX.accent1],
+    [I.ok, "Quality and running", "483 tests, 90% coverage · ruff · Playwright", "GitHub Actions CI · Docker Compose", HEX.accent3],
+  ];
+  stack.forEach(([img, h, a, b, col], i) => {
+    const x = 0.5 + (i % 3) * 3.08, y = 1.15 + Math.floor(i / 3) * 1.85;
+    card(s, x, y, 2.84, 1.72, HEX.lt2, "stack card " + (i + 1));
+    dot(s, img, x + 0.18, y + 0.18, 0.55, col, h);
+    s.addText(h, { x: x + 0.85, y: y + 0.18, w: 1.9, h: 0.55, fontSize: 15, bold: true, color: HEX.dk2, valign: "middle", margin: 0, isTextBox: true });
+    s.addText([{ text: a, options: { bold: true, breakLine: true } }, { text: b, options: {} }],
+      { x: x + 0.18, y: y + 0.8, w: 2.52, h: 0.85, fontSize: 11, color: HEX.dk1, valign: "top", margin: 0, isTextBox: true });
+  });
+  s.addText("Runs on one laptop with Docker; with no keys at all it still works (word rules, offline voices, demo sign-in).",
+    { x: 0.5, y: 4.88, w: 9.0, h: 0.3, fontSize: 12, italic: true, color: HEX.accent5, margin: 0, isTextBox: true });
+  s.addNotes("15 s, or for questions. Every piece has a fallback: no AI key, the word rules answer; no Sarvam, offline voices; no Twilio, demo sign-in. It all runs on this laptop.");
 
   // ================= 10. Adoption and moat
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Competitive edge" });
@@ -386,7 +409,7 @@ async function icon(Comp, color, size = 256) {
     "CAG audit: 40-day limit missed for 5,73,406 of 54,56,498 pension applicants. Kerala Right to Public Service Act 2025; LSGD notification, 26 July 2024.",
     "Fisheries Welfare Fund Board: 16,632 pensions suspended over Aadhaar–passbook name mismatches (news reports, October).",
     "Smartphone ownership among over-60s: 49.8% (community study, Pathanamthitta district).",
-    "Our measurements: 72 frozen test sentences (88%); Claude consistency check, 12 sentences × 3 runs; load test, 200 concurrent users; 478 automated tests.",
+    "Our measurements: 72 frozen test sentences (88%); Claude consistency check, 12 sentences × 3 runs; load test, 200 concurrent users; 483 automated tests.",
   ].map((t, i, a) => ({ text: t, options: { bullet: true, breakLine: i < a.length - 1 } })),
   { x: 0.5, y: 1.15, w: 9.0, h: 3.75, fontSize: 11, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 4, isTextBox: true });
   s.addNotes("For questions: where each number comes from.");
