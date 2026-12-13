@@ -95,6 +95,6 @@ assembled from public sources and need official verification. The offline voices
 
 ## Credits and licence
 
-Built by **Hima Prasobh**. Pitch and presentation with Rohit S.
+Built by Hima Prasobh and Rohit S.
 
 The code is under the [MIT licence](LICENSE). The offline voices and fonts keep their own licences (`voices/README.md`, `static/fonts/`).
