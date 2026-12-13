@@ -70,7 +70,7 @@ Technical constraints:
 
 ## Evidence on Hand
 
-- Live site: https://d2auc3vethiljy.cloudfront.net
+- Demo: runs locally (`docker compose up --build`); there is no public site
 - Screenshots: `docs/screenshots/` (home, phone, letter, cases, family)
 - User guide: `docs/USER_GUIDE.md`; load test: `docs/LOADTEST.md`
 - Accuracy: 63 of 72 held-out sentences understood with the model, about 2 in 3 with the word rules alone

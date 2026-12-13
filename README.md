@@ -7,7 +7,7 @@
 **A voice-first Malayalam assistant that helps elderly Kerala welfare pensioners fix a stopped pension: it finds out what went wrong,
 writes the right letter to the right office, and keeps chasing the case until it is resolved.**
 
-**[Live demo](https://d2auc3vethiljy.cloudfront.net)** · **Run it locally:** `docker compose up --build`, then open http://localhost:8000 (no API keys needed) · **[Full guide](docs/USER_GUIDE.md)**
+**Run it locally:** `docker compose up --build`, then open http://localhost:8000 (no API keys needed) · **[Full guide](docs/USER_GUIDE.md)**
 
 <p>
   <img src="docs/screenshots/home.webp" alt="Home screen in Malayalam with a start button and a demo button" width="66%">

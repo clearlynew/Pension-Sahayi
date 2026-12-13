@@ -15,6 +15,7 @@ RUN python scripts/fetch_voices.py
 COPY backend backend
 COPY scripts/misreads.py scripts/misreads.py
 COPY static static
+COPY mockportal mockportal
 
 # the app runs as an unprivileged user; the entrypoint hands it the data folder (the database lives there), then drops root
 RUN useradd --system --uid 10001 --user-group --create-home --home-dir /home/app app && mkdir -p /app/data && chown app:app /app/data

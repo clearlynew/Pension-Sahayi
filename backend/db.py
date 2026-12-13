@@ -1,5 +1,5 @@
 """SQLite storage. Only confirmed details are stored - never raw transcripts,
-audio, full Aadhaar numbers, OTPs or passwords. (One opt-in exception: misread sentences, scrubbed, see backend/misreads.py.)
+audio, full Aadhaar numbers, OTPs or passwords (a sign-in code is kept only as a keyed hash, for 5 minutes, see backend/auth.py). (One opt-in exception: misread sentences, scrubbed, see backend/misreads.py.)
 For Telegram family updates only the linked chat id is kept (backend/telegram.py)."""
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS sessions(
 CREATE TABLE IF NOT EXISTS users(
   id INTEGER PRIMARY KEY AUTOINCREMENT, phone_key TEXT UNIQUE NOT NULL, last3 TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP, seed TEXT);
 CREATE TABLE IF NOT EXISTS auth_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires REAL);
+CREATE TABLE IF NOT EXISTS auth_codes(phone_key TEXT PRIMARY KEY, code_hash TEXT, expires REAL, tries INTEGER DEFAULT 0, sent_at REAL, sends INTEGER DEFAULT 0, window_start REAL);
 CREATE TABLE IF NOT EXISTS cases(
   id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL REFERENCES sessions(id), type TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('Drafted','Submitted','Waiting','Escalated','Resolved')),

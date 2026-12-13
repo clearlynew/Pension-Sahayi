@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ml"><head><meta charset="utf-8"><title>Pension Sahayi helper</title><link rel="stylesheet" href="sidepanel.css"></head>
+<body>
+<header>
+  <div class="brand"><span class="logo" aria-hidden="true">PS</span><div><b id="h">പെൻഷൻ സഹായി</b><small id="sub"></small></div></div>
+  <button id="langBtn" class="lang" type="button"></button>
+</header>
+<main>
+  <p id="who" class="who"></p>
+  <div id="notice" class="notice" hidden></div>
+  <div class="actions">
+    <button id="readBtn" class="big primary" type="button"></button>
+    <button id="fillBtn" class="big" type="button"></button>
+  </div>
+  <section id="answer" class="answer" hidden aria-live="polite">
+    <p id="answerText"></p>
+    <div class="row"><button id="listenBtn" class="chip" type="button"></button><button id="stopBtn" class="chip" type="button"></button></div>
+    <button id="startBtn" class="big primary" type="button" hidden></button>
+  </section>
+  <section id="fill" class="fill" hidden></section>
+  <p id="rule" class="rule"></p>
+</main>
+<script src="sidepanel.js"></script>
+</body></html>

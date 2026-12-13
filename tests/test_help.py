@@ -21,11 +21,15 @@ STATIC = Path(__file__).resolve().parent.parent / "static"
 HELP = json.loads((STATIC / "help.json").read_text(encoding="utf8"))
 HTML = (STATIC / "index.html").read_text(encoding="utf8")
 JS = (STATIC / "app.js").read_text(encoding="utf8")
-INTENTS = [(i["id"], [re.compile("^(?:" + p + ")$") for p in i["patterns"]]) for i in HELP["intents"]]
+def ml_fold(s: str) -> str:              # the same as mlFold() in static/app.js: ZWJ/ZWNJ out, long u / i signs as short
+    return s.replace("\u200c", "").replace("\u200d", "").replace("\u0d42", "\u0d41").replace("\u0d40", "\u0d3f")
+
+
+INTENTS = [(i["id"], [re.compile("^(?:" + ml_fold(unicodedata.normalize("NFC", p)) + ")$") for p in i["patterns"]]) for i in HELP["intents"]]
 
 
 def norm(text: str) -> str:            # the same steps as helpNorm() in static/app.js
-    s = unicodedata.normalize("NFC", text).lower().replace("’", "'").replace("'", "")
+    s = ml_fold(unicodedata.normalize("NFC", text)).lower().replace("’", "'").replace("'", "")
     s = re.sub(r"[.,!?;:\"।()\-]+", " ", s)
     s = re.sub(r" +", " ", s.replace("\t", " ").replace("\n", " ")).strip()
     s = re.sub(r"^(please|pls) ", "", s)
@@ -61,6 +65,11 @@ def test_every_example_means_its_own_intent_and_nothing_else():
     for intent in HELP["intents"]:
         for ex in intent["examples"]:
             assert matches(ex) == [intent["id"]], (ex, matches(ex))
+
+
+def test_short_or_long_vowel_signs_and_a_full_stop_still_match():
+    for said in ("അക്ഷരം വലുതാക്കു.", "അക്ഷരം വലുതാക്കൂ", "അക്ഷരം വലുതാക്കു"):
+        assert [i for i, rs in INTENTS if any(r.match(norm(said)) for r in rs)] == ["bigger"], said
 
 
 def test_the_patterns_avoid_what_javascript_and_python_read_differently():
@@ -120,3 +129,12 @@ def test_the_view_carries_the_failed_answer_count_and_the_local_body():
     r2 = c.post("/api/turn", json={"session_id": r["session_id"], "action": "no_speech", "reason": "empty"}, headers={"Authorization": "Bearer " + r["token"]}).json()
     assert r2["view"]["fails"] >= 1
     assert "lastFails" in JS and "needHelp" in JS
+
+
+def test_the_header_voice_settings_mic_never_talks_to_the_conversation():
+    js = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf8")
+    html = (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf8")
+    assert 'id="setVoiceBtn"' in html and 'id="setVoice"' in html
+    body = js[js.index("function svIntent("):js.index("/* ------------------------------------------------------------ home-screen app")]
+    assert "turn(" not in body and "api(" not in body                     # settings only: nothing reaches the chat or the server
+    assert "if (svMode) return svHeard(text);" in js

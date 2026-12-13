@@ -1,0 +1,19 @@
+{
+  "name": "പെൻഷൻ സഹായി · Pension Sahayi",
+  "short_name": "പെൻഷൻ സഹായി",
+  "description": "Malayalam voice help for Kerala welfare pensions",
+  "lang": "ml",
+  "id": "/",
+  "start_url": "/?from=homescreen",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FBF3EA",
+  "theme_color": "#A84024",
+  "icons": [
+    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "/static/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}

@@ -257,6 +257,8 @@ def _ask_json(prov: str, text: str, system: str | None = None) -> dict | None:
     if time.time() < _down_until:
         raise RuntimeError("the model is paused after a timeout; the word rules answer for now")
     call = PROVIDERS[prov]
+    priv = _private()
+    text = priv.mask(text)
     try:
         d = _extract_json(call(text) if system is None else call(text, system))
     except Exception as e:
@@ -271,12 +273,70 @@ def _ask_json(prov: str, text: str, system: str | None = None) -> dict | None:
             d = _extract_json(call(text, system, 2))
         except TypeError:                       # a stand-in provider without the extra argument (tests)
             d = None
-    return d
+    return priv.unmask(d)
 
 
 # Demo switch "AI model: off" (Settings, per person): while it is set for the request being answered, no model is asked and the word
 # rules answer, so a judge can see the same case finish without the model. Other people's conversations are not affected.
 off_for_this_request: contextvars.ContextVar[bool] = contextvars.ContextVar("llm_off", default=False)
+
+
+# ---- privacy: nothing that identifies the person reaches the model. The request being answered names a function giving this person's saved
+# private details (backend/flow.py, private_values); every text sent is masked: those details (whole, and their longer words), Aadhaar
+# numbers, phone and account numbers (5+ digits), e-mail addresses. Each becomes a placeholder such as [NAME1] and the model's answer gets
+# the real value back, so name questions, letter edits and translations work as before.
+private_source: contextvars.ContextVar = contextvars.ContextVar("llm_private", default=None)
+COMMON = {"pension", "municipality", "corporation", "panchayat", "grama", "village", "office", "district", "the", "and", "of",
+          "akshaya", "centre", "center", "bank", "branch", "post", "nagar", "road", "street", "east", "west", "north", "south"}
+
+
+class Private:
+    def __init__(self, values: list | None = None):
+        self.back: dict[str, str] = {}
+        self.ids: dict[str, str] = {}
+        self.items: list[tuple[str, str]] = []
+        seen = set()
+        for kind, v in values or []:
+            parts = [v] + [w for w in re.split(r"[\s,.]+", v) if len(w) >= 3 and w.lower() not in COMMON]
+            for x in parts:
+                if x.lower() not in seen:
+                    seen.add(x.lower())
+                    self.items.append((kind, x))
+        self.items.sort(key=lambda kv: -len(kv[1]))              # longest first: "Mary Joseph" before "Mary"
+
+    def _ph(self, kind: str, value: str) -> str:
+        key = value.lower()
+        if key not in self.ids:
+            n = sum(1 for p in self.back if p.startswith("[" + kind)) + 1
+            self.ids[key] = f"[{kind}{n}]"
+            self.back[self.ids[key]] = value
+        return self.ids[key]
+
+    def mask(self, text: str) -> str:
+        for kind, v in self.items:
+            text = re.sub(r"(?<![\w\u0d00-\u0d7f])" + re.escape(v) + r"(?![\w\u0d00-\u0d7f])", lambda m, k=kind: self._ph(k, m[0]), text, flags=re.IGNORECASE)
+        text = re.sub(r"\S+@\S+\.\w+", lambda m: self._ph("EMAIL", m[0]), text)
+        text = re.sub(r"(?<![0-9\u0d66-\u0d6f])[0-9\u0d66-\u0d6f]{4}[ -]?[0-9\u0d66-\u0d6f]{4}[ -]?[0-9\u0d66-\u0d6f]{4}(?![0-9\u0d66-\u0d6f])",
+                      lambda m: self._ph("NUM", m[0]), text)
+        return re.sub(r"[0-9\u0d66-\u0d6f]{5,}", lambda m: self._ph("NUM", m[0]), text)
+
+    def unmask(self, obj):
+        if isinstance(obj, str):
+            return re.sub(r"\[(?:NAME|PLACE|DATE|NUM|EMAIL)\d+\]", lambda m: self.back.get(m[0], m[0]), obj)
+        if isinstance(obj, dict):
+            return {k: self.unmask(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [self.unmask(v) for v in obj]
+        return obj
+
+
+def _private() -> Private:
+    src = private_source.get()
+    try:
+        return Private(src() if src else [])
+    except Exception as e:                       # never let a lookup problem send the text unmasked: mask the numbers at least
+        log.warning("private details lookup failed (%s)", type(e).__name__)
+        return Private([])
 
 
 def provider() -> str | None:
@@ -367,6 +427,31 @@ def translate(text: str, target: str) -> str | None:
     except Exception as e:
         log.warning("LLM translation failed (%s: %s)", type(e).__name__, str(e)[:200])
     return None
+
+
+PAGE_PROMPT = """You help an elderly Kerala welfare pensioner understand a web page about their pension. Names, numbers and places in the page
+have been replaced by […] or #, so never guess them, and never write "#" or "[…]" yourself: say "the date on the page",
+"the number on the page" or "the name on the page" instead. In at most two short, plain sentences say what the page shows about the pension
+and what the person should do next. Write it in English ("en") and in simple Malayalam script ("ml").
+Then say which problem it shows, as "case_type": one of pension_stopped, mustering_due, document_due, doorstep_ended, pension_check, none.
+Reply with ONLY JSON: {"en": "...", "ml": "...", "case_type": "..."}"""
+PAGE_CASES = {"pension_stopped", "mustering_due", "document_due", "doorstep_ended", "pension_check", "none"}
+
+
+def explain_page(masked_text: str) -> dict | None:
+    """A plain explanation of a (masked) web page. None with no model, or if the model fails or answers out of shape."""
+    prov = provider()
+    if not prov or not masked_text.strip():
+        return None
+    try:
+        d = _ask_json(prov, masked_text[:1000], PAGE_PROMPT) or {}
+    except Exception as e:
+        log.warning("LLM page explanation failed (%s: %s)", type(e).__name__, str(e)[:200])
+        return None
+    en, ml, ct = d.get("en"), d.get("ml"), d.get("case_type")
+    if not (isinstance(en, str) and isinstance(ml, str) and en.strip() and ml.strip()) or len(en) > 500 or len(ml) > 700:
+        return None
+    return {"en": en.strip(), "ml": ml.strip(), "case_type": ct if ct in PAGE_CASES and ct != "none" else None}
 
 
 EDIT_PROMPT = """A pensioner is reviewing a formal letter and told you in their own words what to change. Decide whether it is a REPLACEMENT request.

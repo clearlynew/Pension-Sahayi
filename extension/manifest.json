@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Pension Sahayi helper",
+  "version": "0.1.0",
+  "description": "Reads a pension web page aloud in Malayalam or English, explains it, and fills a form from your saved details after you say yes. Works with the local Mock Pension Portal.",
+  "permissions": ["sidePanel", "storage", "tabs"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "action": { "default_title": "Pension Sahayi helper" },
+  "content_scripts": [{ "matches": ["http://localhost/*", "http://127.0.0.1/*"], "js": ["content.js"], "run_at": "document_idle" }]
+}

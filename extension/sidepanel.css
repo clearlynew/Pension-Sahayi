@@ -1,0 +1,30 @@
+:root{--page:#FBF3EA;--ink:#3A1A10;--body:#5A3A2E;--muted:#7A5A4D;--acc:#A84024;--on-acc:#fff;--surf:#F6DFD0;--card:#fff;--line:#EAD3C2;--ok:#1F6F4A;--hl:#F2B84B}
+[hidden]{display:none!important}
+@media (prefers-color-scheme: dark){:root{--page:#0A1122;--ink:#F4EBE1;--body:#E6DCD1;--muted:#B9BDCB;--acc:#DF917A;--on-acc:#1F0E08;--surf:#17223D;--card:#17223D;--line:#2B3C66;--ok:#7EE2A2}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:18px/1.55 "Noto Sans Malayalam","Noto Sans",system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.8rem 1rem;background:var(--acc);color:var(--on-acc)}
+.brand{display:flex;align-items:center;gap:.6rem}.brand small{display:block;font-size:.75rem;opacity:.9}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--page);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem}
+.lang{min-height:44px;padding:0 .9rem;border-radius:12px;border:0;background:rgba(40,10,0,.18);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+main{padding:1rem;display:grid;gap:.9rem}
+.who{margin:0;color:var(--muted);font-size:.9rem}
+.notice{background:var(--surf);border:1.5px solid var(--acc);border-radius:16px;padding:.8rem 1rem;display:grid;gap:.6rem}
+.actions{display:grid;gap:.6rem}
+button{font:inherit;cursor:pointer}
+.big{min-height:60px;border-radius:16px;border:2px solid var(--acc);background:var(--card);color:var(--acc);font-weight:700;padding:.5rem 1rem;text-align:center}
+.big.primary{background:var(--acc);color:var(--on-acc)}
+.big:disabled{opacity:.5;cursor:default}
+.answer{background:var(--card);border-radius:18px;padding:1rem;box-shadow:0 0 0 1.5px var(--line);display:grid;gap:.7rem}
+.answer p{margin:0;font-size:1.05rem;color:var(--ink)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap}
+.chip{min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--acc);font-weight:700;padding:0 1rem}
+.fill{display:grid;gap:.6rem}
+.field{background:var(--card);border-radius:16px;padding:.8rem 1rem;box-shadow:0 0 0 1.5px var(--line);display:grid;gap:.4rem}
+.field small{color:var(--muted);font-size:.8rem}.field b{font-size:1.05rem;overflow-wrap:anywhere}
+.field.done{box-shadow:0 0 0 2px var(--ok)}.field.done .row{display:none}
+.field .ok{color:var(--ok);font-weight:700;display:none}.field.done .ok{display:block}
+.yes{min-height:48px;border-radius:12px;border:0;background:var(--acc);color:var(--on-acc);font-weight:700;padding:0 1.1rem}
+.skip{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:none;color:var(--ink);font-weight:700;padding:0 1.1rem}
+.rule{margin:0;color:var(--muted);font-size:.82rem;line-height:1.45}
+a{color:var(--acc);font-weight:700}

@@ -2,7 +2,21 @@
  * handles the microphone (Wispr Flow, with Web Speech / typing fallbacks) and plays Malayalam speech. */
 const I = {
   title: ["പെൻഷൻ സഹായി", "Pension Sahayi"], tab_talk: ["സംസാരിക്കാം", "Talk"], tab_cases: ["എന്റെ ആവശ്യങ്ങൾ", "Cases"],
-  tab_family: ["കുടുംബം", "Family"], replay: ["വീണ്ടും കേൾക്കാം", "Replay"], type: ["ടൈപ്പ് ചെയ്യാം", "Type instead"],
+  tab_family: ["കുടുംബം", "Family"], tab_portal: ["പോർട്ടൽ", "Portal"],
+  portal_h: ["പരിശീലന പെൻഷൻ പോർട്ടൽ", "Practice pension portal"], pg_read: ["ഈ പേജ് വായിച്ചു തരൂ", "Read this page to me"],
+  pg_fill: ["എന്റെ വിവരങ്ങൾ ചേർക്കൂ", "Fill in my details"], pg_start: ["ഇതിന് കത്ത് തയ്യാറാക്കാം", "Get the letter for this"],
+  pg_rule: ["ഇതൊരു സാങ്കൽപ്പിക പരിശീലന സൈറ്റാണ്. ഞാൻ ഒന്നും സമർപ്പിക്കില്ല; 'സമർപ്പിക്കൂ' നിങ്ങൾ തന്നെ അമർത്തണം.",
+            "This is a made-up practice site. I never submit anything; you press Submit yourself."],
+  pg_status: ["ഇത് പെൻഷൻ നില നോക്കുന്ന പേജ്. അടയാളപ്പെടുത്തിയ ബോക്സിൽ പെൻഷൻ ഐഡി ടൈപ്പ് ചെയ്ത് 'Show status' അമർത്തൂ. ഉദാഹരണം: MOCK-0451.",
+              "This page checks the pension status. Type the pension ID in the marked box and tap 'Show status'. For example MOCK-0451."],
+  pg_form: ["ഇത് പേര് തിരുത്താനുള്ള ഫോം. 'എന്റെ വിവരങ്ങൾ ചേർക്കൂ' എന്ന് പറയൂ; ഓരോ ബോക്സും നിങ്ങൾ സമ്മതിച്ചാൽ മാത്രം ഞാൻ പൂരിപ്പിക്കും.",
+            "This is the name correction form. Say 'fill in my details' and I will fill each box, but only after you say yes."],
+  pg_reading: ["പേജ് വായിക്കുന്നു…", "Reading the page…"], pg_failed: ["പേജ് വായിക്കാൻ പറ്റിയില്ല.", "I could not read the page."],
+  pg_q: ["ഇത് ചേർക്കട്ടെ?", "Shall I fill this in?"], pg_yes: ["ചേർക്കൂ", "Fill it"], pg_skip: ["വേണ്ട", "Skip"],
+  pg_none: ["ഈ പേജിൽ എനിക്ക് പൂരിപ്പിക്കാവുന്ന ബോക്സുകളില്ല.", "There is nothing on this page I can fill from your details."],
+  pg_done: ["കഴിഞ്ഞു. പെൻഷൻ ഐഡിയും മൊബൈൽ നമ്പറും നിങ്ങൾ തന്നെ ടൈപ്പ് ചെയ്യൂ. ഫോം ഒന്നുകൂടി നോക്കി, ശരിയാണെങ്കിൽ 'Submit' നിങ്ങൾ അമർത്തൂ.",
+            "Done. Type the pension ID and mobile number yourself. Check the form once more, and if it is right, press Submit yourself."],
+  pg_say: ["പറയാം: 'ഈ പേജ് വായിച്ചു തരൂ', 'എന്റെ വിവരങ്ങൾ ചേർക്കൂ', 'കത്ത് തയ്യാറാക്കൂ'.", "You can say: 'read this page', 'fill in my details', 'get the letter'."], replay: ["വീണ്ടും കേൾക്കാം", "Replay"], type: ["ടൈപ്പ് ചെയ്യാം", "Type instead"],
   send: ["അയയ്ക്കൂ", "Send"], placeholder: ["ഇവിടെ എഴുതാം...", "Type a message..."], yes: ["ശരി", "Yes"], no: ["അല്ല", "No"], send_yes: ["ശരി, അയയ്ക്കൂ", "Yes, send it"],
   change: ["മാറ്റണം", "Change it"], cancel: ["വേണ്ട", "No, don't send"], start: ["തുടങ്ങാം", "Start"],
   splash: ["പെൻഷൻ പ്രശ്നങ്ങളിൽ ഞാൻ സഹായിക്കും. മലയാളത്തിൽ സംസാരിച്ചാൽ മതി.", "I help with pension problems. Just speak in Malayalam or English."],
@@ -33,6 +47,7 @@ const I = {
   motion_off: ["ചലനം നിർത്തുക", "Stop moving pictures"], motion_on: ["ചലനം തുടങ്ങുക", "Start moving pictures"],
   voice_name: ["ശബ്ദം (മറുപടി ഉറക്കെ വായിക്കും)", "Voice (replies read aloud)"], screen_help_name: ["സ്ക്രീൻ വിശദീകരണം", "Screen explanations"],
   improve_name: ["ആപ്പ് നന്നാക്കാൻ സഹായിക്കൂ", "Help improve the app"], ai_name: ["AI മോഡൽ (ഓഫ് ആയാൽ നിയമങ്ങൾ മാത്രം)", "AI model (off: rules only)"],
+  later_lbl: ["പിന്നെ", "Later"], finish_first: ["ആദ്യം സ്ക്രീനിലെ ചോദ്യത്തിന് ഉത്തരം നൽകൂ, എന്നിട്ട് വീണ്ടും ശ്രമിക്കൂ.", "Answer the question on the screen first, then try again."],
   on_lbl: ["ഓൺ", "On"], off_lbl: ["ഓഫ്", "Off"], title_alt: ["Pension Sahayi", "പെൻഷൻ സഹായി"],
   theme_auto: ["ഓട്ടോ", "Auto"], theme_light: ["ലൈറ്റ്", "Light"], theme_dark: ["ഡാർക്ക്", "Dark"],
   attn: ["കാര്യം നിങ്ങളെ കാത്തിരിക്കുന്നു", "needs you"], see: ["കാണൂ", "See"], next_h: ["അടുത്തത്", "Next"],
@@ -62,6 +77,24 @@ const I = {
   login_accts: ["മാതൃകാ നമ്പറുകൾ: 9000000001, 9000000002, 9000000003 എന്നിവ തയ്യാറായ അക്കൗണ്ടുകൾ തുറക്കും; മറ്റേതൊരു നമ്പറും പുതിയ അക്കൗണ്ട് ആണ്.", "Prototype numbers: 9000000001, 9000000002 and 9000000003 open the ready-made accounts; any other number starts a new account."],
   listen: ["കേൾക്കൂ", "Listen"], voice_on: ["ശബ്ദം ഓൺ", "Voice on"], voice_off: ["ശബ്ദം ഓഫ്", "Voice off"], logout: ["ലോഗൗട്ട്", "Log out"],
   login_h: ["ലോഗിൻ", "Sign in"], login_next: ["അടുത്തത്", "Next"], login_send: ["ശരി, കോഡ് അയയ്ക്കൂ", "Yes, send the code"],
+  inst_h: ["ഫോണിൽ ആപ്പ് ആയി വെക്കാം", "Put it on your phone's home screen"],
+  inst_btn: ["ഹോം സ്ക്രീനിൽ ചേർക്കൂ", "Add to home screen"],
+  inst_note: ["ഒരു ആപ്പ് പോലെ ഐക്കണിൽ തൊട്ട് തുറക്കാം. ഒന്നും ഡൗൺലോഡ് ചെയ്യേണ്ട, സ്ഥലം വേണ്ട.", "Open it from an icon, like an app. Nothing big to download."],
+  inst_ios: ["iPhone-ൽ ഇങ്ങനെ ചേർക്കാം:", "On an iPhone, add it like this:"],
+  ios_1: ["Safari-യുടെ താഴെ 'Share' ബട്ടൺ (മുകളിലേക്കുള്ള അമ്പ്) തൊടൂ.", "In Safari, tap the Share button (the arrow pointing up)."],
+  ios_2: ["'Add to Home Screen' തൊടൂ.", "Tap 'Add to Home Screen'."],
+  ios_3: ["'Add' തൊടൂ. ഇനി ഹോം സ്ക്രീനിലെ ഐക്കണിൽ നിന്ന് തുറക്കാം.", "Tap 'Add'. Now open it from the icon on your home screen."],
+  inst_done: ["ചേർത്തു. ഇനി ഹോം സ്ക്രീനിലെ പെൻഷൻ സഹായി ഐക്കണിൽ തൊട്ട് തുറക്കാം.", "Added. Open Pension Sahayi from the icon on your home screen."],
+  inst_how: ["ബ്രൗസറിന്റെ മെനുവിൽ (⋮) 'Add to Home screen' അല്ലെങ്കിൽ 'Install app' തൊടൂ.", "In the browser menu (⋮), tap 'Add to Home screen' or 'Install app'."],
+  sv_btn: ["ശബ്ദ നിയന്ത്രണം", "Voice controls"],
+  sv_listen: ["ഒരു ക്രമീകരണം പറയൂ…", "Say a setting…"],
+  sv_try: ["ഉദാ: 'അക്ഷരം വലുതാക്കൂ', 'ഇരുണ്ട നിറം', 'പതുക്കെ പറയൂ', 'ശബ്ദം ഓഫ്', 'English'", "For example: 'bigger text', 'dark mode', 'speak slowly', 'voice off', 'Malayalam'"],
+  sv_done: ["ചെയ്തു: ", "Done: "],
+  sv_miss: ["ക്രമീകരണം മനസ്സിലായില്ല. ഉദാ: 'അക്ഷരം വലുതാക്കൂ'. ചാറ്റിലേക്ക് ഒന്നും അയച്ചില്ല.", "I didn't catch a setting. Try 'bigger text'. Nothing was sent to the chat."],
+  login_note_sms: ["കോഡ് എസ്എംഎസ് ആയി വരും. ആരോടും പറയരുത്. മാതൃകാ നമ്പറുകൾക്ക് (9000000001–3) എസ്എംഎസ് വേണ്ട; ഏത് ആറ് അക്കവും മതി.",
+                   "The code comes by SMS. Never tell it to anyone. The example numbers (9000000001–3) need no SMS; any six digits work."],
+  slot_fix: ["തെറ്റിയ അക്കത്തിൽ തൊട്ടാൽ അവിടെ നിന്ന് വീണ്ടും നൽകാം.", "Tap a wrong digit to type again from there."],
+  resend_in: ["{n} സെക്കൻഡ് കഴിഞ്ഞ് വീണ്ടും അയയ്ക്കാം", "Send again in {n} s"],
   login_change: ["നമ്പർ മാറ്റണം", "Change the number"], login_verify: ["ലോഗിൻ ചെയ്യൂ", "Sign in"], login_resend: ["കോഡ് വീണ്ടും അയയ്ക്കൂ", "Send the code again"],
   login_note: ["മാതൃകാ പതിപ്പ്: ശരിക്കുള്ള എസ്എംഎസ് പോകില്ല; ഏത് ആറ് അക്കവും സ്വീകരിക്കും.", "Prototype: no real SMS is sent; any 6 digits are accepted."],
   reset: ["↺ ഡെമോ ഡാറ്റ റീസെറ്റ് ചെയ്യൂ", "↺ Reset demo data"],
@@ -226,6 +259,7 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
 
 const visit = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
 let account = store.get("acct") || "";                      // who is signed in: the last three digits of the number, or "demo"
+let svMode = false;                                   // the header's voice-settings microphone is listening (see svHeard)
 let lang = store.get("lang") || "ml", sid = store.get("sid"), token = store.get("token"), view = null, snap = {}, busy = false;
 /* A demo account is throw-away: it lasts for this visit only. Coming back later (a new tab or browser session) starts at the home page, so a demo
    left over from last time is never mistaken for a new account. A real number stays signed in, so "your cases stay saved" holds. */
@@ -316,6 +350,17 @@ const N = {
   yesNo: { ml: "ശരി എന്നോ അല്ല എന്നോ പറയൂ.", en: "Please say yes or no." },
   slow: { ml: "കുറച്ച് സെക്കൻഡ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ.", en: "Please wait a few seconds and try again." },
   badCode: { ml: "ആറ് അക്കം നൽകൂ.", en: "Enter all six digits." },
+  codeSent: (p) => ({ ml: `${digitsML(p.slice(-3))} എന്ന് അവസാനിക്കുന്ന നമ്പറിലേക്ക് ഒരു കോഡ് എസ്എംഎസ് ആയി അയച്ചു. ആറ് അക്കം പറയൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.`,
+    en: `I sent a code by SMS to the number ending ${digitsEN(p.slice(-3))}. Say or type the six digits.` }),
+  wrongCode: { ml: "ഈ കോഡ് ശരിയല്ല. എസ്എംഎസ് ഒന്നുകൂടി നോക്കി പറയൂ.", en: "That code is not right. Check the SMS and try again." },
+  codeOld: { ml: "ഈ കോഡിന്റെ സമയം കഴിഞ്ഞു. 'കോഡ് വീണ്ടും അയയ്ക്കൂ' തൊടൂ.", en: "That code has expired. Tap 'Send the code again'." },
+  codeTries: { ml: "പല തവണ തെറ്റി. പുതിയ കോഡ് ചോദിക്കൂ.", en: "Too many wrong tries. Ask for a new code." },
+  smsWait: (n) => ({ ml: `${n} സെക്കൻഡ് കഴിഞ്ഞ് വീണ്ടും ചോദിക്കാം.`, en: `Please wait ${n} seconds before asking again.` }),
+  smsLimit: { ml: "ഒരു മണിക്കൂറിൽ ഇത്രയും കോഡുകൾ മതി. പിന്നീട് ശ്രമിക്കൂ, അല്ലെങ്കിൽ ഡെമോ ഉപയോഗിക്കൂ.", en: "That is enough codes for this hour. Try later, or use the demo." },
+  smsTrial: { ml: "ഈ നമ്പറിലേക്ക് ഇപ്പോൾ എസ്എംഎസ് അയയ്ക്കാൻ കഴിയില്ല (പരീക്ഷണ അക്കൗണ്ട്). ഒരു മാതൃകാ നമ്പറോ ഡെമോയോ ഉപയോഗിക്കൂ.",
+              en: "I can't text this number yet (trial SMS account). Use an example number or the demo." },
+  smsFail: { ml: "എസ്എംഎസ് അയയ്ക്കാൻ കഴിഞ്ഞില്ല. ഒന്നുകൂടി ശ്രമിക്കൂ, അല്ലെങ്കിൽ ഡെമോ ഉപയോഗിക്കൂ.", en: "The SMS could not be sent. Try again, or use the demo." },
+  moreDigits: (d, n) => ({ ml: `${digitsML(d)}. ഇനി ${n} അക്കം കൂടി പറയൂ.`, en: `${digitsEN(d)}. Now say the other ${n} digits.` }),
   network: { ml: "ഇപ്പോൾ ബന്ധപ്പെടാൻ കഴിയുന്നില്ല. ഒന്നുകൂടി ശ്രമിക്കൂ.", en: "Cannot connect right now. Please try again." },
   welcome: { ml: "സ്വാഗതം. നമുക്ക് തുടങ്ങാം.", en: "Welcome. Let us begin." },
   who: { short: both("who_h"), ml: "ആരാണ് ഇത് ഉപയോഗിക്കുന്നത്? പെൻഷൻ നിങ്ങളുടേതാണെങ്കിൽ 'ഞാൻ തന്നെ' തൊടൂ. മറ്റൊരാളെ സഹായിക്കുകയാണെങ്കിൽ രണ്ടാമത്തേത് തൊടൂ.",
@@ -341,6 +386,7 @@ function sw(b, name, on, icon) {
     el("span", { class: "sw", "aria-hidden": "true" }, el("span", { class: "sw-word" }, t(on ? "on_lbl" : "off_lbl")), el("i")));
 }
 function applyStatic() {
+  try { drawInstall(); } catch {}
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i]").forEach(n => n.textContent = t(n.dataset.i));
   document.querySelectorAll("[data-ph]").forEach(n => n.placeholder = t(n.dataset.ph));
@@ -366,7 +412,7 @@ function applyStatic() {
   sw($("#improveBtn"), "improve_name", imp); $("#improveBtn").disabled = !sid;
   $("#aiSet").hidden = !snap.ai; $("#aiOffTag").hidden = !snap.ai_off;
   sw($("#aiBtn"), "ai_name", !snap.ai_off); $("#aiBtn").disabled = !sid;
-  if (!$("#login").hidden) renderLoginText();
+  if (!$("#login").hidden) { renderLoginText(); loginNote(); drawSlots(); if (loginErrN) $("#loginErr").textContent = L(loginErrN); }
   setMicState(micState);
 }
 /* Ten text sizes. The choice is saved in pixels ("fs"); an older saved choice was a position in the old five-size list, and is kept. */
@@ -458,6 +504,7 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("#displayMenu").
 addEventListener("resize", closeDisplay);
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   showTab(b.dataset.tab);
+  if (b.dataset.tab === "portal") return;                // the portal guide speaks for itself once the page has loaded
   narrate(b.dataset.tab === "cases" ? casesNarr() : b.dataset.tab === "family" ? (snap.family ? N.family : N.familyOff) : N.talk);
 });
 const casesNarr = () => N.cases((snap.cases || []).filter(c => c.status !== "Resolved").length);
@@ -469,7 +516,8 @@ function showTab(name) {
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
   document.querySelectorAll(".tab").forEach(s => s.hidden = s.id !== "tab-" + name);
   document.body.dataset.tab = name;
-  $("#micBar").hidden = name !== "talk";
+  $("#micBar").hidden = name !== "talk" && name !== "portal";          // on the Portal tab the microphone talks to the portal guide
+  if (name === "portal") openPortal();
 }
 
 /* ------------------------------------------------------------ server round trips */
@@ -531,7 +579,8 @@ function takeResponse(r) {
   renderCases(); renderFamily();
 }
 async function turn(payload, { speakReply = true, label = "" } = {}) {
-  if (payload.text && !busy) { const h = helpIntent(payload.text); if (h) return runHelp(h); }      // "voice off", "bigger text", "talk to someone"...: done here, at once
+  if (payload.text && !busy) { const h = helpIntent(payload.text); if (h) return runHelp(h); }
+  if (payload.text && !busy && document.body.dataset.tab === "portal" && portalCommand(payload.text)) { $("#typeInput").value = ""; return; }      // "voice off", "bigger text", "talk to someone"...: done here, at once
   if (busy) return; busy = true; setMicState("thinking");
   try {
     stopPlayback();
@@ -1092,7 +1141,16 @@ async function speak(text, { force = false } = {}) {
 let micWhy = "", engines = null, micState = "idle", rec = null, sr = null, level = 0, lastVoice = 0, peak = 0, noise = 0, askedAt = 0, calib = [], timer = null, phase = "idle";
 const SILENCE_MS = 6000, GRACE_MS = 4000;
 function setMicState(s) {
-  micState = s; const b = $("#micBtn"); if (!b) return;
+  micState = s;
+  const svb = $("#setVoiceBtn");
+  if (svb) {
+    svb.classList.toggle("listening", svMode && s === "listening");
+    const card = $("#setVoice"); card.hidden = !(svMode && (s === "listening" || s === "thinking"));
+    if (!card.hidden) card.style.top = Math.round((document.querySelector("header.top")?.getBoundingClientRect().bottom || 72) + 8) + "px";
+  }
+  if (svMode) { $("#svState").textContent = s === "listening" ? t("sv_listen") : t("thinking"); }
+  const b = $("#micBtn"); if (!b) return;
+  if (svMode) s = "idle";                                   // the settings microphone is listening, not the conversation's: keep this one still
   b.classList.toggle("listening", s === "listening"); b.classList.toggle("speaking", s === "speaking");
   $("#micIcon").replaceChildren(ic(s === "listening" ? "stop" : s === "speaking" ? "stop" : "mic", 32));      // a tap while it talks stops it: the same square as "stop listening"
   $("#micState").textContent = { idle: t("tap_to_speak"), listening: t("listening"), speaking: t("speaking"), thinking: t("thinking") }[s] || "";
@@ -1114,7 +1172,7 @@ async function startListening() {
   try {
     const eng = engines || (engines = await api("/api/health", null, "GET").catch(() => ({})));
     if (eng.sarvam) {            // preferred: Sarvam speech-to-text (record, then transcribe on stop)
-      rec = await SarvamSTT.start({ onLevel, sessionId: sid, token, lang, login: loginOpen() }); sr = null;
+      rec = await SarvamSTT.start({ onLevel, onPartial: loginOpen() ? loginLive : svMode ? svLive : null, sessionId: sid, token, lang, login: loginOpen() }); sr = null;
     } else if (eng.wispr && !loginOpen()) {      // optional (needs a login, so not on the sign-in screen): Wispr Flow streaming
       const tok = await api("/api/wispr/token", { session_id: sid });
       if (!tok.configured || !tok.access_token) throw new Error("wispr");
@@ -1154,7 +1212,7 @@ function startWebSpeech() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return false;
   sr = new SR(); sr.lang = lang === "en" ? "en-IN" : "ml-IN"; sr.interimResults = true; sr.continuous = true;
-  sr.text = ""; sr.onresult = (e) => { let s = ""; for (const r of e.results) s += r[0].transcript + " "; sr.text = s.trim(); lastVoice = Date.now(); peak = Math.max(peak, 0.05); if (phase === "asked") { phase = "listening"; askedAt = 0; } $("#heard").textContent = t("heard") + ": " + sr.text; };
+  sr.text = ""; sr.onresult = (e) => { let s = ""; for (const r of e.results) s += r[0].transcript + " "; sr.text = s.trim(); if (loginOpen()) loginLive(sr.text); else if (svMode) svLive(sr.text); lastVoice = Date.now(); peak = Math.max(peak, 0.05); if (phase === "asked") { phase = "listening"; askedAt = 0; } $("#heard").textContent = t("heard") + ": " + sr.text; };
   sr.onerror = (e) => { if (["not-allowed", "service-not-allowed", "network", "audio-capture"].includes(e.error)) { sr.failed = e.error; micWhy = e.error; if (micState === "listening") finishListening("error"); } };
   sr.onend = () => { if (micState === "listening" && !sr.stopping) { try { sr.start(); } catch {} } };
   try { sr.start(); return true; } catch { return false; }
@@ -1169,6 +1227,7 @@ async function finishListening(why) {
   phase = "idle"; setMicState("idle");
   $("#heard").textContent = text ? t("heard") + ": " + text : "";
   if (loginOpen()) return loginHeard(text, why);
+  if (svMode) return svHeard(text);
   if (why === "error" && !text) {
     const k = /not-allowed|service-not-allowed/.test(micWhy) ? "mic_blocked" : micWhy === "network" ? "mic_network" : micWhy === "audio-capture" ? "mic_missing" : micWhy === "retry" ? "mic_retry" : "type_now";
     micWhy = ""; toast(t(k), 9000); openType(); return turn({ action: "no_speech", reason: "error" });
@@ -1183,10 +1242,13 @@ async function finishListening(why) {
    Each pattern must match the whole sentence after helpNorm(), the same steps tests/test_help.py runs, so a sentence about a pension never matches. */
 let HELP = null, needHelp = 0, lastFails = 0, idleT = null;
 fetch("/static/help.json").then(r => r.json()).then(j => {
-  HELP = j.intents.map(i => ({ ...i, re: i.patterns.map(p => new RegExp("^(?:" + p + ")$")) }));
+  HELP = j.intents.map(i => ({ ...i, re: i.patterns.map(p => new RegExp("^(?:" + mlFold(p.normalize("NFC")) + ")$")) }));
 }).catch(() => {});
+/* Speech engines write the same word differently: short or long u / i at the end (വലുതാക്കു / വലുതാക്കൂ), and old-style chillu letters
+   with a joiner. Both the heard text and the patterns are folded the same way, so either spelling matches. */
+const mlFold = (s) => s.replace(/[\u200c\u200d]/g, "").replace(/\u0d42/g, "\u0d41").replace(/\u0d40/g, "\u0d3f");
 function helpNorm(s) {
-  s = s.normalize("NFC").toLowerCase().replace(/’/g, "'").replace(/'/g, "");
+  s = mlFold(s.normalize("NFC")).toLowerCase().replace(/’/g, "'").replace(/'/g, "");
   s = s.replace(/[.,!?;:"।()\-]+/g, " ").replace(/[\t\n]/g, " ").replace(/ +/g, " ").trim();
   return s.replace(/^(please|pls) /, "").replace(/ (please|pls)$/, "");
 }
@@ -1213,7 +1275,7 @@ const HELP_DO = {
   voice_male: () => $('[data-voice="male"]').click(), voice_female: () => $('[data-voice="female"]').click(),
   screen_help_on: () => { if (!screenHelp()) $("#screenHelpBtn").click(); else toast(t("screen_help_on")); },
   screen_help_off: () => { if (screenHelp()) $("#screenHelpBtn").click(); else toast(t("screen_help_off")); },
-  talk: () => tabClick("talk"),
+  talk: () => tabClick("talk"), portal: () => tabClick("portal"), install: () => installApp(),
   close: () => { closeDisplay(); closeHelp(); closePerson(); if (!$("#settings").hidden) $("#settingsClose").click(); },
 };
 function setTheme(x) { themeChoice = x; store.set("theme", x); applyTheme(); applyStatic(); toast(t(x === "dark" ? "theme_dark" : "theme_light")); }
@@ -1469,16 +1531,75 @@ function showAccount() {
 function setAccount(a) { account = a || ""; store.set("acct", account); showAccount(); }
 function renderLoginText() { if (curNarr) $("#loginText").textContent = L(curNarr); }
 function loginSay(n) { curNarr = n; renderLoginText(); return narrate(n); }
-function showErr(n) { $("#loginErr").textContent = L(n); narrate(n); }
+let loginErrN = null;                                   // kept so a language switch redraws the warning in the new language
+function showErr(n) { loginErrN = n; $("#loginErr").textContent = L(n); narrate(n); }
 function showLogin() {
-  $("#splash").hidden = true; $("#login").hidden = false; setStep("phone");
+  $("#splash").hidden = true; $("#login").hidden = false; phonePart = ""; setStep("phone");
+  (engines ? Promise.resolve(engines) : api("/api/health", null, "GET").then(e => engines = e).catch(() => ({}))).then(loginNote);
 }
+function loginNote() { $("#loginNote").textContent = t(engines?.login === "sms" ? "login_note_sms" : "login_note"); }
 function setStep(sname) {
-  step = sname; $("#loginErr").textContent = "";
+  step = sname; $("#loginErr").textContent = ""; loginErrN = null;
   $("#stepPhone").hidden = sname !== "phone"; $("#stepConfirm").hidden = sname !== "confirm"; $("#stepCode").hidden = sname !== "code";
   if (sname === "phone") { loginSay(N.phone()); pbox.focus({ preventScroll: true }); }
   if (sname === "confirm") { $("#phoneShow").textContent = grouped(phone); loginSay(N.confirm(phone)); }
-  if (sname === "code") { loginSay(N.codeSms()); cbox.focus({ preventScroll: true }); }
+  if (sname === "code") { loginSay(smsMode() ? N.codeSent(phone) : N.codeSms()); cbox.focus({ preventScroll: true }); listenForSmsCode(); }
+  drawSlots();
+}
+/* ---- number boxes: one box per digit (10 for the phone, 6 for the code). They fill as digits are typed or heard (live with the browser's
+   speech engine, digit by digit when the server's transcript arrives). Tapping a box clears it and the digits after it, to say or type
+   again from there. The real input sits under the boxes, so typing, pasting and screen readers work as before. */
+const smsMode = () => (engines?.login === "sms") && !(phone in DEMO_NUMBERS);
+const DEMO_NUMBERS = { "9000000001": 1, "9000000002": 1, "9000000003": 1 };
+function slotDigits(box) { let d = box.value.replace(/\D/g, ""); if (box === pbox && d.length > 10 && d.startsWith("91")) d = d.slice(2); return d; }
+function drawSlots(preview) {
+  document.querySelectorAll(".slotwrap").forEach(w => {
+    const box = $("#" + w.dataset.for), n = box === pbox ? 10 : 6, d = (preview && preview.box === box ? preview.d : slotDigits(box)).slice(0, n);
+    const slots = w.querySelector(".slots");
+    if (slots.children.length !== n) slots.replaceChildren(...Array.from({ length: n }, (_, i) => el("span", { class: "slot" + (box === pbox && (i === 5) ? " sep" : "") })));
+    [...slots.children].forEach((sp, i) => {
+      const was = sp.textContent; sp.textContent = d[i] || "";
+      sp.classList.toggle("filled", !!d[i]); sp.classList.toggle("cur", i === d.length);
+      if (d[i] && was !== d[i]) { sp.classList.remove("pop"); void sp.offsetWidth; sp.classList.add("pop"); }
+    });
+  });
+}
+async function fillSlots(box, digits) {              // a transcript arrived: the value is set at once; the boxes show the digits one by one
+  const wrap = document.querySelector(`.slotwrap[data-for="${box.id}"]`);
+  const shown = wrap ? [...wrap.querySelectorAll(".slot")].map(x => x.textContent).join("") : slotDigits(box);   // what is on screen (live digits too)
+  const from = shown && digits.startsWith(shown) ? shown.length : 0;
+  box.value = digits;
+  for (let i = from; i < digits.length && !reduceMotion(); i++) { drawSlots({ box, d: digits.slice(0, i + 1) }); await new Promise(r => setTimeout(r, 90)); }
+  drawSlots();
+}
+const reduceMotion = () => document.documentElement.dataset.motion === "off" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loginLive(text) {                           // the browser engine's live words: show the digits in the boxes as they are heard
+  if (step !== "phone" && step !== "code") return;
+  const box = step === "phone" ? pbox : cbox, base = step === "phone" ? phonePart : "", d = base + spokenDigits(text);
+  drawSlots({ box, d });
+  const full = step === "phone" ? normalizePhone(d.slice(0, 10)) : d.length >= 6;
+  if (full && micState === "listening") setTimeout(() => { if (micState === "listening") finishListening("full"); }, 500);   // all digits heard: stop by itself
+}
+let phonePart = "";
+document.querySelectorAll(".slotwrap").forEach(w => {
+  const box = $("#" + w.dataset.for);
+  box.addEventListener("input", () => { if (box === pbox) phonePart = ""; drawSlots(); });
+  w.querySelector(".slots").addEventListener("click", (e) => {
+    const sp = e.target.closest(".slot"); if (!sp) return box.focus();
+    const i = [...sp.parentNode.children].indexOf(sp);
+    box.value = slotDigits(box).slice(0, i); if (box === pbox) phonePart = box.value;
+    drawSlots(); box.focus();
+    if (i < slotDigits(box).length + 1) $("#loginHeard").textContent = t("slot_fix");
+  });
+});
+/* Android Chrome: the SMS ends with "@site #123456", so the phone can offer to fill the code in by itself (WebOTP). */
+let otpAbort = null;
+function listenForSmsCode() {
+  try { otpAbort?.abort(); } catch {}
+  if (!smsMode() || !("OTPCredential" in window)) return;
+  otpAbort = new AbortController();
+  navigator.credentials.get({ otp: { transport: ["sms"] }, signal: otpAbort.signal })
+    .then(o => { if (o?.code && step === "code") { fillSlots(cbox, o.code).then(verifyCode); } }).catch(() => {});
 }
 /* Sign in by voice: say the ten digits, say yes to the number read back, say the six digits of the code. */
 const SPOKEN_DIGIT = {
@@ -1507,9 +1628,14 @@ function loginHeard(text, why) {
   }
   hint.textContent = t("heard") + ": " + text;
   if (step === "phone") {
-    const d = spokenDigits(text), p = normalizePhone(d);
-    pbox.value = d;
-    if (!p) return showErr(N.badPhone);
+    let d = spokenDigits(text);
+    if (!d) return showErr(N.badPhone);
+    if (d.length > 10 && normalizePhone(d.slice(0, 10))) d = d.slice(0, 10);      // said twice, or a word after the number
+    if (d.length < 10 && phonePart.length + d.length <= 10) d = phonePart + d;     // the number said in parts: "98470…", then "12345"
+    phonePart = d.length < 10 ? d : "";
+    fillSlots(pbox, d);
+    const p = normalizePhone(d);
+    if (!p) return d.length < 10 ? loginSay(N.moreDigits(d, 10 - d.length)) : showErr(N.badPhone);
     phone = p; return setStep("confirm");
   }
   if (step === "confirm") {
@@ -1519,7 +1645,7 @@ function loginHeard(text, why) {
   }
   if (step === "code") {
     const d = spokenDigits(text).slice(0, 6);
-    cbox.value = d;
+    fillSlots(cbox, d);
     if (d.length !== 6) return showErr(N.badCode);
     return verifyCode();
   }
@@ -1529,13 +1655,24 @@ $("#phoneNext").onclick = () => {
   phone = p; setStep("confirm");
 };
 async function sendCode() {
+  if (sending) return;
+  sending = true;
   try {
-    const r = await api("/api/auth/request", { phone });
-    cbox.value = ""; setStep("code");
+    if (!engines) engines = await api("/api/health", null, "GET").catch(() => ({}));
+    await api("/api/auth/request", { phone });
+    cbox.value = ""; setStep("code"); resendCountdown(30);
   } catch (e) {
-    const er = e.body && e.body.error;
-    showErr(er === "phone" ? N.badPhone : N.network);
-  }
+    const b = e.body || {}, er = b.error;
+    showErr(er === "phone" ? N.badPhone : er === "wait" ? N.smsWait(b.wait || 30) : er === "limit" ? N.smsLimit : er === "trial" ? N.smsTrial : er === "send" ? N.smsFail : N.network);
+  } finally { sending = false; }
+}
+let sending = false, resendTimer = 0;
+function resendCountdown(n) {
+  const b = $("#resend"); clearInterval(resendTimer);
+  if (!smsMode()) { b.disabled = false; b.textContent = t("login_resend"); return; }
+  const tick = () => { if (n <= 0) { clearInterval(resendTimer); b.disabled = false; b.textContent = t("login_resend"); return; }
+    b.disabled = true; b.textContent = t("resend_in").replace("{n}", n--); };
+  tick(); resendTimer = setInterval(tick, 1000);
 }
 $("#loginBack").onclick = () => { $("#login").hidden = true; $("#splash").hidden = false; pbox.value = cbox.value = ""; stopPlayback(); narrate(N.splash()); };
 $("#sendCode").onclick = sendCode; $("#resend").onclick = sendCode;
@@ -1548,7 +1685,8 @@ async function verifyCode() {
     cbox.value = ""; pbox.value = ""; enterApp(true);
   } catch (e) {
     const er = e.body && e.body.error;
-    showErr(er === "wrong" ? N.badCode : er === "phone" ? N.badPhone : N.network);
+    if (er === "wrong" || er === "tries" || er === "expired") { cbox.value = ""; drawSlots(); }
+    showErr(er === "wrong" ? (smsMode() ? N.wrongCode : N.badCode) : er === "expired" ? N.codeOld : er === "tries" ? N.codeTries : er === "phone" ? N.badPhone : N.network);
   }
 }
 $("#codeGo").onclick = verifyCode;
@@ -1660,6 +1798,7 @@ async function enterApp(fresh) {
   showTab("talk"); loadLog();
   if (!chatLog.length) { if (demoText) { chatLog.push({ role: "user", text: demoText }); saveLog(); demoText = null; } addApp(view); }
   applyStatic(); render(); renderCases(); renderFamily();
+  if (location.hash.startsWith("#start=")) return startFromLink();        // came from the browser helper: go straight to that problem
   const last = [...chatLog].reverse().find(m => m.role !== "user");
   await narrate(String(fresh).startsWith("demo") ? (N.demoWho[String(fresh).split(":")[1]] || N.demoWho.fresh) : fresh ? N.welcome : N.welcomeBack);
   if (fresh && store.get("tour") !== "done") await runTour();       // first time on this device: show the three things first
@@ -1678,5 +1817,203 @@ async function boot() {
   if (narrationOn) ttsFetch(spoken(N.splash()).replace(/\n+/g, ". ")).catch(() => {});     // ready before the first tap, so the welcome starts at once
   narrate(N.splash());
 }
+/* The browser helper's "Start this in Pension Sahayi" opens the app at #start=<problem>: the same as tapping that problem's card. A question
+   still waiting for a yes (a letter offer) is answered "later" first, so it is kept and the new problem can start. */
+async function startFromLink() {
+  const m = location.hash.match(/^#start=([a-z_]+)$/); if (!m) return;
+  const sit = SITUATIONS.find(x => x[0] === m[1]);
+  if (!token || !view || !sid) return;                        // not signed in yet: the link stays until they are
+  history.replaceState(null, "", location.pathname + location.search);
+  if (sit) await startProblem(sit);
+}
+async function startProblem(sit) {
+  showTab("talk"); closeHelp(); closeDisplay();
+  if (view.stage === "proposal") await turn({ action: "later" }, { speakReply: false, label: t("later_lbl") });
+  if (view.stage !== "idle") { toast(t("finish_first")); return; }
+  await turn({ action: "pick", value: sit[0] }, { label: lang === "ml" ? sit[2] : sit[3] });
+}
+
+/* ------------------------------------------------------------ voice settings (the header button)
+   A microphone for settings only: what is said goes to the settings commands (static/help.json), never to the conversation, so changing
+   the text size or the colours does not leave a message in the chat or answer the question on the screen. It stops by itself as soon
+   as a command is heard. */
+function svIntent(text) {          // the whole sentence, else its parts ("അക്ഷരം വലുതാക്കൂ, അക്ഷരം വലുതാക്കൂ" or "ok bigger text")
+  if (!text) return null;
+  const whole = helpIntent(text); if (whole) return whole;
+  const w = helpNorm(text).split(" ").slice(0, 16);              // any run of words: the command said twice, or with words around it
+  for (let len = Math.min(6, w.length); len >= 1; len--)
+    for (let i = 0; i + len <= w.length; i++) { const it = helpIntent(w.slice(i, i + len).join(" ")); if (it) return it; }
+  return null;
+}
+function svLive(text) {
+  $("#svHeard").textContent = text;
+  if (!svIntent(text) || micState !== "listening" || !svMode) return;
+  clearInterval(timer); phase = "idle";                    // a command is heard: act on it now, no need to wait for the full transcript
+  try { if (rec) { const r = rec; rec = null; r.abort(); } if (sr) { const x = sr; sr = null; x.stopping = true; x.stop(); } } catch {}
+  setMicState("idle"); svHeard(text);
+}
+function svHeard(text) {
+  svMode = false; $("#setVoice").hidden = true; $("#setVoiceBtn").classList.remove("listening");
+  const it = svIntent(text);
+  if (!it) { toast(t("sv_miss"), 7000); speak(t("sv_miss")); return; }
+  toast(t("sv_done") + (lang === "ml" ? it.ml : it.en), 3500);
+  (HELP_DO[it.id] || openHelp)();
+}
+$("#setVoiceBtn").onclick = () => {
+  if (playing) stopPlayback();
+  if (micState === "listening") return finishListening("tap");
+  if (busy || micState !== "idle") return;
+  svMode = true; $("#svHeard").textContent = ""; $("#svTry").textContent = t("sv_try");
+  startListening().then(() => { if (micState !== "listening") { svMode = false; $("#setVoice").hidden = true; } });
+};
+
+/* ------------------------------------------------------------ home-screen app
+   The site can be added to a phone's home screen and opens full-screen like an app (manifest.webmanifest, sw.js). Settings shows an
+   "Add to home screen" button when the browser offers it (Android Chrome), the three Safari steps on an iPhone, and nothing once
+   it is already opened from the icon. The offline helper keeps only the app's own files, never conversations or sign-in. */
+let installEvt = null;
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; drawInstall(); });
+addEventListener("appinstalled", () => { installEvt = null; drawInstall(); toast(t("inst_done"), 8000); speak(t("inst_done")); });
+function drawInstall() {
+  const box = $("#installSet"); if (!box) return;
+  box.hidden = standalone();
+  $("#installNote").textContent = t(isIOS() ? "inst_ios" : "inst_note");
+  $("#iosSteps").hidden = !isIOS();
+  $("#installBtn").hidden = isIOS();
+}
+async function installApp() {
+  if (standalone()) return;
+  if (isIOS()) { if ($("#settings").hidden) $("#profileBtn").click(); speak([t("inst_ios"), t("ios_1"), t("ios_2"), t("ios_3")].join(" ")); return; }
+  if (!installEvt) { toast(t("inst_how"), 9000); speak(t("inst_how")); return; }
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch {}
+  installEvt = null; drawInstall();
+}
+$("#installBtn").onclick = installApp;
+drawInstall();
+
+/* ------------------------------------------------------------ the practice portal, inside the app
+   The made-up portal (/mock/portal) opens in a frame on the Portal tab. It comes from this same site, so the app can read the page,
+   mark the box to use next, explain a status out loud and fill a box from the saved details, each only after a yes. It never presses a
+   button on the portal and never fills passwords, codes, check boxes or declarations (the server also refuses those). */
+let pgLast = null, pgQueue = [], pgSeen = "";
+const pgFrame = () => $("#portalFrame");
+const pgDoc = () => { try { return pgFrame().contentDocument; } catch { return null; } };
+function openPortal() {
+  const f = pgFrame();
+  if (!f.dataset.ready) {
+    f.dataset.ready = "1";
+    f.addEventListener("load", portalLoaded);
+    f.src = "/mock/portal/index.html";
+  } else if (pgDoc()?.readyState === "complete") guidePortal(true);
+}
+function portalLoaded() {
+  pgQueue = []; $("#pgFill").hidden = true; pgLast = null; $("#pgStart").hidden = true;
+  const d = pgDoc(); if (!d) return;
+  const res = d.querySelector("#result");
+  if (res) new MutationObserver(() => { if (res.querySelector("table")) explainPortal(); }).observe(res, { childList: true });     // a status appeared: explain it at once
+  guidePortal(false);
+}
+function pgSay(text) { $("#pgText").textContent = text; if (document.body.dataset.tab === "portal") speak(text); }
+function pgMark(el) {
+  const d = pgDoc(); if (!d) return;
+  d.querySelectorAll("[data-ps-mark]").forEach(e => { e.style.boxShadow = ""; delete e.dataset.psMark; });
+  if (!el) return;
+  el.dataset.psMark = "1"; el.style.boxShadow = "0 0 0 4px #F2B84B"; el.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+function guidePortal(again) {
+  const d = pgDoc(); if (!d) return;
+  const key = d.location.pathname + (d.querySelector("#result table") ? "#status" : "");
+  if (again && key === pgSeen && pgLast) return;
+  pgSeen = key;
+  if (d.querySelector("#result table")) return explainPortal();
+  if (d.querySelector("#correction")) { pgMark(d.querySelector("#f_name")); return pgSay(t("pg_form")); }
+  if (d.querySelector("#lookup")) { pgMark(d.querySelector("#pid")); return pgSay(t("pg_status")); }
+  pgSay(t("pg_say"));
+}
+function pgRead() {
+  const d = pgDoc(), main = d?.querySelector("main") || d?.body; if (!main) return null;
+  const labelOf = (el) => { const l = el.id && d.querySelector(`label[for="${el.id}"]`); return (l || el.closest("label"))?.innerText.trim() || el.name || ""; };
+  const fields = [...main.querySelectorAll("input, select, textarea")].filter(el => el.id || el.name)
+    .map(el => ({ key: el.id ? "#" + el.id : `[name="${el.name}"]`, label: labelOf(el), type: el.tagName === "INPUT" ? el.type : el.tagName.toLowerCase(), filled: !!el.value }));
+  return { url: d.location.pathname, title: d.title, text: main.innerText.slice(0, 6000), fields };
+}
+async function explainPortal() {
+  const p = pgRead(); if (!p) return;
+  $("#pgFill").hidden = true; $("#pgText").textContent = t("pg_reading");
+  try {
+    pgLast = await api("/api/page/explain", { session_id: sid, page: { url: p.url, title: p.title, text: p.text } });
+    $("#pgStart").hidden = !pgLast.case_type || !SITUATIONS.some(x => x[0] === pgLast.case_type);
+    pgMark(null);
+    pgSay(lang === "ml" ? pgLast.ml : pgLast.en);
+  } catch { pgSay(t("pg_failed")); }
+}
+async function fillPortal() {
+  const p = pgRead(); if (!p) return;
+  try {
+    const r = await api("/api/page/fill", { session_id: sid, fields: p.fields.filter(f => !f.filled) });
+    pgQueue = r.fields || [];
+  } catch { return pgSay(t("pg_failed")); }
+  if (!pgQueue.length) return pgSay(t("pg_none"));
+  nextFill();
+}
+function nextFill() {
+  const box = $("#pgFill");
+  if (!pgQueue.length) { box.hidden = true; pgMark(null); return pgSay(t("pg_done")); }
+  const f = pgQueue[0], target = pgDoc()?.querySelector(f.key);
+  pgMark(target);
+  box.hidden = false;
+  box.replaceChildren(
+    el2("small", f.label), el2("b", L(f.value)),
+    el("div", { class: "row wrap" },
+      el("button", { class: "btn primary", type: "button", onclick: () => answerFill(true) }, t("pg_yes")),
+      el("button", { class: "btn", type: "button", onclick: () => answerFill(false) }, t("pg_skip"))));
+  pgSay(`${L(f.saved)}: ${L(f.value)}. ${t("pg_q")}`);
+}
+const el2 = (tag, text) => el(tag, {}, text);
+function answerFill(yes) {
+  const f = pgQueue.shift(); if (!f) return;
+  if (yes) {
+    const box = pgDoc()?.querySelector(f.key);
+    if (box && !/^(password|hidden|checkbox|radio|submit|button|file)$/i.test(el.type || "")) {
+      const v = f.value.en || f.value.ml;
+      if (box.tagName === "SELECT") {
+        const o = [...box.options].find(o => o.text.toLowerCase() === v.toLowerCase()) || [...box.options].find(o => o.value && v.toLowerCase().includes(o.text.toLowerCase()));
+        if (o) box.value = o.value;
+      } else box.value = v;
+      box.dispatchEvent(new Event("input", { bubbles: true })); box.dispatchEvent(new Event("change", { bubbles: true }));
+      box.style.outline = "3px solid #1F6F4A"; box.style.outlineOffset = "2px";
+    }
+  }
+  nextFill();
+}
+function startFromPortal() {
+  const sit = SITUATIONS.find(x => x[0] === pgLast?.case_type);
+  if (sit) startProblem(sit);
+}
+/* Said (or typed) while the Portal tab is open: read, fill, yes / skip while filling, get the letter, open a portal page. Anything else
+   gets the list of what can be said here (the spoken commands, like "bigger text", still work everywhere). */
+function portalCommand(text) {
+  const n = text.toLowerCase().normalize("NFC");
+  if (pgQueue.length && !$("#pgFill").hidden) {
+    if (/^(yes|ok|okay|fill|fill it|sari|shari|athe|aa+|ശരി|അതെ|ആ|ചേർക്കൂ|ചേർക്ക്)[ .!]*$/.test(n.trim())) { answerFill(true); return true; }
+    if (/^(no|skip|next|venda|alla|വേണ്ട|അല്ല|അടുത്തത്)[ .!]*$/.test(n.trim())) { answerFill(false); return true; }
+  }
+  if (/read|explain|what does|vaayi|vayi|വായിച്ച|വായിക്ക|എന്താണ്|parayu|പറഞ്ഞു തരൂ/.test(n)) { explainPortal(); return true; }
+  if (/fill|my details|ente vivarangal|vivarangal|പൂരിപ്പ|ചേർക്ക|വിവരങ്ങൾ/.test(n)) { fillPortal(); return true; }
+  if (/letter|start|kathu|കത്ത്|തുടങ്ങ/.test(n) && pgLast?.case_type) { startFromPortal(); return true; }
+  if (/correction|thiruth|തിരുത്ത/.test(n)) { pgFrame().src = "/mock/portal/correction.html"; return true; }
+  if (/status|nila|നില/.test(n)) { pgFrame().src = "/mock/portal/index.html"; return true; }
+  pgSay(t("pg_say")); return true;
+}
+$("#pgRead").onclick = explainPortal;
+$("#pgFillBtn").onclick = fillPortal;
+$("#pgStart").onclick = startFromPortal;
+addEventListener("hashchange", () => startFromLink());
 $("#startBtn").onclick = () => (token ? enterApp(false) : openWho());
 boot().catch(() => { $("#splashText").textContent = "Server not reachable. Please reload."; });

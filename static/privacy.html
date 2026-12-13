@@ -57,7 +57,9 @@
 
     <h2>വേറെ ആരൊക്കെ കാണും</h2>
     <ul>
-      <li><b>ആമസോൺ വെബ് സർവീസസ് (AWS):</b> ആപ്പ് പ്രവർത്തിക്കുന്നത് മുംബൈയിലെ സെർവറിലാണ്. ഭാഷാ മോഡൽ ഓണാണെങ്കിൽ, വാക്യങ്ങൾ മനസ്സിലാക്കാൻ അവ Amazon Bedrock-ലേക്ക് അയയ്ക്കും; അത് ഏഷ്യ-പസഫിക് മേഖലയിലെ (മുംബൈ ഉൾപ്പെടെ) AWS സെർവറുകളിലാണ്.</li>
+      <li><b>ആമസോൺ വെബ് സർവീസസ് (AWS):</b> ആപ്പ് പ്രവർത്തിക്കുന്നത് മുംബൈയിലെ സെർവറിലാണ്. Anthropic-ന് പകരം Amazon Bedrock ഉപയോഗിക്കാൻ സജ്ജമാക്കിയാൽ, വാക്യങ്ങൾ അവിടേക്ക് (മുംബൈ ഉൾപ്പെടെ ഏഷ്യ-പസഫിക് മേഖലയിലെ AWS സെർവറുകൾ) ഇതേ അടയാളങ്ങളോടെ അയയ്ക്കും.</li>
+      <li><b>ആന്ത്രോപിക് (Claude, അമേരിക്ക):</b> ഭാഷാ മോഡൽ ഓണാണെങ്കിൽ, വാക്യങ്ങൾ മനസ്സിലാക്കാൻ അവ Anthropic-ന്റെ Claude-ലേക്ക് അയയ്ക്കും (സെർവറുകൾ അമേരിക്കയിൽ). അയയ്ക്കുന്നതിന് മുമ്പ് നിങ്ങളുടെ പേര്, സ്ഥലം, ജനനത്തീയതി, ഫോൺ, ആധാർ, അക്കൗണ്ട് നമ്പറുകൾ എന്നിവ [NAME1] പോലുള്ള അടയാളങ്ങളാക്കി മാറ്റും; ശരിയായ വിവരങ്ങൾ ഞങ്ങളുടെ സെർവറിൽ മാത്രം തിരികെ ചേർക്കും. Anthropic-ന്റെ വാണിജ്യ നിബന്ധനകൾ പ്രകാരം API വഴി അയയ്ക്കുന്നത് മോഡലുകളെ പരിശീലിപ്പിക്കാൻ ഉപയോഗിക്കില്ല. Settings-ൽ "AI മോഡൽ" ഓഫാക്കിയാൽ ഒന്നും അയയ്ക്കില്ല.</li>
+      <li><b>ട്വിലിയോ (Twilio, അമേരിക്ക):</b> ലോഗിൻ കോഡ് എസ്എംഎസ് ആയി അയയ്ക്കുന്നു. അവർക്ക് ലഭിക്കുന്നത് നിങ്ങളുടെ ഫോൺ നമ്പറും കോഡും മാത്രം. ഞങ്ങൾ കോഡിന്റെ ഒരു സുരക്ഷിത രൂപം 5 മിനിറ്റ് മാത്രം സൂക്ഷിക്കും.</li>
       <li><b>സർവം എഐ (ഇന്ത്യ):</b> ഓണാണെങ്കിൽ, സംസാരം എഴുത്താക്കാനും എഴുത്ത് ശബ്ദമാക്കാനും.</li>
       <li><b>ഗൂഗിൾ:</b> സർവം ഇല്ലാതെ ക്രോമിൽ മൈക്ക് ഉപയോഗിച്ചാൽ, ക്രോം നിങ്ങളുടെ ശബ്ദം എഴുത്താക്കാൻ ഗൂഗിളിലേക്ക് അയയ്ക്കും.</li>
       <li><b>കുടുംബം:</b> കുടുംബത്തെ അറിയിക്കാൻ നിങ്ങൾ തീരുമാനിച്ചാൽ, അവർക്ക് ആവശ്യത്തിന്റെ വിവരങ്ങളും കത്തുകളും കാണാം. തെറ്റ് ചൂണ്ടിക്കാണിക്കാം, പക്ഷേ കത്ത് അയയ്ക്കാൻ അനുവാദം നൽകാൻ പെൻഷൻകാരന് മാത്രമേ കഴിയൂ. (ആപ്പിലെ വാട്സ്ആപ്പ് ചാറ്റ് സാങ്കൽപ്പികമാണ്.)</li>
@@ -104,7 +106,9 @@
 
     <h2>Who else sees your words</h2>
     <ul>
-      <li><b>Amazon Web Services:</b> runs the app, on servers in Mumbai. When a language model is switched on, your sentences go to Amazon Bedrock so it can understand them, on AWS servers in the Asia-Pacific region (including Mumbai).</li>
+      <li><b>Amazon Web Services:</b> runs the app, on servers in Mumbai. If the app is set up to use Amazon Bedrock instead of Anthropic, your sentences go there instead, on AWS servers in the Asia-Pacific region (including Mumbai), with the same placeholders.</li>
+      <li><b>Anthropic (Claude, USA):</b> when the language model is on, your sentences go to Anthropic's Claude so it can understand them (servers in the USA). Before anything is sent, your name, place, date of birth and any phone, Aadhaar or account number are replaced with placeholders such as [NAME1]; the real values are put back only on our server. Under Anthropic's commercial terms, data sent through its API is not used to train its models. With "AI model" off in Settings, nothing is sent.</li>
+      <li><b>Twilio (USA):</b> sends the sign-in code by SMS. It receives your phone number and the code, nothing else. We keep only a scrambled form of the code, for 5 minutes.</li>
       <li><b>Sarvam AI (India):</b> turns speech into text and text into speech, when switched on.</li>
       <li><b>Google:</b> if you use the microphone in Chrome without Sarvam, Chrome sends your voice to Google to turn it into text.</li>
       <li><b>Your family:</b> if you turn family updates on, they see case updates and letters. They can flag a mistake, but only the pensioner can agree to send a letter. (The WhatsApp chat in the app is simulated.)</li>

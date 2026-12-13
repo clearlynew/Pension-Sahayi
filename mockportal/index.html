@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check pension status · Mock Pension Portal (simulated)</title><link rel="stylesheet" href="/mock/portal/portal.css"></head>
+<body>
+<div class="sim">SIMULATED · A made-up portal for trying the Pension Sahayi browser helper. Not a government website. Every record here is invented.</div>
+<header><b>Mock Pension Portal</b><small>Practice site · runs only on this computer</small></header>
+<nav><a href="/mock/portal/index.html">Check status</a><a href="/mock/portal/correction.html">Name correction</a></nav>
+<main>
+<div class="card">
+  <h1>Check pension status</h1>
+  <p class="note">Enter the pension ID printed on the sanction order. Try MOCK-0451, MOCK-0782 or MOCK-0933.</p>
+  <form id="lookup">
+    <label for="pid">Pension ID</label><input id="pid" name="pension_id" autocomplete="off" placeholder="MOCK-0451">
+    <button type="submit">Show status</button>
+  </form>
+</div>
+<div id="result"></div>
+</main>
+<footer>Mock Pension Portal · simulated for the Pension Sahayi demo · no data leaves this computer</footer>
+<script src="/mock/portal/portal.js"></script>
+</body></html>

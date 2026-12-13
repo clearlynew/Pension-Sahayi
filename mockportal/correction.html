@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Name correction request · Mock Pension Portal (simulated)</title><link rel="stylesheet" href="/mock/portal/portal.css"></head>
+<body>
+<div class="sim">SIMULATED · A made-up portal for trying the Pension Sahayi browser helper. Not a government website. Every record here is invented.</div>
+<header><b>Mock Pension Portal</b><small>Practice site · runs only on this computer</small></header>
+<nav><a href="/mock/portal/index.html">Check status</a><a href="/mock/portal/correction.html">Name correction</a></nav>
+<main>
+<div class="card">
+  <h1>Request a name correction</h1>
+  <p class="note">Use this when the name on Aadhaar and the name on the bank account are not the same. Practice form: nothing is sent.</p>
+  <form id="correction">
+    <label for="f_name">Pensioner's full name</label><input id="f_name" name="applicant_name">
+    <label for="f_aadhaar">Name as on Aadhaar</label><input id="f_aadhaar" name="aadhaar_name">
+    <label for="f_bank">Name as on bank passbook</label><input id="f_bank" name="bank_name">
+    <label for="f_scheme">Type of pension</label>
+    <select id="f_scheme" name="pension_scheme"><option value="">Choose</option><option>Old age pension</option><option>Widow pension</option>
+      <option>Disability pension</option><option>Agricultural labour pension</option><option>Unmarried women pension</option><option>Fisheries pension</option></select>
+    <label for="f_lb">Local body (panchayat / municipality / corporation)</label><input id="f_lb" name="local_body">
+    <label for="f_pid">Pension ID</label><input id="f_pid" name="pension_id">
+    <label for="f_mobile">Mobile number</label><input id="f_mobile" name="mobile" inputmode="tel">
+    <label for="f_reason">Reason for correction</label><textarea id="f_reason" name="reason"></textarea>
+    <label class="check"><input type="checkbox" name="declaration"> I declare that the details given are true.</label>
+    <button type="submit">Submit request</button>
+  </form>
+</div>
+<div id="result"></div>
+</main>
+<footer>Mock Pension Portal · simulated for the Pension Sahayi demo · no data leaves this computer</footer>
+<script src="/mock/portal/portal.js"></script>
+</body></html>

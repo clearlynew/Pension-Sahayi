@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -15,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from contextlib import asynccontextmanager
 
-from . import auth, db, flow, llm, metrics, misreads, places, seed, speech, telegram, voice
+from . import auth, db, flow, llm, metrics, misreads, pageread, places, seed, speech, telegram, voice
 
 ROOT = Path(__file__).resolve().parent.parent
 # The home screen's spoken welcome, said once at start-up so the first visitor hears it at once (it must match N.splash in static/app.js).
@@ -185,7 +186,7 @@ async def guard(request: Request, call_next):
         who = _visitor(request)
         if path in ("/api/auth/demo", "/api/auth/verify", "/api/auth/request", "/api/telegram/link") and _too_many("s:" + who, RL_SIGNUP, 600):
             return JSONResponse({"error": "slow_down"}, status_code=429)
-        if path in ("/api/turn", "/api/stt", "/api/fastforward", "/api/demo/reset") and _too_many("t:" + who, RL_TURN, 60):
+        if path in ("/api/turn", "/api/stt", "/api/fastforward", "/api/demo/reset", "/api/page/explain", "/api/page/fill") and _too_many("t:" + who, RL_TURN, 60):
             return JSONResponse({"error": "slow_down"}, status_code=429)
         if path == "/mock/ksmart/submit" and _too_many("k:" + who, RL_SIGNUP, 600):    # no sign-in needed and each call writes a number
             return JSONResponse({"error": "slow_down"}, status_code=429)
@@ -297,13 +298,13 @@ def health(request: Request, deep: bool = False):
 
 
 @app.post("/api/auth/request")
-def auth_request(body: dict = Body(...)):
+def auth_request(request: Request, body: dict = Body(...)):
     phone = auth.normalize_phone(str(body.get("phone", "")))
     if not phone:
         return JSONResponse({"ok": False, "error": "phone"}, status_code=400)
     with db.conn() as c:
-        r = auth.request_code(c, phone)
-    return JSONResponse(r)
+        r = auth.request_code(c, phone, request.headers.get("origin"))
+    return JSONResponse(r, status_code=200 if r["ok"] else 429 if r["error"] in ("wait", "limit") else 502)
 
 
 @app.post("/api/auth/verify")
@@ -502,7 +503,8 @@ async def stt(request: Request):
                 wav = await request.body()
                 if not wav or len(wav) > 700_000:                 # about twenty seconds of speech: enough for a number, not for anything else
                     return JSONResponse({"error": "bad_audio"}, status_code=400)
-                if _anon_allowed(request, 0):
+                partial = request.query_params.get("partial") == "1"       # the number boxes filling while the person talks
+                if (_too_many("pp:" + _visitor(request), 150, 600) if partial else _anon_allowed(request, 0)):
                     return JSONResponse({"error": "slow_down"}, status_code=429)
                 try:
                     return {"text": speech.stt(wav, "codemix", lang)}
@@ -577,6 +579,47 @@ def delete_data(sid: str, request: Request):
     return {"deleted": True}
 
 
+# ---- the browser helper (extension/): explain the page the person has open, and offer their saved details for its form
+@app.post("/api/page/explain")
+def page_explain(request: Request, body: dict = Body(...)):
+    with db.conn() as c:
+        S = _S(c, str(body.get("session_id", "")), request)
+        off = llm.off_for_this_request.set(bool(S.ctx.get("ai_off")))
+        try:
+            return pageread.explain(S, body.get("page") or {})
+        finally:
+            llm.off_for_this_request.reset(off)
+
+
+@app.post("/api/page/fill")
+def page_fill(request: Request, body: dict = Body(...)):
+    with db.conn() as c:
+        S = _S(c, str(body.get("session_id", "")), request)
+        return {"fields": pageread.fill(S, body.get("fields") or [])}
+
+
+# ---- a made-up pension portal for practising: opened inside the app (Portal tab) and by the browser helper (extension/). Every page says
+# it is simulated; the records are invented and it is not a copy of any government site. MOCK_PORTAL=0 turns it off, MOCK_PORTAL=local
+# serves it only when the app is opened as localhost. It may be shown in a frame by this site only.
+MOCK_PORTAL = ROOT / "mockportal"
+PORTAL_HEADERS = {"X-Frame-Options": "SAMEORIGIN", "Content-Security-Policy": CSP.replace("frame-ancestors 'none'", "frame-ancestors 'self'")}
+
+
+def _portal_open(request: Request) -> bool:
+    mode = os.environ.get("MOCK_PORTAL", "1").lower()
+    if mode == "local":
+        return (request.url.hostname or "").lower() in ("127.0.0.1", "localhost", "::1") and not request.headers.get("x-forwarded-for")
+    return mode != "0"
+
+
+@app.get("/mock/portal/")
+@app.get("/mock/portal/{name}")
+def mock_portal(request: Request, name: str = "index.html"):
+    if not _portal_open(request) or not re.fullmatch(r"[a-z]+\.(html|css|js)", name) or not (MOCK_PORTAL / name).is_file():
+        raise HTTPException(404, "not found")
+    return FileResponse(MOCK_PORTAL / name, headers=PORTAL_HEADERS)
+
+
 # ---- mock K-SMART endpoint (the "Direct" submission target). Simulated. ----
 @app.post("/mock/ksmart/submit")
 def mock_ksmart_submit(body: dict = Body(default={})):
@@ -590,6 +633,16 @@ app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 @app.get("/privacy")
 def privacy():
     return FileResponse(ROOT / "static" / "privacy.html")
+
+
+@app.get("/manifest.webmanifest")
+def manifest():                                       # the home-screen app (name, icons, colours)
+    return FileResponse(ROOT / "static" / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker():                                 # served from the root so it covers the whole app; see static/sw.js
+    return FileResponse(ROOT / "static" / "sw.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/")

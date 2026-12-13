@@ -2639,8 +2639,44 @@ STAGE_HANDLERS = {
 }
 
 
+def saved_details(S: Sess) -> dict:
+    """Everything saved for this person: the profile, every case's answers, then the case being asked about. Later values win."""
+    out = {k: v for k, v in S.ctx["profile"].items() if isinstance(v, dict)}
+    for r in db.rows(S.c, "SELECT slots FROM cases WHERE session_id=? ORDER BY id", S.id):
+        try:
+            out.update({k: v for k, v in json.loads(r["slots"] or "{}").items() if isinstance(v, dict)})
+        except ValueError:
+            pass
+    case = S.ctx.get("case") or {}
+    out.update({k: v for k, v in (case.get("slots") or {}).items() if isinstance(v, dict)})
+    return out
+
+
+# Saved answers that identify the person. Before any text goes to the AI model they are swapped for placeholders ([NAME1], [PLACE1] ...)
+# and put back into its answer (backend/llm.py, Private), so the model never sees them. Pension type, dates of a problem and so on stay.
+PRIVATE_KINDS = {"name": "NAME", "aadhaar_name": "NAME", "passbook_name": "NAME", "local_body": "PLACE", "office": "PLACE",
+                 "dob_aadhaar": "DATE", "dob_passbook": "DATE", "family_phone": "NUM", "reference": "NUM"}
+
+
+def private_values(S: Sess) -> list[tuple[str, str]]:
+    out = []
+    for k, v in saved_details(S).items():
+        kind = PRIVATE_KINDS.get(k)
+        if kind:
+            out += [(kind, str(v.get(x)).strip()) for x in ("v", "ml", "en") if v.get(x) and len(str(v.get(x)).strip()) >= 3]
+    return out
+
+
 def turn(c, sid: str, inp: dict) -> dict:
     S = Sess(c, sid)
+    tok = llm.private_source.set(lambda: private_values(S))       # read when the model is asked, so details saved this turn count too
+    try:
+        return _turn(S, c, sid, inp)
+    finally:
+        llm.private_source.reset(tok)
+
+
+def _turn(S: Sess, c, sid: str, inp: dict) -> dict:
     ctx = S.ctx
     ctx["turns"] += 1
     action = inp.get("action")

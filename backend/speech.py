@@ -34,7 +34,7 @@ def status() -> dict:
     return {
         "wispr": bool(os.environ.get("WISPR_API_KEY")),
         "piper": __import__("backend.voice", fromlist=["x"]).piper_status(),
-        "login": __import__("backend.auth", fromlist=["x"]).verify_mode(),   # always "prototype": no SMS is sent, any 6 digits are accepted
+        "login": __import__("backend.auth", fromlist=["x"]).verify_mode(),   # "sms" (real codes by SMS) or "prototype" (nothing sent, any 6 digits)
         "sarvam": sarvam_ok(),
         "llm": __import__("backend.llm", fromlist=["x"]).provider(),
     }
