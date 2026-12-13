@@ -58,7 +58,7 @@ async function icon(Comp, color, size = 256) {
 
   const I = {
     mic: await icon(fa.FaMicrophone, HEX.lt1), clock: await icon(fa.FaUserClock, HEX.lt1), plane: await icon(fa.FaPlaneDeparture, HEX.lt1),
-    phone: await icon(fa.FaMobileScreen, HEX.lt1), letter: await icon(fa.FaFileSignature, HEX.lt1), bell: await icon(fa.FaBell, HEX.lt1),
+    phone: await icon(fa.FaMobileScreen, HEX.lt1), chrome: await icon(fa.FaChrome, HEX.lt1), letter: await icon(fa.FaFileSignature, HEX.lt1), bell: await icon(fa.FaBell, HEX.lt1),
     search: await icon(fa.FaMagnifyingGlass, HEX.lt1), shield: await icon(fa.FaShieldHalved, HEX.lt1), users: await icon(fa.FaUsers, HEX.lt1),
     rupee: await icon(fa.FaIndianRupeeSign, HEX.lt1), warn: await icon(fa.FaTriangleExclamation, HEX.lt1), check: await icon(fa.FaCheck, HEX.lt1),
     brain: await icon(fa.FaGears, HEX.lt1), speak: await icon(fa.FaVolumeHigh, HEX.lt1), eye: await icon(fa.FaGlasses, HEX.lt1),
@@ -250,9 +250,41 @@ async function icon(Comp, color, size = 256) {
       { x: x + 0.2, y: 2.2, w: 1.76, h: 1.8, valign: "top", margin: 0, isTextBox: true });
   });
   s.addText([{ text: "Also in the app: ", options: { bold: true, color: HEX.accent1 } },
-    { text: "a guide for a practice pension portal inside the app · settings by voice · SMS sign-in · installs to the home screen · works with the AI switched off", options: { color: HEX.dk1 } }],
+    { text: "a helper on the pension website (next slide) · settings by voice · SMS sign-in · installs to the home screen · works with the AI switched off", options: { color: HEX.dk1 } }],
     { x: 0.5, y: 4.25, w: 9.0, h: 0.55, fontSize: 14, margin: 0, isTextBox: true });
   s.addNotes("2 to 3 minutes: do the demo live, not from the slide. Mary's demo: say 'പെൻഷൻ നിന്നുപോയി', answer, show the mismatch, the letter, the Telegram message on the phone, 'yes, send it', the case tracker. Then show the strongest extra: the portal guide or the voice settings mic.");
+
+  // ================= 8b. Pension website helper: extension on laptop, built-in portal on phone
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Technical depth" });
+  s.addText("Help on the pension website itself, on laptop and phone", { placeholder: "title" });
+  const ways = [
+    [I.chrome, "Laptop: Chrome extension", "A side panel beside the pension website", [
+      "Reads the page aloud and says what the status means",
+      "“Start this in Pension Sahayi” opens the right case",
+      "For an Akshaya helper or the family"]],
+    [I.phone, "Phone: portal inside the app", "Phones can’t run extensions, so the app opens the site", [
+      "Same reading and filling, by voice",
+      "Installs to the home screen like an app",
+      "Nothing to set up for the pensioner"]],
+  ];
+  ways.forEach(([img, h, sub, pts], i) => {
+    const x = 0.5 + i * 4.65;
+    card(s, x, 1.2, 4.35, 2.5, HEX.lt2, "way card " + (i + 1));
+    dot(s, img, x + 0.22, 1.38, 0.62, i ? HEX.accent1 : HEX.dk2, h);
+    s.addText([{ text: h, options: { bold: true, fontSize: 15, color: HEX.dk2, breakLine: true } }, { text: sub, options: { fontSize: 12, italic: true, color: HEX.accent5 } }],
+      { x: x + 1.0, y: 1.33, w: 3.2, h: 0.75, valign: "middle", margin: 0, isTextBox: true });
+    s.addText(pts.map((t, k) => ({ text: t, options: { bullet: true, breakLine: k < pts.length - 1 } })),
+      { x: x + 0.25, y: 2.2, w: 3.95, h: 1.4, fontSize: 13, color: HEX.dk1, valign: "top", margin: 0, paraSpaceAfter: 5, isTextBox: true });
+  });
+  const both = ["Fills one field per tap from saved details", "She presses Submit, never the app", "Never touches passwords or OTPs", "Page text masked before the AI"];
+  s.addText("Both, the same engine:", { x: 0.5, y: 3.85, w: 9.0, h: 0.3, fontSize: 13, bold: true, color: HEX.accent1, margin: 0, isTextBox: true });
+  both.forEach((t, i) => {
+    const x = 0.5 + i * 2.3;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: 4.2, w: 2.1, h: 0.58, rectRadius: 0.1, fill: { color: HEX.dk2 }, line: { color: HEX.accent2, width: 1 }, objectName: "guarantee " + (i + 1) });
+    s.addText(t, { x: x + 0.1, y: 4.2, w: 1.9, h: 0.58, fontSize: 11, color: HEX.lt1, align: "center", valign: "middle", margin: 0, isTextBox: true });
+  });
+  src(s, "Shown on a made-up practice portal that ships with the app. It is not a government site; a real portal needs the department’s go-ahead.");
+  s.addNotes("30 s. Most pension work ends on a government website. On a laptop, our Chrome extension opens beside it: reads the page, explains the status, fills the form one field per tap. Phones can't run extensions, so on a phone the app opens the website inside itself and does the same by voice. Either way she presses Submit, and it never touches an OTP. Show the Portal tab if there's time.");
 
   // ================= 9. What we built
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Technical depth" });
@@ -261,7 +293,7 @@ async function icon(Comp, color, size = 256) {
     [I.mic, "Voice in", "Sarvam speech-to-text; digits fill live; browser fallback"],
     [I.shield, "Understand", "Word rules first; Claude only reads meaning, names and numbers masked"],
     [I.brain, "Decide", "Server state machine + rules file: 21 rules, each with its government source"],
-    [I.letter, "Act", "Letters, case tracker, reminders, appeals, Telegram, portal guide"],
+    [I.letter, "Act", "Letters, case tracker, appeals, Telegram, website helper"],
     [I.speak, "Voice out", "Sarvam speech, first sentence plays while the rest loads"],
   ];
   flow.forEach(([img, h, t], i) => {
