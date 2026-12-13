@@ -57,7 +57,7 @@ Design decisions worth knowing:
 
 ## Tech stack
 
-**Backend:** Python 3.12, FastAPI, SQLite, RapidFuzz (spelling-tolerant matching), indic-transliteration · **Speech:** Sarvam AI (optional), Piper offline TTS, Web Speech API · **LLM (optional):** AWS Bedrock, Groq or Anthropic · **Frontend:** plain JavaScript, HTML and CSS with no build step · **Ops:** Docker, GitHub Actions (lint, rules freshness, tests with coverage, image build and start-up check, browser smoke test), deployed behind CloudFront.
+**Backend:** Python 3.12, FastAPI, SQLite, RapidFuzz (spelling-tolerant matching), indic-transliteration · **Speech:** Sarvam AI (optional), Piper offline TTS, Web Speech API · **LLM (optional):** AWS Bedrock, Groq or Anthropic · **Frontend:** plain JavaScript, HTML and CSS with no build step · **Ops:** Docker, GitHub Actions (lint, rules freshness, tests with coverage, image build and start-up check, browser smoke test); runs locally with Docker Compose.
 
 ## Quality
 
