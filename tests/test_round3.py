@@ -170,14 +170,14 @@ def test_a_motion_button_in_the_top_bar_stops_the_moving_pictures_and_the_sun_gl
     html = (STATIC / "index.html").read_text(encoding="utf8")
     css = (STATIC / "style.css").read_text(encoding="utf8")
     js = (STATIC / "app.js").read_text(encoding="utf8")
-    assert html.count("js-motion") == 1                                  # only on the front page's bar
+    assert html.count('id="motionBtn"') == 1                             # one switch, in Settings > Look
     assert "function applyMotion" in js and 'store.set("motion", motionChoice)' in js and 'matchMedia("(prefers-reduced-motion: reduce)")' in js
     assert ".hero-art{position:relative;z-index:1;overflow:visible}" in css
 
 
 def test_the_motion_code_sits_at_the_top_level_of_the_script_not_inside_another_handler():
     js = (STATIC / "app.js").read_text(encoding="utf8")
-    assert "applyTheme();\n});\napplyTheme();\n/* the motion button" in js        # a slip once put it inside the theme button's handler and broke start-up
+    assert "\napplyTheme();\n/* the motion switch" in js        # a slip once put it inside the theme button's handler and broke start-up
 
 
 def test_the_front_page_bar_still_fits_small_phones_with_the_motion_button():

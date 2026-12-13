@@ -6,7 +6,7 @@ const I = {
   send: ["അയയ്ക്കൂ", "Send"], placeholder: ["ഇവിടെ എഴുതാം...", "Type a message..."], yes: ["ശരി", "Yes"], no: ["അല്ല", "No"], send_yes: ["ശരി, അയയ്ക്കൂ", "Yes, send it"],
   change: ["മാറ്റണം", "Change it"], cancel: ["വേണ്ട", "No, don't send"], start: ["തുടങ്ങാം", "Start"],
   splash: ["പെൻഷൻ പ്രശ്നങ്ങളിൽ ഞാൻ സഹായിക്കും. മലയാളത്തിൽ സംസാരിച്ചാൽ മതി.", "I help with pension problems. Just speak in Malayalam or English."],
-  display: ["കാഴ്ച", "Display"], privacy_link: ["സ്വകാര്യതാ അറിയിപ്പ്", "Privacy notice"],
+  display: ["അക്ഷര വലുപ്പം", "Text size"], privacy_link: ["സ്വകാര്യതാ അറിയിപ്പ്", "Privacy notice"],
   consent_more: ["നിങ്ങളുടെ വിവരങ്ങൾ എങ്ങനെ ഉപയോഗിക്കുന്നു എന്ന് വായിക്കൂ", "Read how your details are used"],
   demo_bar: ["ഡെമോ · സാങ്കൽപ്പിക ആളുകൾ", "Demo · made-up people"], dm_size: ["അക്ഷര വലുപ്പം", "Text size"], dm_theme: ["വെളിച്ചം / ഇരുട്ട്", "Light / dark"], dm_motion: ["ചലിക്കുന്ന ചിത്രങ്ങൾ", "Moving pictures"],
   resume_splash: ["നമുക്ക് നിർത്തിയിടത്തുനിന്ന് തുടരാം.", "Let us continue where we stopped."],
@@ -31,6 +31,8 @@ const I = {
   narr_h: ["സംസാര സഹായം", "Spoken help"], look_h: ["രൂപം", "Look"], lang_h: ["ഭാഷ", "Language"], close: ["അടയ്ക്കൂ", "Close"],
   voice_mute: ["ശബ്ദം ഓഫ് ആക്കുക", "Turn the voice off"], voice_unmute: ["ശബ്ദം ഓൺ ആക്കുക", "Turn the voice on"],
   motion_off: ["ചലനം നിർത്തുക", "Stop moving pictures"], motion_on: ["ചലനം തുടങ്ങുക", "Start moving pictures"],
+  voice_name: ["ശബ്ദം (മറുപടി ഉറക്കെ വായിക്കും)", "Voice (replies read aloud)"], screen_help_name: ["സ്ക്രീൻ വിശദീകരണം", "Screen explanations"],
+  improve_name: ["ആപ്പ് നന്നാക്കാൻ സഹായിക്കൂ", "Help improve the app"], ai_name: ["AI മോഡൽ (ഓഫ് ആയാൽ നിയമങ്ങൾ മാത്രം)", "AI model (off: rules only)"],
   on_lbl: ["ഓൺ", "On"], off_lbl: ["ഓഫ്", "Off"], title_alt: ["Pension Sahayi", "പെൻഷൻ സഹായി"],
   theme_auto: ["ഓട്ടോ", "Auto"], theme_light: ["ലൈറ്റ്", "Light"], theme_dark: ["ഡാർക്ക്", "Dark"],
   attn: ["കാര്യം നിങ്ങളെ കാത്തിരിക്കുന്നു", "needs you"], see: ["കാണൂ", "See"], next_h: ["അടുത്തത്", "Next"],
@@ -209,6 +211,8 @@ const ICONS = {
   whatsapp: '<path d="M4 20l1.4-4.2A8 8 0 1 1 8.2 18.6z"/><path d="M9 9c0 3 3 6 6 6l1.2-1.4-2-1-1 .6c-1-.4-1.8-1.2-2.2-2.2l.6-1-1-2z"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
   sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   user: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
@@ -330,6 +334,12 @@ const N = {
 };
 
 /* ------------------------------------------------------------ static text, size, language */
+/* every on/off setting looks the same: its name on the left, a switch with the word On or Off on the right */
+function sw(b, name, on, icon) {
+  if (!b) return; b.classList.add("switch"); b.setAttribute("aria-pressed", String(on));
+  b.replaceChildren(el("span", { class: "sw-name" }, icon ? ic(icon, 22) : "", t(name)),
+    el("span", { class: "sw", "aria-hidden": "true" }, el("span", { class: "sw-word" }, t(on ? "on_lbl" : "off_lbl")), el("i")));
+}
 function applyStatic() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i]").forEach(n => n.textContent = t(n.dataset.i));
@@ -345,17 +355,17 @@ function applyStatic() {
   $("#startLbl").textContent = t("start");
   document.querySelectorAll(".js-display").forEach(b => { b.setAttribute("aria-label", t("display")); b.title = t("display"); });
   $("#displayMenu").setAttribute("aria-label", t("display"));
-  $("#voiceBtn").replaceChildren(ic(narrationOn ? "speaker" : "mute", 22), narrationOn ? t("voice_on") : t("voice_off")); $("#voiceBtn").setAttribute("aria-pressed", narrationOn);
+  sw($("#voiceBtn"), "voice_name", narrationOn, "speaker");
   document.querySelectorAll(".js-voice").forEach(b => {      // the speaker button in the top bars: one tap silences the voice, another brings it back
     b.replaceChildren(ic(narrationOn ? "speaker" : "mute", 24)); b.setAttribute("aria-pressed", String(!narrationOn));
     b.setAttribute("aria-label", t(narrationOn ? "voice_mute" : "voice_unmute")); b.title = t(narrationOn ? "voice_mute" : "voice_unmute");
   });
   const sh = screenHelp();
-  $("#screenHelpBtn").replaceChildren(ic(sh ? "speaker" : "mute", 22), t(sh ? "screen_help_on" : "screen_help_off")); $("#screenHelpBtn").setAttribute("aria-pressed", sh);
+  sw($("#screenHelpBtn"), "screen_help_name", sh, "help");
   const imp = !!snap.improve;
-  $("#improveBtn").replaceChildren(t(imp ? "improve_on" : "improve_off")); $("#improveBtn").setAttribute("aria-pressed", imp); $("#improveBtn").disabled = !sid;
+  sw($("#improveBtn"), "improve_name", imp); $("#improveBtn").disabled = !sid;
   $("#aiSet").hidden = !snap.ai; $("#aiOffTag").hidden = !snap.ai_off;
-  $("#aiBtn").replaceChildren(t(snap.ai_off ? "ai_off" : "ai_on")); $("#aiBtn").setAttribute("aria-pressed", !snap.ai_off); $("#aiBtn").disabled = !sid;
+  sw($("#aiBtn"), "ai_name", !snap.ai_off); $("#aiBtn").disabled = !sid;
   if (!$("#login").hidden) renderLoginText();
   setMicState(micState);
 }
@@ -410,10 +420,6 @@ let motionChoice = store.get("motion") || (matchMedia("(prefers-reduced-motion: 
 function applyTheme() {
   if (themeChoice === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = themeChoice;
   document.querySelectorAll("[data-theme-choice]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeChoice === themeChoice));
-  const dark = themeChoice === "dark" || (themeChoice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelectorAll(".js-theme").forEach(b => {            // the sun button says what is showing now, not only an icon
-    const sv = b.querySelector("svg"); b.replaceChildren(sv || "", el("span", { class: "dm-state" }, t(dark ? "theme_dark" : "theme_light")));
-  });
 }
 document.querySelectorAll("[data-theme-choice]").forEach(b => b.onclick = () => { themeChoice = b.dataset.themeChoice; store.set("theme", themeChoice); applyTheme(); });
 document.querySelectorAll("[data-voice]").forEach(b => b.onclick = () => {
@@ -425,21 +431,13 @@ addEventListener("keydown", e => { if (e.key === "Escape" && !$("#settings").hid
 $("#settingsClose").onclick = () => { $("#settings").hidden = true; stopPlayback(); };
 $("#settings").addEventListener("click", e => { if (e.target === $("#settings")) $("#settingsClose").click(); });      // a tap on the dimmed area outside the card closes it
 /* the sun button flips between light and dark (from "auto" it flips away from whatever the device is showing); the full Auto / Light / Dark choice is in Settings */
-document.querySelectorAll(".js-theme").forEach(b => b.onclick = () => {
-  const dark = themeChoice === "dark" || (themeChoice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  themeChoice = dark ? "light" : "dark"; store.set("theme", themeChoice); applyTheme();
-});
 applyTheme();
-/* the motion button (top bar): stops or starts the moving pictures (the twinkling stars, the sun glow, the pulsing hints). It starts from the device's "reduce motion" setting. */
+/* the motion switch (Settings > Look): stops or starts the moving pictures (the twinkling stars, the sun glow, the pulsing hints). It starts from the device's "reduce motion" setting. */
 function applyMotion() {
   document.documentElement.dataset.motion = motionChoice;
-  document.querySelectorAll(".js-motion").forEach(b => {
-    const on = motionChoice === "on";
-    b.replaceChildren(ic(on ? "pause" : "play", 24), el("span", { class: "dm-state" }, t(on ? "on_lbl" : "off_lbl"))); b.setAttribute("aria-pressed", String(!on));
-    b.setAttribute("aria-label", t(on ? "motion_off" : "motion_on")); b.title = t(on ? "motion_off" : "motion_on");
-  });
+  sw($("#motionBtn"), "dm_motion", motionChoice === "on", "sparkle");
 }
-document.querySelectorAll(".js-motion").forEach(b => b.onclick = () => { motionChoice = motionChoice === "on" ? "off" : "on"; store.set("motion", motionChoice); applyMotion(); });
+document.querySelectorAll("#motionBtn").forEach(b => b.onclick = () => { motionChoice = motionChoice === "on" ? "off" : "on"; store.set("motion", motionChoice); applyMotion(); });
 applyMotion();
 /* the "Aa" button in either top bar opens a small Display menu (text size, light/dark, moving pictures) under it; a tap outside or Escape closes it */
 function closeDisplay() { $("#displayMenu").hidden = true; document.querySelectorAll(".js-display").forEach(b => b.setAttribute("aria-expanded", "false")); }
@@ -1029,6 +1027,17 @@ async function ttsFetch(text) {
   if (text.length <= 400) { if (ttsCache.size >= 30) ttsCache.delete(ttsCache.keys().next().value); ttsCache.set(k, clips); }
   return { clips };
 }
+/* A reply cut for speaking: the first sentence alone (a very short one takes the next with it), then the rest in pieces of about 120
+   characters at sentence ends. */
+function speechPieces(text) {
+  const sents = text.split(/(?<=[.?!।:])\s+/).map(x => x.trim()).filter(Boolean);
+  if (sents.length < 2) return [text];
+  let first = sents.shift(); while (first.length < 20 && sents.length) first += " " + sents.shift();
+  const out = [first]; let cur = "";
+  for (const x of sents) { if (cur && cur.length + x.length > 120) { out.push(cur); cur = x; } else cur = cur ? cur + " " + x : x; }
+  if (cur) out.push(cur);
+  return out;
+}
 async function speak(text, { force = false } = {}) {
   if (!narrationOn && !force) return;
   stopPlayback();
@@ -1036,14 +1045,26 @@ async function speak(text, { force = false } = {}) {
   const done = () => { if (playback === job) { playing = false; playback = null; if (micState === "speaking") setMicState("idle"); } job.onend && job.onend(); };
   const clean = text.replace(/\n+/g, ". ");
   let forBrowser = clean;                       // if the server has no voice, it returns the text with English words in Malayalam script
+  /* The first sentence is voiced and played on its own, so the voice starts about a second after the reply instead of waiting for the
+     whole reply (4-5 s with its options); the other pieces are voiced while it plays. */
+  const parts = speechPieces(clean);
+  const get = (x) => ttsFetch(x).catch(() => ({ error: true }));
+  const got = [get(parts[0])];
   try {
-    const r = await ttsFetch(clean);
-    if (r.error) { forBrowser = r.speakable || clean; throw new Error("tts"); }
-    const clips = r.clips;
-    $("#audioNote").textContent = "";
-    for (const c of clips) {
+    for (let i = 0; i < parts.length; i++) {
+      const r = await got[i];
       if (job.cancelled) return;
-      await new Promise((res, rej) => { const a = new Audio("data:audio/wav;base64," + c); job.audio = a; a.onended = res; a.onerror = rej; a.play().catch(rej); });
+      if (i === 0) for (let j = 1; j < parts.length; j++) got[j] = get(parts[j]);
+      if (r.error) {                                   // no server voice: the browser reads what is left (the server spells it for that voice)
+        const rest = parts.slice(i).join(" "), w = i === 0 && parts.length === 1 ? r : await get(rest);
+        if (!w.error && w.clips) { r.clips = w.clips; } else { forBrowser = (w.speakable || rest); throw new Error("tts"); }
+      }
+      $("#audioNote").textContent = "";
+      for (const c of r.clips) {
+        if (job.cancelled) return;
+        await new Promise((res, rej) => { const a = new Audio("data:audio/wav;base64," + c); job.audio = a; a.onended = res; a.onerror = rej; a.play().catch(rej); });
+      }
+      if (r.error) break;                             // the rest was voiced in one piece just above
     }
     return done();
   } catch {
@@ -1184,7 +1205,19 @@ const HELP_DO = {
   cases: () => tabClick("cases"), family: () => tabClick("family"),
   repeat: () => { showTab("talk"); replayLatest(); },
   person: () => openPerson(), settings: () => $("#profileBtn").click(), help: () => openHelp(),
+  // the look, the voice and the screen: everything in Settings can also be said
+  dark: () => setTheme("dark"), light: () => setTheme("light"),
+  motion_off: () => setMotion("off"), motion_on: () => setMotion("on"),
+  slow: () => { showTab("talk"); view?.ui?.kind === "letter" && view.ui.letter?.read ? readLetter(view, { force: true, slow: true }) : replayLatest(); },
+  stop: () => stopPlayback(),
+  voice_male: () => $('[data-voice="male"]').click(), voice_female: () => $('[data-voice="female"]').click(),
+  screen_help_on: () => { if (!screenHelp()) $("#screenHelpBtn").click(); else toast(t("screen_help_on")); },
+  screen_help_off: () => { if (screenHelp()) $("#screenHelpBtn").click(); else toast(t("screen_help_off")); },
+  talk: () => tabClick("talk"),
+  close: () => { closeDisplay(); closeHelp(); closePerson(); if (!$("#settings").hidden) $("#settingsClose").click(); },
 };
+function setTheme(x) { themeChoice = x; store.set("theme", x); applyTheme(); applyStatic(); toast(t(x === "dark" ? "theme_dark" : "theme_light")); }
+function setMotion(x) { motionChoice = x; store.set("motion", x); applyMotion(); toast(t("dm_motion") + ": " + t(x === "on" ? "on_lbl" : "off_lbl")); }
 function runHelp(intent) {
   $("#heard").textContent = ""; $("#typeInput").value = "";
   closeHelp(); needHelp = 0; renderNeedHelp();
@@ -1217,6 +1250,8 @@ function openHelp() {
     ["repeat", ic("play", 26)], ["person", ic("phone", 26)],
     [narrationOn ? "sound_off" : "sound_on", ic(narrationOn ? "mute" : "speaker", 26)], ["bigger", glyph("A+")], ["smaller", glyph("A−")],
     [lang === "ml" ? "english" : "malayalam", glyph(lang === "ml" ? "EN" : "മല")],
+    [document.documentElement.dataset.theme === "dark" || (themeChoice === "auto" && matchMedia("(prefers-color-scheme: dark)").matches) ? "light" : "dark", ic("sun", 26)],
+    ["slow", ic("clock", 26)],
     ["letters", ic("mail", 26)], ["cases", ic("doc", 26)], ["family", ic("chat", 26)], ["settings", ic("sliders", 26)]];
   $("#helpActions").replaceChildren(...items.map(([id, icon]) => {
     const it = helpById(id); if (!it) return "";

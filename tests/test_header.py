@@ -31,11 +31,14 @@ def test_the_talk_header_is_one_row_with_language_sound_display_and_settings():
     assert "js-size" not in h and "js-theme" not in h and "js-motion" not in h
 
 
-def test_text_size_theme_and_motion_live_in_one_display_menu():
+def test_the_aa_menu_is_text_size_only_and_light_dark_and_motion_live_in_settings():
     m = HTML[HTML.index('id="displayMenu"'):]
     m = m[:m.index("</div>\n</div>") + 12]
-    for k in ("js-size-down", "js-size-up", "js-theme", "js-motion"):
+    for k in ("js-size-down", "js-size-up"):
         assert HTML.count(k) == 1 and k in m
+    assert "js-theme" not in HTML and "js-motion" not in HTML and "data-theme-choice" not in m
+    s = HTML[HTML.index('id="settings"'):]
+    assert 'data-theme-choice="dark"' in s and 'id="motionBtn"' in s
     assert HTML.count("js-display") == 2 and "function closeDisplay" in JS
 
 
